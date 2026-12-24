@@ -318,40 +318,191 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
   .pc-screen.loading iframe{display:none}
 }
 
+.pc-taskbar{grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(max-content,1fr)}
+.pc-tasks{max-width:min(63vw,1050px);align-items:center;gap:4px;scrollbar-width:thin}
+.desk-tab{position:relative;display:flex;align-items:center;min-width:38px;flex-shrink:0;border-radius:6px;transition:background .16s,box-shadow .16s}
+.pc-tasks .desk-tab .icon-button[data-action=task]{display:flex;gap:7px;align-items:center;padding:4px 7px;border:0}
+.pc-tasks .running .icon-button[data-action=task]{width:auto;max-width:170px;padding-right:24px}
+.pc-tasks .desk-tab .badge-icon{width:24px;height:24px;font-size:14px;box-shadow:none;border-radius:6px;flex:none}
+.desk-tab .tab-caption{overflow:hidden;text-overflow:ellipsis;font-size:11px;white-space:nowrap;font-weight:600}
+.desk-tab.running{background:#ffffff80}
+.desk-tab.running:has([aria-pressed=true]){background:white;box-shadow:0 1px 5px #36669b35}
+.pc-tasks .running [data-action=task][aria-pressed=true]{background:transparent}
+.desk-tab.running:after{content:"";position:absolute;bottom:0;left:40%;width:20%;height:3px;border-radius:4px;background:#7094bb;transition:width .18s,left .18s;pointer-events:none}
+.desk-tab.running:has([aria-pressed=true]):after{width:72%;left:14%;background:#116ac0}
+.desk-tab.minimized{opacity:.74}
+.pc-tasks .desk-tab .tab-close{width:20px;min-width:20px;min-height:20px;position:absolute;right:2px;top:8px;font-size:11px;opacity:0}
+.desk-tab:hover .tab-close,.desk-tab:focus-within .tab-close,.desk-tab:has([aria-pressed=true]) .tab-close{opacity:1}
+.pc-tasks .desk-tab .tab-close:hover{background:#c33242;color:white}
+.pc-window:not([hidden]){animation:win-in .14s ease-out}
+.pc-window.expanded{animation:none}
+@keyframes win-in{from{opacity:.35;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
+.pc-window:has(.pc-screen) .pc-titlebar{transition:background .15s}
+.pc-window:not(.native-chrome):has(:focus-within) .pc-titlebar{background:#f4f8ff}
+@media (prefers-reduced-motion:reduce){.pc-window:not([hidden]){animation:none}}
+.display-toggle{display:flex;align-items:center;gap:5px;border:1px solid transparent;border-radius:5px;padding:7px;color:inherit;background:transparent;font:600 11px system-ui}
+.display-toggle .i{font-size:17px}
+.display-toggle:hover{background:#c7dcf4;border-color:#acc4db}
+.display-row{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid #879eb54a}
+.display-row>span{display:flex;gap:6px;align-items:center;background:#e6effc;border:1px solid #b2c8e3;color:#235a90;font-weight:650;font-size:16px;padding:10px;border-radius:6px}
+.display-row>div{flex:1}
+.display-note,.display-row small,#users-table small{display:block;color:#56718c;font-size:12px;line-height:1.55}
+.display-note{margin-top:16px}
+#users-table .actions .button{padding:5px 7px;font-size:12px}
+#users-table .actions{white-space:normal}
+#users-table td{padding:8px 10px}
+.pc-tray .phone-toggle.busy{background:#c2f2d5;color:#145732}
+.pc-tray .phone-toggle.ringing{background:#fbd1c7;color:#9e2606;animation:ph-alert .8s infinite alternate}
+@media(max-width:980px){
+  .pc-taskbar{grid-template-columns:minmax(0,1fr) auto}
+  .pc-taskbar>.pc-profile{display:none}
+  .pc-tasks{max-width:100%}
+  .tab-caption{max-width:65px}
+  .pc-tray{gap:0}
+}
+@media(max-width:620px){
+  .pc-taskbar{padding:0 4px;gap:2px}
+  .pc-tasks .running .icon-button[data-action=task]{padding:4px;width:34px}
+  .desk-tab .tab-caption,.desk-tab .tab-close,.pc-tray time{display:none}
+}
+
+.pc-window[data-window=phone]:not(.expanded){
+  width:min(685px,100%);height:min(675px,100%);
+  border:1px solid #536478;box-shadow:0 14px 45px #06132ca6
+}
+.pc-window[data-window=phone] .pc-screen{background:radial-gradient(ellipse at 50% 30%,#688096,#26394f 85%);container-type:size;display:grid;place-items:center}
+.ph-wrap{height:min(92cqh,87cqw);aspect-ratio:1.045;position:relative;container-type:size;isolation:isolate}
+.ph-unit{width:100%;height:100%;background:linear-gradient(115deg,#353a3d,#242629 54%,#363a3c 100%);border-radius:4.8cqw;box-shadow:inset 2px 3px 4px #ffffff36,inset -4px -6px 6px #0008,0 11px 0 #111416,0 20px 24px #0813217a;display:grid;grid-template-columns:24% 54% 22%;padding:2.5cqw 2.2cqw 3.2cqw;color:#e3e7e6;font-family:Arial,sans-serif;outline:0;position:relative}
+.ph-unit *{box-sizing:border-box}
+.ph-unit button{padding:0;cursor:pointer;line-height:1;border:1px solid #101316;border-radius:1cqw;color:#fff;background:linear-gradient(#565c60,#383c40);box-shadow:inset 1px 1px 1px #ffffff40,0 2px 2px #101214;transition:filter .08s;user-select:none;touch-action:manipulation;min-width:0;font:600 1.65cqw Arial,sans-serif}
+.ph-unit button:hover{filter:brightness(1.35)}
+.ph-unit button:focus-visible{outline:2px solid #7ccaff;outline-offset:1px}
+.ph-unit button:active{transform:translateY(1px);box-shadow:inset 0 2px 3px #0007}
+.ph-cradle{margin:0 1.6cqw 0 0;background:#171b1e;border-radius:10cqw;position:relative;box-shadow:inset 3px 6px 12px #0009,0 2px 2px #ffffff45}
+.ph-unit .ph-handset{position:absolute;inset:1% 3%;width:94%;height:98%;background:linear-gradient(92deg,#202327,#3e4246 10%,#414549 24%,#272a2c 71%,#16191b);border:1px solid #101214;border-radius:11cqw;box-shadow:inset 2px 3px 3px #ffffff35,3px 6px 9px #080c10b8;transition:transform .18s}
+.ph-handset:before,.ph-handset:after{content:'';position:absolute;left:2%;width:96%;height:24%;border-radius:10cqw;background:linear-gradient(100deg,#474d52,#2c3033 62%,#24272a);box-shadow:inset 1px 2px 2px #ffffff18,0 3px 5px #0003}
+.ph-handset:before{top:0}.ph-handset:after{bottom:0;transform:rotate(180deg)}
+.ph-handset span{position:absolute;inset:18% 15%;background:linear-gradient(90deg,#42474b,#35393a 60%,#222728);border-radius:5cqw;box-shadow:0 0 6px #0002}
+.ph-handset.up{transform:translate(-3cqw,-1.7cqw) rotate(-5deg)!important;box-shadow:6px 12px 20px #000c}
+.ph-cord{position:absolute;bottom:-4%;left:-3%;width:15%;height:24%;border-radius:45%;border:1.65cqw dashed #17191c;transform:rotate(32deg);filter:drop-shadow(2px 2px 1px #0006);z-index:-1}
+.ph-console{display:grid;grid-template-rows:6% 23% 6.5% 16.5% 36% 12%;min-height:0;padding:0 1.6cqw 0 .4cqw}
+.ph-brand{display:flex;align-items:center;justify-content:space-between;font-size:2cqw;letter-spacing:.06em}
+.ph-brand b{font-weight:900;color:#fff}.ph-brand em{font-size:1.45cqw;letter-spacing:.19em;font-style:normal;color:#e3e6e9}
+.ph-brand small{color:#afb6bb;letter-spacing:.17em;font-size:1.28cqw}
+.ph-lamp,.ph-line i,.ph-memory i{display:block;background:#121714;border-radius:50%;width:1.25cqw;height:1.25cqw;box-shadow:inset 0 1px 3px #070d10,0 1px 1px #9ca2a476}
+.ph-lamp{width:5cqw;height:1.25cqw;border-radius:1cqw;background:#5c2127}
+.ph-lamp.lit{background:#78df90}
+.ph-lamp.ringing,.ph-line[data-status=Entrante] i{background:#ff4031;animation:ph-alert .45s infinite alternate}
+@keyframes ph-alert{to{filter:brightness(1.5);box-shadow:0 0 9px #ff6047}}
+.ph-display{padding:1.2cqw;border:1px solid #191a1c;border-radius:1.2cqw;background:#16191a;box-shadow:0 1px 1px #ffffff35,inset 0 4px 7px #000}
+.ph-lcd{height:100%;padding:.85cqw 1.35cqw;background:linear-gradient(145deg,#dce8ca,#b5c6a0);box-shadow:inset 1px 2px 5px #303e24a6;display:flex;flex-direction:column;justify-content:space-between;color:#1b2b1d;font:600 1.95cqw/1.12 Consolas,monospace;text-align:left;overflow:hidden}
+.ph-lcd header{display:flex;justify-content:space-between;border-bottom:1px solid #576851a6;padding-bottom:.38cqw}
+.ph-lcd strong{display:block;font:700 2.7cqw/1.14 Consolas,monospace;letter-spacing:-.04em}
+.ph-lcd time{float:right}
+.ph-lcd small,.ph-lcd strong,.ph-lcd button{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.ph-lcd small{font-size:1.82cqw}
+.ph-unit .ph-lcd button{background:transparent;border:0;color:inherit;text-align:left;box-shadow:none;border-radius:0;font:600 1.85cqw/1.18 Consolas,monospace;padding:.1cqw .4cqw}
+.ph-unit .ph-lcd button.highlight{background:#30452b;color:#f5f9e9}
+.ph-softkeys{display:flex;align-items:center;justify-content:center;gap:.65cqw;padding:0 .6cqw}
+.ph-softkeys button{width:33%;height:68%;display:flex;align-items:center;justify-content:center;gap:.55cqw;border-radius:.7cqw;color:#dfe3e6;background:linear-gradient(#53585c,#2e3135);font-size:1.51cqw}
+.ph-softkeys button[aria-pressed=true]{box-shadow:inset 0 -2px #60b4ef,0 1px 3px #000;background:#283e4c}
+.ph-line[data-status]:not([data-status=Libre]) i,.ph-memory.online i{background:#39e780;box-shadow:0 0 4px #41c979}
+.ph-line[data-status=Espera] i,.ph-line[data-status*=remota] i{background:#ffbb35}
+.ph-line[data-status=Entrante] i{background:#ff4333!important}
+.ph-nav{display:flex;align-items:center;justify-content:space-between;padding:0 6%}
+.ph-nav .ph-round{border-radius:50%;height:5.7cqw;width:5.7cqw;font-size:2.45cqw}
+.ph-nav>.ph-round:first-child{color:#b4d7f3}
+.ph-nav>.ph-round:last-child{color:#8feca5}
+.ph-arrows{width:13.6cqw;height:13.6cqw;border-radius:50%;display:grid;grid-template:30% 40% 30% / 30% 40% 30%;box-shadow:inset 1px 1px 2px #000,0 1px #ffffff50;background:#26292b}
+.ph-arrows button{width:100%!important;height:100%!important;box-shadow:none;font-size:1.8cqw!important;border:none;border-radius:50%}
+.ph-arrows button:nth-child(1){grid-column:2}
+.ph-arrows button:nth-child(2){grid-column:1;grid-row:2}
+.ph-arrows button:nth-child(3){grid-column:2;grid-row:2;background:#aeb8bf;color:#242b33}
+.ph-arrows button:nth-child(4){grid-column:3;grid-row:2}
+.ph-arrows button:nth-child(5){grid-column:2;grid-row:3}
+.ph-keyboard{display:grid;grid-template-columns:20% 60% 20%;align-items:stretch}
+.ph-keyboard>div:not(.ph-digits){display:grid;grid-template-rows:repeat(4,1fr);justify-items:center}
+.ph-unit .ph-function,.ph-audio>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3cqw;width:95%;height:96%;border:0;box-shadow:none;background:transparent}
+.ph-function .i,.ph-audio .i{font-size:2cqw;display:grid;place-items:center;background:linear-gradient(#595e63,#393e42);box-shadow:0 2px 2px #0e1011,inset 1px 1px 1px #fff3;width:6cqw;height:4cqw;border-radius:.7cqw}
+.ph-unit small{font-weight:500}
+.ph-unit button small{text-transform:uppercase;font:600 1.18cqw Arial,sans-serif;letter-spacing:.02em;color:#d4d7d9;margin-top:.25cqw}
+.ph-function[data-phone=hangup] .i{background:linear-gradient(#b04442,#872522)}
+.ph-digits{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:1.15cqw 1.3cqw;padding:0 1.6cqw .6cqw}
+.ph-unit .ph-number{border-radius:3cqw;background:linear-gradient(#64696e,#373b3d);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 3px #0c0f12,inset 0 1px 1px #fff7}
+.ph-number b{font-size:3.1cqw;line-height:1}
+.ph-unit .ph-number small{font-size:1.16cqw;letter-spacing:.18em;min-height:1.25cqw}
+.ph-audio{display:flex;align-items:center;gap:.75cqw;padding-top:1cqw}
+.ph-audio>div{height:100%;display:grid;grid-template-columns:1fr 1fr;align-content:center;justify-items:center}
+.ph-audio>div button{font-size:2.4cqw;height:4cqw;width:4.3cqw}
+.ph-audio>div small{grid-column:span 2;font-size:1.28cqw;padding-top:.45cqw;text-transform:uppercase}
+.ph-unit button[aria-pressed=true] .i{color:#85f3a5;background:#16372a}
+.ph-bank{display:flex;flex-direction:column;padding:5.2cqw 1.5cqw 1.4cqw 0;gap:.55cqw;overflow:auto;scrollbar-width:thin;scrollbar-color:#717679 transparent}
+.ph-unit .ph-memory{background:linear-gradient(90deg,#e1e3df 76%,#191e22 76%);color:#18202a;position:relative;border-radius:.55cqw;min-height:6.35cqw;flex:1;padding:.2cqw 5cqw .2cqw .7cqw;text-align:left;max-height:9.2cqw;font-size:1.48cqw;line-height:1.07;overflow-wrap:anywhere}
+.ph-memory span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ph-memory b{display:block;font:700 1.65cqw Consolas,monospace;color:#44545e;margin-top:.25cqw}
+.ph-memory i{position:absolute;right:1.45cqw;top:45%;background:#494f52}
+.phone-toggle.busy:after{content:'';width:8px;height:8px;border-radius:50%;background:#16a34a;position:absolute;right:1px;top:0}
+@media(max-width:680px){.pc-window[data-window=phone] .pc-screen{display:grid}}
+
 .bi-alt::before { content: "\f109"; }
 .bi-app::before { content: "\f10b"; }
+.bi-arrow-left-right::before { content: "\f12b"; }
+.bi-arrow-repeat::before { content: "\f130"; }
 .bi-arrow-right::before { content: "\f138"; }
+.bi-arrow-up-right::before { content: "\f144"; }
 .bi-at::before { content: "\f152"; }
 .bi-box-arrow-right::before { content: "\f1c3"; }
+.bi-box-arrow-up-right::before { content: "\f1c5"; }
 .bi-broadcast-pin::before { content: "\f1d5"; }
+.bi-caret-down-fill::before { content: "\f229"; }
+.bi-caret-left-fill::before { content: "\f22d"; }
+.bi-caret-right-fill::before { content: "\f231"; }
+.bi-caret-up-fill::before { content: "\f235"; }
 .bi-chat-square-text::before { content: "\f264"; }
 .bi-chat::before { content: "\f268"; }
 .bi-check::before { content: "\f26e"; }
 .bi-chevron-right::before { content: "\f285"; }
 .bi-clipboard-check::before { content: "\f28b"; }
+.bi-clock-history::before { content: "\f292"; }
 .bi-clock::before { content: "\f293"; }
 .bi-code::before { content: "\f2c8"; }
+.bi-command::before { content: "\f2cf"; }
 .bi-diagram-3::before { content: "\f2ee"; }
 .bi-display::before { content: "\f302"; }
 .bi-eject::before { content: "\f315"; }
+.bi-envelope-fill::before { content: "\f32c"; }
 .bi-file::before { content: "\f3c0"; }
 .bi-filter::before { content: "\f3ca"; }
 .bi-folder2-open::before { content: "\f3d8"; }
 .bi-geo-alt::before { content: "\f3e8"; }
 .bi-geo::before { content: "\f3ea"; }
 .bi-grid-fill::before { content: "\f3fb"; }
+.bi-hash::before { content: "\f40a"; }
 .bi-headset::before { content: "\f414"; }
 .bi-inbox::before { content: "\f42d"; }
 .bi-journal-text::before { content: "\f444"; }
 .bi-key::before { content: "\f44f"; }
+.bi-link::before { content: "\f471"; }
+.bi-list::before { content: "\f479"; }
 .bi-lock::before { content: "\f47b"; }
 .bi-map::before { content: "\f47f"; }
+.bi-mic-fill::before { content: "\f48d"; }
+.bi-mic-mute-fill::before { content: "\f48e"; }
+.bi-mic::before { content: "\f490"; }
 .bi-option::before { content: "\f4ad"; }
+.bi-pause-circle::before { content: "\f4c2"; }
+.bi-pause-fill::before { content: "\f4c3"; }
 .bi-pen::before { content: "\f4c8"; }
 .bi-pencil::before { content: "\f4cb"; }
+.bi-people-fill::before { content: "\f4cf"; }
+.bi-people::before { content: "\f4d0"; }
 .bi-person-circle::before { content: "\f4d7"; }
+.bi-person-lines-fill::before { content: "\f4db"; }
+.bi-person-plus::before { content: "\f4dd"; }
 .bi-person::before { content: "\f4e1"; }
 .bi-phone::before { content: "\f4e7"; }
+.bi-play-circle::before { content: "\f4f3"; }
+.bi-play::before { content: "\f4f5"; }
 .bi-record::before { content: "\f51a"; }
 .bi-save::before { content: "\f525"; }
 .bi-search::before { content: "\f52a"; }
@@ -360,22 +511,31 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .bi-shield::before { content: "\f53f"; }
 .bi-shift::before { content: "\f541"; }
 .bi-sliders::before { content: "\f56b"; }
+.bi-speaker::before { content: "\f57e"; }
 .bi-square::before { content: "\f584"; }
 .bi-stack::before { content: "\f585"; }
+.bi-stop::before { content: "\f593"; }
 .bi-table::before { content: "\f5aa"; }
 .bi-tablet::before { content: "\f5ae"; }
 .bi-tag::before { content: "\f5b0"; }
 .bi-tags::before { content: "\f5b2"; }
+.bi-telephone-fill::before { content: "\f5b4"; }
 .bi-telephone-outbound::before { content: "\f5bc"; }
+.bi-telephone-x-fill::before { content: "\f5bf"; }
 .bi-telephone::before { content: "\f5c1"; }
 .bi-textarea::before { content: "\f5cc"; }
+.bi-trash::before { content: "\f5de"; }
 .bi-type::before { content: "\f5f7"; }
+.bi-volume-up-fill::before { content: "\f610"; }
+.bi-watch::before { content: "\f616"; }
 .bi-window::before { content: "\f620"; }
+.bi-bank::before { content: "\f62e"; }
 .bi-check-lg::before { content: "\f633"; }
 .bi-dash-lg::before { content: "\f63b"; }
 .bi-plus-lg::before { content: "\f64d"; }
 .bi-x-lg::before { content: "\f659"; }
 .bi-windows::before { content: "\f65e"; }
+.bi-line::before { content: "\f660"; }
 .bi-activity::before { content: "\f66b"; }
 .bi-meta::before { content: "\f6a1"; }
 .bi-pc::before { content: "\f6a8"; }
@@ -511,6 +671,7 @@ const tasProfile={samur:'SAMUR',summa:'SUMMA EMER',cbcm:'BOMBEROS C.M',ayto:'BOM
 const nativeLogins={sige:'Usa el TIP de prueba y elige el perfil OPERADOR.',samurApp:'Usa el indicativo SAMUR-21 para la dotación de prueba.',summaApp:'El acceso de prueba al SITREM usa TIP 1120 y contraseña Puesto-Demo-26.',cecop:'Inicia sesión con el TIP de prueba que rellena el formulario.'};
 
 const adminSections=[
+  ['users','Usuarios','people','Gestiona los accesos y las extensiones locales de cada agencia.'],
   ['incidents','Avisos','inbox','Alta, derivación y seguimiento de los avisos de prueba.'],
   ['types','Tipos de aviso','tags','Catálogo editable de la demostración.'],
   ['permissions','Agencias y apps','building-lock','Elige qué accesos aparecen en el escritorio de cada agencia.'],
@@ -556,6 +717,10 @@ function drawAdmin() {
       body=`<div class="toolbar"><label class="input-wrap">${ico('search')}${adminInput('search',ui.search,'id="admin-search" type="search" aria-label="Buscar avisos" placeholder="Número, calle o tipo"')}</label></div><div id="admin-case-table">${adminCases()}</div>`;
       break;
     case 'types':action=btn('Nuevo tipo','admin-type','','plus-lg','primary');body=adminTypes();break;
+    case 'users':
+      action=btn('Nuevo usuario','admin-user','','person-plus','primary');
+      body='<div class="toolbar"><label class="input-wrap">'+ico('search')+adminInput('search',ui.userQuery,'id="user-search" type="search" aria-label="Buscar usuarios" placeholder="Usuario, agencia o extensión"')+'</label></div><div id="users-table">'+usersTable()+'</div>';
+      break;
     case 'permissions':body=adminPermissions();break;
     case 'audit':
       body=adminTable(['Fecha','Usuario','Puesto','Acción'],db.audit.map(row=>`<tr><td>${e(row.time)}</td><td>${e(row.user)}</td><td>${e(row.agency)}</td><td>${e(row.action)}</td></tr>`).join(''));
@@ -570,6 +735,7 @@ function updateAdminTable() {
   if (el) el.innerHTML=adminCases();
 }
 function adminClick(action,id) {
+  if (['admin-user','toggle-user','remove-user','confirm-remove-user'].includes(action)) return operatorAction(action,id);
   if (action==='admin-tab'&&adminSections.some(item=>item[0]===id)) {
     ui.admin=id;
     drawAdmin();
@@ -608,6 +774,7 @@ function adminClick(action,id) {
 function adminSubmit(event) {
   event.preventDefault();
   const form=event.target;
+  if (form.id==='user-editor') return saveOperator(form);
   const data=new FormData(form);
   const text=name=>String(data.get(name)??'').trim();
   const error=message=>{form.querySelector('.form-error').textContent=message;};
@@ -646,6 +813,903 @@ document.addEventListener('change',event=>{
   if (event.target.name==='type'&&event.target.form?.id==='native-incident-form') {
     const item=type(event.target.value);
     if (item) event.target.form.elements.priority.value=item.priority;
+  }
+});
+
+// Las cuentas son locales a este perfil de navegador. El id del puesto sigue siendo el de la agencia.
+function operatorAccounts() {
+  const builtins=agencies.slice(1).map((item,index)=>({
+    uid:'base-'+item.id,agency:item.id,user:item.user,name:item.short,ext:index===0?'112':String(200+index),
+    enabled:true,builtin:true,...db.operators?.['base-'+item.id]
+  }));
+  return [...builtins,...Object.values(db.operators||{}).filter(row=>!row.builtin)];
+}
+function operatorById(uid) {
+  return operatorAccounts().find(item=>item.uid===uid);
+}
+function operatorProfile(row) {
+  return {...agency(row.agency),user:row.user,operator:row.name,builtin:row.builtin===true,uid:row.uid,ext:row.ext,revision:row.revision};
+}
+async function credentialDigest(password,salt) {
+  const bytes=new TextEncoder();
+  const key=await crypto.subtle.importKey('raw',bytes.encode(password),'PBKDF2',false,['deriveBits']);
+  const digest=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:bytes.encode(salt),iterations:600000},key,256);
+  return btoa(String.fromCharCode(...new Uint8Array(digest)));
+}
+async function checkAccount(data) {
+  reloadStoredPreview();
+  const id=data.get('agency');
+  const user=data.get('username').trim().toLowerCase();
+  const password=data.get('password');
+  const group=agency(id);
+  if (!group) return null;
+  if (id==='owner') return user===group.user&&password===group.key?group:null;
+  const row=operatorAccounts().find(item=>item.agency===id&&item.user===user&&item.enabled);
+  if (!row) return null;
+  if (row.digest) {
+    if (await credentialDigest(password,row.salt)!==row.digest) return null;
+  } else if (!row.builtin||password!==agencyDemoKey) return null;
+  reloadStoredPreview();
+  return operatorById(row.uid)?.revision===row.revision?operatorProfile(row):null;
+}
+function usersTable() {
+  const rows=operatorAccounts().filter(row=>norm([row.name,row.user,row.ext,agency(row.agency)?.name].join(' ')).includes(norm(ui.userQuery||'')));
+  return adminTable(['Operador','Agencia','Extensión','Estado','Acciones'],rows.map(row=>
+    '<tr><td><strong>'+e(row.name)+'</strong><small>'+e(row.user)+'</small></td><td>'+e(agency(row.agency)?.short)+'</td><td><code>'+e(row.ext)+'</code></td><td>'+pill(row.enabled?'Activo':'Inactivo',row.enabled?'green':'')+'</td><td class="actions">'+
+    btn('Editar','admin-user',row.uid,'pencil','ghost')+btn(row.enabled?'Desactivar':'Activar','toggle-user',row.uid,row.enabled?'pause-circle':'play-circle','ghost')+
+    (row.builtin?'':iconBtn('Eliminar usuario','remove-user',row.uid,'trash'))+'</td></tr>').join(''));
+}
+function userEditor(id) {
+  const row=operatorById(id)||{uid:'',user:'',name:'',agency:'112',ext:'',enabled:true};
+  const fixed=row.builtin?'readonly':'';
+  showDialog(id?'Editar usuario':'Nuevo usuario',`<form id="user-editor" data-id="${e(row.uid)}"><div class="form-grid">
+    ${adminField('Nombre y apellidos',adminInput('name',row.name,'required maxlength="60"'),true)}
+    ${adminField('Usuario',adminInput('username',row.user,'required autocomplete="off" maxlength="32" '+fixed))}
+    ${adminField('Agencia','<select name="agency" '+(fixed?'disabled':'')+'>'+agencyChoices(row.agency)+'</select>')}
+    ${adminField('Extensión',adminInput('ext',row.ext,'required inputmode="numeric" pattern="[0-9]{3,5}" maxlength="5" '+fixed))}
+    ${adminField('Estado','<select name="enabled">'+option('1','Activo',row.enabled?'1':'0')+option('0','Inactivo',row.enabled?'1':'0')+'</select>')}
+    ${adminField(id?'Nueva contraseña · dejar en blanco para conservar':'Contraseña de demostración',adminInput('password','','type="password" minlength="8" maxlength="96" autocomplete="new-password" '+(id?'':'required')),true)}
+    <small class="span-all">El acceso y los permisos dependen de la agencia. Cuenta local de prueba en este navegador.</small>
+    </div>${adminFooter()}</form>`);
+}
+function operatorAction(action,id) {
+  if (!owner()) return;
+  if (action==='admin-user') return userEditor(id);
+  const row=operatorById(id);
+  if (!row) return;
+  if (action==='remove-user'&&!row.builtin) {
+    showDialog('Eliminar usuario','<p>¿Eliminar la cuenta de '+e(row.user)+' y liberar la extensión '+e(row.ext)+'?</p><div class="form-actions">'+btn('Cancelar','dialog-close')+btn('Eliminar','confirm-remove-user',id,'trash','primary')+'</div>');
+    return;
+  }
+  if (action==='confirm-remove-user'&&!row.builtin) {
+    delete db.operators[id];
+    dialog.close();
+    persist('Usuario eliminado · '+row.user);
+  }
+  if (action==='toggle-user') {
+    row.enabled=!row.enabled;
+    row.revision=crypto.randomUUID();
+    db.operators??={};
+    db.operators[id]=row;
+    persist((row.enabled?'Usuario activado':'Usuario desactivado')+' · '+row.user);
+  }
+}
+async function saveOperator(form) {
+  const data=new FormData(form);
+  const error=text=>form.querySelector('.form-error').textContent=text;
+  const old=operatorById(form.dataset.id);
+  if (form.dataset.id&&!old) return error('Este usuario se ha eliminado.');
+  const user=data.get('username').trim().toLowerCase();
+  const name=data.get('name').trim();
+  const ext=data.get('ext').trim();
+  const group=old?.builtin?old.agency:data.get('agency');
+  const password=data.get('password');
+  if (!name||!user.match(/^[a-z0-9][a-z0-9._-]{2,31}$/)) return error('Indica el nombre y un usuario de 3 a 32 caracteres con letras, números, punto o guion.');
+  if (!/^\d{3,5}$/.test(ext)||!agency(group)||group==='owner') return error('Elige una agencia y una extensión de 3 a 5 dígitos.');
+  if ((!old||password)&&password.length<8) return error('La contraseña debe tener al menos 8 caracteres.');
+  const submit=form.querySelector('button.primary');
+  submit.disabled=true;
+  try {
+    const row={...old,uid:old?.uid||crypto.randomUUID(),user,name,ext,agency:group,enabled:data.get('enabled')==='1',revision:crypto.randomUUID()};
+    if (password) {
+      row.salt=crypto.randomUUID();
+      row.digest=await credentialDigest(password,row.salt);
+    }
+    if (!form.isConnected||!owner()||!dialog.open) return;
+    reloadStoredPreview();
+    if (old&&operatorById(old.uid)?.revision!==old.revision) return error('La cuenta ha cambiado. Ábrela de nuevo.');
+    const others=operatorAccounts().filter(item=>item.uid!==row.uid);
+    if (user===agency('owner').user||others.some(item=>item.user===user)) return error('Ese usuario ya existe.');
+    if (ext==='100'||others.some(item=>item.ext===ext)) return error('La extensión está ocupada.');
+    db.operators??={};
+    db.operators[row.uid]=row;
+    if (!savePreview()) {
+      if (old) db.operators[row.uid]=old;
+      else delete db.operators[row.uid];
+      return error('No hay espacio local para guardar la cuenta.');
+    }
+    form.reset();
+    dialog.close();
+    persist((old?'Usuario actualizado':'Usuario creado')+' · '+row.user);
+  } catch {error('No se pudo guardar la cuenta. Comprueba que has accedido por HTTPS.');}
+  finally {submit.disabled=false;}
+}
+function validateDeskAccess() {
+  if (!ui.user||owner()) return;
+  const row=operatorById(ui.user.uid);
+  if (!row?.enabled||row.revision!==ui.user.revision) {
+    logout();
+    notify('La cuenta ha cambiado. Vuelve a iniciar sesión.');
+    return;
+  }
+  for (const id of windows.keys()) if (!canOpenProgram(id)) closeWindow(id);
+  syncPhoneAccess();
+  if (deskPhone) deskPhone.refresh();
+  redrawShortcuts();
+  redrawTasks();
+  if (ui.start) startResults(document.querySelector('#native-search').value);
+}
+
+const displayNumber=Number(new URLSearchParams(location.search).get('puesto'))||1;
+const displayToken=crypto.randomUUID();
+const displays=new Map();
+let primaryDesk=null;
+let popupApp='';
+let deskPhone=null;
+const deskApp=id=>id==='admin'?{name:'Administración',icon:'sliders',color:'gold'}:
+  id==='phone'?{id,name:'Teléfono',icon:'telephone-fill',color:'green',desc:'Centralita de tres líneas'}:appBy(id);
+const canOpenProgram=id=>id==='admin'?owner():id==='phone'?permitted('intercom'):permitted(id);
+function deskTools() {
+  return (permitted('intercom')?iconBtn('Teléfono','app','phone','telephone-fill','phone-toggle'):'')+
+    '<button class="display-toggle" title="Gestionar pantallas" aria-label="Pantallas" data-action="displays">'+ico('display')+'<span>'+displayNumber+'</span></button>';
+}
+function enterDesk(account) {
+  ui.user=account;
+  desktopView();
+  syncPhoneAccess();
+  updateScreenTabs();
+}
+function syncPhoneAccess() {
+  const hasAccess=permitted('intercom');
+  if (hasAccess===Boolean(deskPhone)) return;
+  if (deskPhone) {
+    if (primaryDesk) deskPhone.unsubscribe(window);
+    else deskPhone.disconnect();
+    deskPhone=null;
+  } else {
+    deskPhone=primaryDesk?primaryDesk.switchboard():createSwitchboard(ui.user);
+    deskPhone?.subscribe(window,phoneStateChanged);
+  }
+  const tray=document.querySelector('.pc-tray');
+  if (!tray) return;
+  tray.querySelector('.phone-toggle')?.remove();
+  if (deskPhone) {
+    tray.insertAdjacentHTML('afterbegin',iconBtn('Teléfono','app','phone','telephone-fill','phone-toggle'));
+    phoneStateChanged(deskPhone.view());
+  }
+}
+function stopDesk() {
+  if (primaryDesk) {deskPhone?.unsubscribe(window);window.close();return;}
+  for (const number of displays.keys()) closeDisplay(number);
+  deskPhone?.disconnect();
+  deskPhone=null;
+  previewSessions.clear();
+}
+function activeDisplays() {
+  if (primaryDesk) return primaryDesk.list();
+  for (const [number,entry] of displays) if (entry.win.closed) displays.delete(number);
+  return [1,...displays.keys()].sort();
+}
+function updateScreenTabs() {
+  if (!ui.user) return;
+  const number=activeDisplays().length;
+  const control=document.querySelector('.display-toggle');
+  if (control) {
+    control.title='Pantalla '+displayNumber+' · '+number+' de 3 activas';
+    control.querySelector('span').textContent='P'+displayNumber;
+    control.setAttribute('aria-description',control.title);
+  }
+}
+function displayMenu(appId='') {
+  if (!ui.user) return;
+  popupApp=appId;
+  openStart(false);
+  const screens=activeDisplays();
+  const options=[1,2,3].map(n=>{
+    const active=screens.includes(n);
+    const current=n===displayNumber;
+    const label=current?'Actual':active?'Conectada':'Disponible';
+    const command=appId&&active?btn('Abrir aquí','launch-display',n,'box-arrow-up-right','primary'):
+      !active?btn('Abrir pantalla','attach-display',n,'plus-lg','primary'):
+      !current?btn('Ir a pantalla','focus-display',n,'arrow-up-right'):'';
+    return '<div class="display-row"><span>'+ico('display')+n+'</span><div><strong>Pantalla '+n+'</strong><small>'+label+'</small></div>'+command+
+      (active&&n!==1&&!appId?iconBtn('Cerrar pantalla '+n,'close-display',n,'x-lg'):'')+'</div>';
+  }).join('');
+  showDialog(appId?'Abrir '+deskApp(appId).name+' en…':'Pantallas',options+
+    '<p class="display-note">Cada pantalla abre un escritorio del mismo puesto. Puedes mover la ventana al monitor que quieras. Haz clic derecho en una aplicación para abrirla en otra pantalla.</p>');
+}
+function showDisplay(number) {
+  if (primaryDesk) return primaryDesk.focus(number);
+  const target=number===1?window:displays.get(number)?.win;
+  if (target&&!target.closed) target.focus();
+  dialog.close();
+}
+function attachDisplay(number) {
+  if (primaryDesk) {
+    primaryDesk.attach(number,popupApp);
+    dialog.close();
+    return;
+  }
+  if (![2,3].includes(number)||activeDisplays().includes(number)||!ui.user) return;
+  const address=new URL(location.href);
+  address.searchParams.set('puesto',number);
+  address.hash='';
+  const win=window.open(address.href,'mdt-'+displayToken+'-'+number,'popup,width=1360,height=850,resizable=yes');
+  if (!win) return notify('Permite las ventanas emergentes para abrir otra pantalla.');
+  displays.set(number,{win,app:popupApp});
+  dialog.close();
+  if (window.getScreenDetails&&window.screen.isExtended) {
+    window.getScreenDetails().then(({screens,currentScreen})=>{
+      const target=screens.filter(item=>item!==currentScreen)[number-2];
+      if (!target||win.closed) return;
+      win.moveTo(target.availLeft,target.availTop);
+      win.resizeTo(target.availWidth,target.availHeight);
+    }).catch(()=>notify('Arrastra la ventana al monitor que quieras usar.'));
+  }
+}
+function closeDisplay(number) {
+  if (primaryDesk) return primaryDesk.close(number);
+  const entry=displays.get(number);
+  if (!entry) return;
+  entry.win.close();
+  displays.delete(number);
+  updateScreenTabs();
+  if (dialog.open) displayMenu();
+}
+function launchOnDisplay(id) {
+  const number=Number(id);
+  dialog.close();
+  if (primaryDesk) return primaryDesk.launch(number,popupApp);
+  const target=number===1?window:displays.get(number)?.win;
+  if (!target||target.closed||!canOpenProgram(popupApp)) return;
+  target.focus();
+  target.openWindow(popupApp);
+}
+window.mdtDisplays={
+  join(win,number) {
+    const entry=displays.get(number);
+    if (!ui.user||!entry||entry.win!==win) return null;
+    updateScreenTabs();
+    return {account:{...ui.user,key:undefined},app:entry.app};
+  },
+  list:activeDisplays,focus:showDisplay,close:closeDisplay,switchboard:()=>deskPhone,exit:logout,
+  attach(number,app){popupApp=app;attachDisplay(number);},
+  launch(number,app){popupApp=app;launchOnDisplay(number);}
+};
+function bootDesk() {
+  if ([2,3].includes(displayNumber)&&window.opener) {
+    try {
+      const session=window.opener.mdtDisplays?.join(window,displayNumber);
+      if (session) {
+        primaryDesk=window.opener.mdtDisplays;
+        enterDesk(session.account);
+        if (session.app) openWindow(session.app);
+        return;
+      }
+    } catch { /* Si el puesto principal ya ha salido, se solicita un acceso nuevo. */ }
+  }
+  loginView();
+}
+window.addEventListener('pagehide',()=>{
+  if (!primaryDesk) stopDesk();
+  else deskPhone?.unsubscribe(window);
+});
+window.addEventListener('pageshow',event=>{if(event.persisted) location.reload();});
+setInterval(()=>{
+  if (!ui.user) return;
+  if (primaryDesk&&(!window.opener||window.opener.closed)) {window.close();return;}
+  updateScreenTabs();
+},2500);
+document.addEventListener('contextmenu',event=>{
+  const button=event.target.closest('.shortcut,.desk-tab button[data-action="task"],.start-item');
+  if (!button||!ui.user) return;
+  event.preventDefault();
+  displayMenu(button.dataset.id);
+});
+document.addEventListener('auxclick',event=>{
+  const tab=event.target.closest('.desk-tab');
+  if (tab&&event.button===1) closeWindow(tab.dataset.tab);
+});
+
+// Señalización local. El operador activa el micrófono expresamente.
+function createVoiceLinks(me,channel,refresh) {
+  const links=new Map();
+  let stream=null,enabled=false,volume=.72,stopped=false,requesting=false,sink='';
+  let allowedPeers=new Set();
+  const status=()=>({enabled,volume,requesting,sink,connected:[...links.values()].some(link=>link.pc.connectionState==='connected')});
+  function send(id,data) {
+    if (!stopped) channel.postMessage({to:id,from:me,...data});
+  }
+  function remove(id) {
+    const link=links.get(id);
+    if (!link) return;
+    links.delete(id);
+    link.audio.srcObject=null;
+    link.audio.remove();
+    link.pc.close();
+  }
+  function ensurePeer(id) {
+    if (links.has(id)) return links.get(id);
+    const pc=new RTCPeerConnection({iceServers:[]});
+    const audio=new Audio();
+    audio.volume=volume;
+    if (sink&&audio.setSinkId) audio.setSinkId(sink).catch(()=>{});
+    const sender=pc.addTransceiver('audio',{direction:'sendrecv'}).sender;
+    const link={pc,audio,sender,candidates:[]};
+    links.set(id,link);
+    if (stream) sender.replaceTrack(stream.getAudioTracks()[0]);
+    pc.ontrack=event=>{
+      audio.srcObject=new MediaStream([event.track]);
+      audio.play().catch(()=>notify('Pulsa Altavoz para activar el sonido.'));
+    };
+    pc.onicecandidate=event=>{if(event.candidate) send(id,{ice:event.candidate.toJSON()});};
+    pc.onconnectionstatechange=()=>{if (links.get(id)===link) refresh();};
+    return link;
+  }
+  async function offer(id) {
+    try {
+      const {pc}=ensurePeer(id);
+      await pc.setLocalDescription(await pc.createOffer());
+      send(id,{sdp:pc.localDescription.toJSON()});
+    } catch {remove(id);}
+  }
+  async function receive({from,ice,sdp,ready}) {
+    if (!allowedPeers.has(from)) return;
+    if (ready) {
+      if (me<from&&!links.has(from)) offer(from);
+      return;
+    }
+    try {
+      const link=ensurePeer(from);
+      const {pc,candidates}=link;
+      if (ice) {
+        if (pc.remoteDescription) await pc.addIceCandidate(ice);
+        else candidates.push(ice);
+      }
+      if (!sdp) return;
+      await pc.setRemoteDescription(sdp);
+      for (const candidate of candidates.splice(0)) await pc.addIceCandidate(candidate);
+      if (sdp.type==='offer') {
+        await pc.setLocalDescription(await pc.createAnswer());
+        send(from,{sdp:pc.localDescription.toJSON()});
+      }
+    } catch {remove(from);}
+  }
+  function sync(peers,muted) {
+    const previous=allowedPeers;
+    allowedPeers=new Set(peers.map(p=>p.id));
+    if (stream) for (const track of stream.getAudioTracks()) track.enabled=allowedPeers.size>0&&!muted;
+    for (const id of links.keys()) if (!allowedPeers.has(id)) remove(id);
+    for (const id of allowedPeers) {
+      if (previous.has(id)) continue;
+      if (me<id) offer(id);
+      else send(id,{ready:true});
+    }
+  }
+  function release() {
+    if (!stream) return;
+    stream.getTracks().forEach(track=>track.stop());
+    stream=null;
+    enabled=false;
+    for (const {sender} of links.values()) sender.replaceTrack(null);
+  }
+  async function microphone() {
+    if (requesting) return;
+    if (stream) {
+      release();
+      refresh();
+      return;
+    }
+    requesting=true;
+    refresh();
+    try {
+      const input=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      if (stopped) {input.getTracks().forEach(track=>track.stop());return;}
+      stream=input;
+      const track=stream.getAudioTracks()[0];
+      track.enabled=false;
+      track.onended=()=>{stream=null;enabled=false;refresh();};
+      enabled=true;
+      for (const {sender} of links.values()) sender.replaceTrack(track);
+    } catch {notify('Activa el permiso de micrófono para hablar entre puestos.');}
+    finally {requesting=false;refresh();}
+  }
+  async function output(headset) {
+    try {
+      if (headset&&!navigator.mediaDevices?.selectAudioOutput) return notify('Selecciona los auriculares en la salida de audio del navegador.');
+      sink=headset?(await navigator.mediaDevices.selectAudioOutput()).deviceId:'';
+      for (const {audio} of links.values()) {
+        if (audio.setSinkId) await audio.setSinkId(sink);
+        await audio.play();
+      }
+      refresh();
+    } catch {notify('No se pudo cambiar la salida de audio.');}
+  }
+  return {status,receive,sync,microphone,output,release,
+    volume(delta) {
+      volume=Math.max(0,Math.min(1,volume+delta));
+      for (const {audio} of links.values()) audio.volume=volume;
+      refresh();
+    },
+    stop(){
+      stopped=true;
+      stream?.getTracks().forEach(track=>track.stop());
+      for (const id of links.keys()) remove(id);
+    }
+  };
+}
+
+// Una centralita por puesto, compartida por sus tres pantallas.
+function createSwitchboard(account) {
+  const me=crypto.randomUUID();
+  const ext=account.ext||'100';
+  const lines=[1,2,3];
+  const roomKey='mdt-local-switch-v1';
+  const prefix=roomKey+':station:';
+  const stationKey=prefix+me;
+  const logKey=roomKey+':log:'+account.user;
+  const channel=new BroadcastChannel(roomKey);
+  const subscribers=new Map();
+  const media=createVoiceLinks(me,channel,refresh);
+  let selected=1,muted=false,closed=false;
+  let previous=[];
+  let history=JSON.parse(localStorage.getItem(logKey)||'[]');
+  let ringing='';
+  const self={id:me,ext,name:account.operator||account.short,agency:account.id};
+  const getRooms=()=>JSON.parse(localStorage.getItem(roomKey)||'[]');
+  const party=room=>room?.people.find(person=>person.id===me);
+  const session=(rooms,n)=>rooms.find(room=>party(room)?.line===n);
+  const free=(rooms,id,wanted=1)=>[wanted,...lines].find(n=>!rooms.some(room=>room.people.some(p=>p.id===id&&p.line===n)));
+  const others=room=>room.people.filter(person=>person.id!==me);
+  function directory() {
+    const entries=[{ext:'100',name:'Administración',agency:'owner'},...operatorAccounts().filter(row=>row.enabled)];
+    return entries.map(({ext,name,agency})=>({ext,name,agency}));
+  }
+  function stations() {
+    const rows=[];
+    for (let i=0;i<localStorage.length;i++) {
+      const key=localStorage.key(i);
+      if (!key?.startsWith(prefix)) continue;
+      const row=JSON.parse(localStorage.getItem(key)||'null');
+      if (row&&Date.now()-row.at<70000) rows.push(row);
+      else localStorage.removeItem(key);
+    }
+    return rows;
+  }
+  function view() {
+    const rooms=getRooms();
+    const online=new Set(stations().map(item=>item.ext));
+    return {selected,ext,muted,history,audio:media.status(),contacts:directory().map(item=>({...item,online:online.has(item.ext)})),
+      lines:lines.map(n=>{
+        const room=session(rooms,n);
+        if (!room) return {n,status:'Libre',number:'',label:''};
+        const local=party(room);
+        const remote=others(room);
+        const answered=room.people.every(p=>!p.ringing);
+        const status=local.ringing?'Entrante':!answered?'Marcando':local.hold?'Espera':
+          remote.every(p=>p.hold)?'En espera remota':remote.length>1?'Conferencia':'En curso';
+        return {n,status,number:remote.map(p=>p.ext).join(' + '),label:remote.map(p=>p.name).join(' / '),
+          start:room.started,kind:room.kind,uid:room.uid,source:remote[0]?.ext,simulation:remote.some(p=>p.demo)};
+      })};
+  }
+  function refresh() {
+    if (closed) return;
+    const state=view();
+    for (const old of previous) {
+      if (!old.uid||state.lines.some(line=>line.uid===old.uid)) continue;
+      history.unshift({number:old.source,label:old.label,time:new Date().toLocaleString('es-ES'),status:old.status==='Entrante'?'Perdida':old.status==='Marcando'?'Sin respuesta':'Finalizada'});
+      history=history.slice(0,40);
+      localStorage.setItem(logKey,JSON.stringify(history));
+    }
+    previous=state.lines;
+    const incoming=state.lines.find(line=>line.status==='Entrante');
+    state.newRing=incoming&&ringing!==incoming.uid;
+    ringing=incoming?.uid||'';
+    const connected=session(getRooms(),selected);
+    const peers=connected?.started&&!party(connected).hold?others(connected).filter(p=>!p.demo&&!p.hold&&!p.ringing):[];
+    media.sync(peers,muted);
+    if (!state.lines.some(line=>line.start)) {
+      media.release();
+      muted=false;
+      state.muted=false;
+    }
+    for (const [win,callback] of subscribers) {
+      if (win.closed) subscribers.delete(win);
+      else {
+        try {callback(state);}
+        catch (error) {console.error('No se pudo actualizar la centralita de este puesto.',error);}
+      }
+    }
+  }
+  function write(run) {
+    return navigator.locks.request(roomKey,()=>{
+      if (closed) return;
+      const live=stations();
+      const rooms=getRooms();
+      const before=JSON.stringify(rooms);
+      for (const room of rooms) {
+        room.people=room.people.filter(p=>p.demo||live.some(station=>station.id===p.id));
+        if (!room.started&&Date.now()-room.created>35000) room.people=[];
+      }
+      const result=run(rooms,live);
+      const current=rooms.filter(room=>room.people.length>1&&!room.people.every(p=>p.demo));
+      const after=JSON.stringify(current);
+      if (before!==after) localStorage.setItem(roomKey,after);
+      refresh();
+      return result;
+    });
+  }
+  function holdOthers(rooms,except) {
+    for (const room of rooms) if (room!==except&&party(room)&&!party(room).ringing) party(room).hold=true;
+  }
+  function command(action,value='',label='') {
+    return write((rooms,live)=>{
+      const room=session(rooms,['hold','hangup'].includes(action)&&Number(value)?Number(value):selected);
+      const local=party(room);
+      const number=String(value).replace(/[^0-9*#]/g,'').slice(0,18);
+      const findTarget=()=>live.filter(item=>item.id!==me&&item.ext===number&&free(rooms,item.id))
+        .sort((a,b)=>b.at-a.at)[0];
+      if (action==='dial'||action==='incoming') {
+        if (!number) return 'Introduce un número o elige un contacto.';
+        const n=free(rooms,me,selected);
+        if (!n) return 'Las tres líneas están ocupadas.';
+        const incoming=action==='incoming';
+        const listed=directory().find(row=>row.ext===number);
+        const target=!incoming&&findTarget();
+        if (!incoming&&listed&&!target) {
+          if (number===ext) return 'Esta es tu propia extensión.';
+          return live.some(peer=>peer.ext===number)?'El puesto tiene todas sus líneas ocupadas.':'Extensión sin servicio. Abre esa agencia en otra pestaña.';
+        }
+        const now=Date.now();
+        const remote=target?{...target,line:free(rooms,target.id),ringing:true}:
+          {id:crypto.randomUUID(),ext:number,name:label||(incoming?'Alertante de prueba':'Llamada simulada'),demo:true};
+        const newRoom={uid:crypto.randomUUID(),created:now,started:incoming||target?null:now,kind:listed&&!incoming?'intercom':'civil',
+          people:[{...self,line:n,ringing:incoming},remote]};
+        rooms.push(newRoom);
+        if (!incoming) {holdOthers(rooms,newRoom);selected=n;}
+        return '';
+      }
+      if (action==='select'||action==='answer') {
+        const n=Number(value)||selected;
+        if (!lines.includes(n)) return;
+        const chosen=session(rooms,n);
+        selected=n;
+        holdOthers(rooms,chosen);
+        if (chosen) {
+          const user=party(chosen);
+          user.hold=false;
+          if (user.ringing) {user.ringing=false;chosen.started=Date.now();}
+        }
+        return;
+      }
+      if (action==='conference') {
+        const calls=rooms.filter(row=>row.started&&party(row));
+        if (calls.length<2) return 'Necesitas dos llamadas contestadas.';
+        const active=calls.find(item=>item===room)||calls[0];
+        const members=new Map();
+        for (const item of calls) {
+          for (const p of others(item)) members.set(p.id,p);
+          if (item!==active) item.people=[];
+        }
+        party(active).hold=false;
+        active.people=[party(active),...members.values()];
+        selected=party(active).line;
+        return;
+      }
+      if (!local) return 'Selecciona una línea ocupada.';
+      if (action==='hangup') {
+        room.people=others(room);
+        if (room.people.length<2) {
+          muted=false;
+          const next=rooms.find(item=>party(item)&&item!==room&&!party(item).ringing);
+          if (next&&selected===local.line) {
+            selected=party(next).line;
+            party(next).hold=false;
+          }
+        }
+        return;
+      }
+      if (!room.started) return 'Espera a que se conteste la llamada.';
+      if (action==='hold') {
+        local.hold=!local.hold;
+        if (!local.hold) {
+          selected=local.line;
+          holdOthers(rooms,room);
+        }
+      }
+      if (action==='transfer') {
+        const target=findTarget();
+        if (!target||room.people.some(item=>item.id===target.id)) return 'Elige otra extensión conectada y disponible.';
+        room.people=[...others(room),{...target,line:free(rooms,target.id),ringing:true}];
+        room.started=null;
+        room.created=Date.now();
+      }
+      if (action==='mute') muted=!muted;
+      if (action==='tone') {
+        for (const p of others(room)) channel.postMessage({to:p.id,tone:value});
+      }
+    });
+  }
+  const heartbeat=()=>{
+    if (closed) return;
+    localStorage.setItem(stationKey,JSON.stringify({...self,at:Date.now()}));
+    write(()=>{});
+  };
+  function update(event) {
+    if (event.key===roomKey||event.key?.startsWith(prefix)) refresh();
+  }
+  window.addEventListener('storage',update);
+  channel.onmessage=event=>{
+    const packet=event.data;
+    if (packet.to!==me) return;
+    if (packet.tone) notify('Tono recibido · '+packet.tone);
+    else media.receive(packet);
+  };
+  heartbeat();
+  const interval=setInterval(heartbeat,15000);
+  return {view,command,media,refresh,
+    subscribe(win,callback){subscribers.set(win,callback);refresh();},
+    unsubscribe(win){subscribers.delete(win);},
+    disconnect(){
+      closed=true;
+      clearInterval(interval);
+      window.removeEventListener('storage',update);
+      localStorage.removeItem(stationKey);
+      media.stop();
+      channel.close();
+      subscribers.clear();
+      navigator.locks.request(roomKey,()=>{
+        const rooms=getRooms();
+        for (const room of rooms) room.people=others(room);
+        localStorage.setItem(roomKey,JSON.stringify(rooms.filter(row=>row.people.length>1&&!row.people.every(p=>p.demo))));
+      });
+    }
+  };
+}
+
+let phonePanel=null;
+let phoneTimer=null;
+let phonePage='dial';
+let dialBuffer='';
+let phoneMessage='';
+let selectedContact=0;
+let phoneLast='';
+const phoneAction=(act,label,content,cls='',value='')=>`<button type="button" class="${cls}" data-phone="${act}" data-key="${e(value)}" aria-label="${e(label)}" title="${e(label)}">${content}</button>`;
+function phoneStateChanged(state) {
+  if (!ui.user||!deskPhone) return;
+  const incoming=state.lines.find(line=>line.status==='Entrante');
+  const tray=document.querySelector('.phone-toggle');
+  tray?.classList.toggle('ringing',!!incoming);
+  tray?.classList.toggle('busy',state.lines.some(line=>line.uid));
+  if (state.newRing&&displayNumber===1) {
+    notify('Línea '+incoming.n+' · Llamada de '+incoming.label+' · '+incoming.number);
+    phonePage='dial';
+    dialBuffer='';
+    phoneMessage='';
+    openWindow('phone');
+  }
+  for (const [id,entry] of windows) {
+    if (['sige','tas','intercom'].includes(id)) entry.frame?.contentWindow?.mdtDeskLines?.(state);
+  }
+  const tab=document.querySelector('[data-tab="phone"] .tab-caption');
+  const current=state.lines.filter(item=>item.uid);
+  const title=current.length?'Teléfono · '+current.map(item=>'L'+item.n+' '+item.status).join(' · '):'Teléfono';
+  if (tab&&tab.textContent!==title) {
+    tab.textContent=title;
+    tab.parentElement.title=title;
+  }
+  renderPhone(state);
+}
+function openPhone(number='',name='') {
+  if (!deskPhone||!canOpenProgram('phone')) return;
+  openWindow('phone');
+  if (number) {
+    dialBuffer=String(number).replace(/[^0-9*#]/g,'').slice(0,18);
+    phonePage='dial';
+    phoneMessage=name;
+  }
+  renderPhone();
+}
+async function lineCommand(action,value='',label='') {
+  if (!deskPhone) return;
+  const message=await deskPhone.command(action,value,label);
+  if (message) notify(message);
+  phoneMessage=message||'';
+  if (!message&&['dial','transfer','select','hangup','answer','conference'].includes(action)) {
+    phonePage='dial';
+    dialBuffer='';
+  }
+  renderPhone();
+}
+function mountPhone(screen) {
+  phonePage='dial';
+  phoneMessage='';
+  dialBuffer='';
+  const action=phoneAction;
+  const modelKeys=[['hold','Espera','pause-fill'],['conference','Conferencia','people-fill'],['transfer','Transferir','arrow-left-right'],['hangup','Colgar','telephone-x-fill']];
+  const menuKeys=[['menu','Menú','list'],['contacts','Contactos','person-lines-fill'],['history','Registro','clock-history'],['redial','Rellamar','arrow-repeat']];
+  const sideKeys=items=>items.map(([id,text,art])=>action(id,text,ico(art)+'<small>'+text+'</small>','ph-function')).join('');
+  const keyLabels=['','ABC','DEF','GHI','JKL','MNO','PQRS','TUV','WXYZ','','+',''];
+  const numbers='123456789*0#'.split('').map((num,i)=>action('digit',num,'<b>'+num+'</b><small>'+keyLabels[i]+'</small>','ph-number',num)).join('');
+  const lines=[1,2,3].map(n=>action('line','Línea '+n,'<i></i><b>L'+n+'</b> <span>Libre</span>','ph-line',n)).join('');
+  const art=(id,text,icon)=>action(id,text,ico(icon),'ph-round');
+  screen.innerHTML=`<div class="ph-wrap">
+   <div class="ph-unit" role="group" aria-label="Teléfono de puesto" tabindex="0">
+    <div class="ph-cradle">${action('handset','Descolgar o colgar','<span></span>','ph-handset')}<i></i></div>
+    <div class="ph-console">
+      <div class="ph-brand"><b>112 <em>MADRID</em></b><small>CENTRALITA</small><i class="ph-lamp"></i></div>
+      <div class="ph-display"><div class="ph-lcd" aria-live="polite"></div></div>
+      <div class="ph-softkeys">${lines}</div>
+      <div class="ph-nav">${art('messages','Llamadas perdidas','envelope-fill')}<div class="ph-arrows">${art('up','Anterior','caret-up-fill')}${art('left','Borrar cifra','caret-left-fill')}${action('ok','Aceptar','OK')}${art('right','Siguiente','caret-right-fill')}${art('down','Siguiente entrada','caret-down-fill')}</div>${art('exit','Teléfono / Salir','telephone-fill')}</div>
+      <div class="ph-keyboard"><div>${sideKeys(menuKeys)}</div><div class="ph-digits">${numbers}</div><div>${sideKeys(modelKeys)}</div></div>
+      <div class="ph-audio">
+        ${action('speaker','Altavoz',ico('volume-up-fill')+'<small>Altavoz</small>')}
+        ${action('mute','Silencio',ico('mic-mute-fill')+'<small>Silencio</small>')}
+        <div>${action('quieter','Bajar volumen','−')}${action('louder','Subir volumen','+')}<small>Volumen</small></div>
+        ${action('mic','Micrófono',ico('mic-fill')+'<small>Micro</small>')}
+        ${action('headset','Auriculares',ico('headset')+'<small>Cascos</small>')}
+      </div>
+    </div>
+    <div class="ph-bank"></div>
+   </div>
+   <div class="ph-cord"></div>
+  </div>`;
+  phonePanel=screen.querySelector('.ph-unit');
+  screen.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-phone]');
+    if (button) {
+      pressPhone(button.dataset.phone,button.dataset.key);
+      phonePanel?.focus({preventScroll:true});
+    }
+  });
+  screen.addEventListener('dblclick',event=>event.stopPropagation());
+  phoneTimer=setInterval(()=>{
+    if (phonePanel?.isConnected&&!windows.get('phone')?.element.hidden) paintDuration();
+  },1000);
+  renderPhone();
+  phonePanel.focus({preventScroll:true});
+}
+function unmountPhone() {
+  clearInterval(phoneTimer);
+  phonePanel=null;
+  dialBuffer='';
+}
+function phoneOptions(state) {
+  if (phonePage==='contacts'||phonePage==='transfer') return state.contacts.filter(item=>item.ext!==state.ext);
+  if (phonePage==='history'||phonePage==='messages') return state.history.filter(row=>phonePage==='history'||row.status==='Perdida');
+  if (phonePage==='menu') return [{name:'Agenda de extensiones',action:'contacts'},{name:'Registro de llamadas',action:'history'},{name:'Entrada de prueba',action:'test'},{name:'Volumen y audio',action:'audio'}];
+  return [];
+}
+function paintDuration() {
+  const output=phonePanel?.querySelector('[data-started]');
+  if (!output) return;
+  const seconds=Math.max(0,Math.floor((Date.now()-Number(output.dataset.started))/1000));
+  output.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+}
+function renderPhone(state=deskPhone?.view()) {
+  if (!phonePanel||!state) return;
+  const line=state.lines[state.selected-1];
+  const pending=state.lines.find(item=>item.status==='Entrante');
+  const active=state.lines.filter(item=>item.uid).length;
+  const contacts=state.contacts.filter(item=>item.ext!==state.ext);
+  const title={menu:'Menú',contacts:'Contactos',history:'Registro',messages:'Perdidas',transfer:'Transferir a',audio:'Audio'}[phonePage];
+  const options=phoneOptions(state);
+  selectedContact=Math.min(selectedContact,Math.max(0,options.length-1));
+  let main='';
+  const {audio}=state;
+  if (phonePage==='audio') main='<strong>Volumen '+Math.round(audio.volume*100)+' %</strong><small>'+(audio.enabled?'Micrófono activo':'Micrófono apagado')+' · '+(audio.connected?'Voz conectada':'Sin enlace de voz')+'</small>';
+  else if (title) {
+    main='<strong>'+title+' '+(phonePage==='transfer'?e(dialBuffer):'')+'</strong>';
+    const start=Math.max(0,selectedContact-1);
+    main+=options.slice(start,start+3).map((row,idx)=>'<button data-phone="choose" data-key="'+(idx+start)+'" class="'+(idx+start===selectedContact?'highlight':'')+'">'+
+      e(row.name||row.label)+' '+e(row.ext||row.number)+' '+e(row.status||'')+'</button>').join('')||'<small>Sin registros</small>';
+  } else {
+    const current=pending||line;
+    const duration=current.start?'<time data-started="'+current.start+'"></time>':'';
+    const note=phoneMessage||(dialBuffer&&!current.uid?'OK para llamar · ◀ para borrar':current.simulation?'Simulación local':audio.connected?(audio.enabled?'Voz conectada':'Activa Micro para hablar'):'Extensiones del navegador');
+    main='<span class="ph-status">L'+current.n+' · '+e(current.status)+' '+duration+'</span><strong>'+e(dialBuffer||current.number||'Listo para marcar')+'</strong><small>'+e(current.label||'')+'</small><small>'+e(note)+'</small>';
+  }
+  const lcd=phonePanel.querySelector('.ph-lcd');
+  lcd.innerHTML='<header><b>Ext. '+state.ext+'</b><span>'+clock()+' · '+Math.round(audio.volume*100)+'%</span></header>'+main;
+  paintDuration();
+  for (const item of state.lines) {
+    const key=phonePanel.querySelector('.ph-line[data-key="'+item.n+'"]');
+    key.dataset.status=item.status;
+    key.setAttribute('aria-pressed',String(state.selected===item.n));
+    key.querySelector('span').textContent=item.status==='En espera remota'?'Espera':item.status;
+  }
+  phonePanel.querySelector('.ph-lamp').className='ph-lamp '+(pending?'ringing':active?'lit':'');
+  phonePanel.querySelector('.ph-handset').classList.toggle('up',!!active);
+  const states={mic:audio.enabled,mute:state.muted,hold:line.status==='Espera',speaker:!audio.sink,headset:!!audio.sink};
+  for (const [id,enabled] of Object.entries(states)) phonePanel.querySelector('[data-phone="'+id+'"]').setAttribute('aria-pressed',String(enabled));
+  const bank=phonePanel.querySelector('.ph-bank');
+  const rows=contacts.map(contact=>phoneAction('direct','Extensión '+contact.ext+' · '+contact.name,
+    '<span>'+e(contact.name)+'</span><b>'+contact.ext+'</b><i></i>','ph-memory '+(contact.online?'online':''),contact.ext)).join('');
+  if (bank.innerHTML!==rows) bank.innerHTML=rows;
+}
+function pressPhone(action,key='') {
+  if (!deskPhone) return;
+  const state=deskPhone.view();
+  const current=state.lines[state.selected-1];
+  const pending=state.lines.find(row=>row.status==='Entrante');
+  const options=phoneOptions(state);
+  phoneMessage='';
+  function page(name){phonePage=name;selectedContact=0;renderPhone();}
+  function dial(number) {
+    if (phonePage==='transfer') return lineCommand('transfer',number);
+    if (!number&&pending) return lineCommand('answer',pending.n);
+    if (!number&&current.uid) return lineCommand('select',state.selected);
+    if (number) phoneLast=number;
+    lineCommand('dial',number);
+  }
+  switch(action) {
+    case 'digit':
+      if (current.start&&current.status!=='Espera'&&phonePage!=='transfer'&&!dialBuffer) {
+        lineCommand('tone',key);
+        phoneMessage='Tono '+key;
+      } else {
+        if (phonePage!=='transfer') phonePage='dial';
+        dialBuffer=(dialBuffer+key).slice(0,18);
+      }
+      break;
+    case 'test':return lineCommand('incoming','600112112','Alertante de prueba');
+    case 'line':return lineCommand('select',key);
+    case 'direct':return dial(key);
+    case 'handset':
+      if (pending) return lineCommand('answer',pending.n);
+      if (dialBuffer||!current.uid) return dial(dialBuffer);
+      return lineCommand('hangup');
+    case 'hangup':
+      if (pending&&!current.uid) return lineCommand('hangup',pending.n);
+      if (!current.uid) {dialBuffer='';return page('dial');}
+      return lineCommand('hangup');
+    case 'hold':return lineCommand('hold');
+    case 'conference':return lineCommand('conference');
+    case 'transfer':
+      if (!current.start) return notify('Selecciona una llamada en curso.');
+      dialBuffer='';
+      return page('transfer');
+    case 'menu':case 'contacts':case 'messages':case 'history':return page(action);
+    case 'exit':dialBuffer='';return page('dial');
+    case 'left':if (dialBuffer) dialBuffer=dialBuffer.slice(0,-1);else return page('dial');break;
+    case 'right':case 'down':case 'up':
+      if (options.length) selectedContact=(selectedContact+(action==='up'?-1:1)+options.length)%options.length;
+      else return lineCommand('select',(state.selected+(action==='up'?1:3))%3+1);
+      break;
+    case 'redial':return dial(phoneLast||state.history[0]?.number);
+    case 'ok':case 'choose':{
+      const item=options[action==='choose'?Number(key):selectedContact];
+      if (item?.action) return pressPhone(item.action);
+      if (item?.ext||item?.number) return dial(phonePage==='transfer'&&dialBuffer?dialBuffer:(item.ext||item.number));
+      if (phonePage==='dial'||phonePage==='transfer') return dial(dialBuffer);
+      return page('dial');
+    }
+    case 'mic':
+      if (!state.audio.enabled&&!current.start) return notify('Contesta una llamada antes de activar el micrófono.');
+      return deskPhone.media.microphone();
+    case 'speaker':case 'headset':return deskPhone.media.output(action==='headset');
+    case 'mute':return lineCommand('mute');
+    case 'quieter':case 'louder':return deskPhone.media.volume(action==='louder'?.1:-.1);
+  }
+  renderPhone();
+}
+document.addEventListener('keydown',event=>{
+  if (ui.active!=='phone'||dialog.open||event.ctrlKey||event.metaKey||event.altKey) return;
+  const action={Enter:'ok',Backspace:'left',Escape:'exit',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',End:'hangup'}[event.key];
+  if (event.key==='Enter'&&event.target.closest('button')&&!dialBuffer) return;
+  if (action||/^[0-9*#]$/.test(event.key)) {
+    event.preventDefault();
+    pressPhone(action||'digit',event.key);
   }
 });
 
@@ -693,6 +1757,7 @@ function savePreview() {
   catch { return false; }
 }
 function refreshOpenPrograms() {
+  validateDeskAccess();
   drawAdmin();
   for (const [id,entry] of windows) {
     if (entry.frame && permitted(id)) entry.frame.contentWindow.dispatchEvent(new Event('mdt-preview-refresh'));
@@ -729,30 +1794,37 @@ function loginView() {
     </section>
   </div>`;
 }
-function login(form) {
-  const data = new FormData(form);
-  const account=agency(data.get('agency'));
-  if (!account||data.get('username').trim().toLowerCase()!==account.user||data.get('password')!==(account.key||agencyDemoKey)) {
+async function login(form) {
+  const account=await checkAccount(new FormData(form));
+  if (!form.isConnected) return;
+  if (!account) {
     const error=document.querySelector('#login-error');
     error.hidden=false;
     error.textContent='Comprueba la agencia y las credenciales de demostración.';
     return;
   }
-  ui.user=account;
-  desktopView();
+  enterDesk(account);
 }
 function logout() {
+  if (primaryDesk) return primaryDesk.exit();
+  stopDesk();
   for (const id of [...windows.keys()]) closeWindow(id);
   dialog.close();
+  dialog.innerHTML='';
   ui.user=null;
   ui.start=false;
   ui.active=null;
+  ui.admin='incidents';
+  phoneLast='';
+  phoneMessage='';
+  ui.userQuery='';
+  ui.search='';
   loginView();
 }
 function desktopView() {
   root.innerHTML=`<section class="pc" aria-label="Escritorio de agencia">
     <div class="pc-content"><div class="pc-shortcuts" id="desktop-shortcuts"></div>
-      <div class="pc-stamp"><strong>Comunidad de Madrid</strong><small>${e(ui.user.name)} · Demostración</small></div>
+      <div class="pc-stamp"><strong>Comunidad de Madrid</strong><small>${e(ui.user.operator||ui.user.name)} · Puesto ${displayNumber}</small></div>
       <div class="pc-window-layer"></div>
       <section class="pc-start" id="pc-start" aria-label="Inicio" hidden>
         <div class="pc-start-body"><label class="input-wrap">${ico('search')}<input type="search" id="native-search" aria-label="Buscar aplicaciones" placeholder="Buscar aplicaciones"></label>
@@ -764,7 +1836,7 @@ function desktopView() {
     </div>
     <nav class="pc-taskbar" aria-label="Barra de tareas">
       <span class="pc-profile">${ico('shield-check')} MDT Madrid</span><div class="pc-tasks" id="pc-tasks"></div>
-      <div class="pc-tray">${owner()?iconBtn('Administración','app','admin','sliders'):''}${iconBtn(ui.user.short,'start','','person-circle')}<time id="pc-clock"></time></div>
+      <div class="pc-tray">${deskTools()}${owner()?iconBtn('Administración','app','admin','sliders'):''}${iconBtn(ui.user.short,'start','','person-circle')}<time id="pc-clock"></time></div>
     </nav>
   </section>`;
   redrawShortcuts();
@@ -779,18 +1851,45 @@ function redrawShortcuts() {
   const desktop=document.querySelector('#desktop-shortcuts');
   if (!desktop) return;
   desktop.style.setProperty('--desktop-rows',Math.max(3,Math.floor((desktop.clientHeight-32)/88)));
-  desktop.innerHTML=allowed().map(app=>`<button class="shortcut" aria-label="Abrir ${e(app.name)}" title="${e(app.desc)}" data-action="app" data-id="${app.id}">${shortcutIcon(app)}<span>${e(app.name)}</span></button>`).join('');
+  const shortcuts=allowed();
+  if (permitted('intercom')) shortcuts.splice(shortcuts.findIndex(item=>item.id==='intercom')+1,0,deskApp('phone'));
+  desktop.innerHTML=shortcuts.map(app=>`<button class="shortcut" aria-label="Abrir ${e(app.name)}" title="${e(app.desc)}" data-action="app" data-id="${app.id}">${shortcutIcon(app)}<span>${e(app.name)}</span></button>`).join('');
 }
 function redrawTasks() {
   const tasks=document.querySelector('#pc-tasks');
   if (!tasks) return;
   const fixed=['sige','tas','units','intercom'].filter(permitted);
-  const items=[...new Set([...fixed,...windows.keys()])];
+  const items=[...new Set([...windows.keys(),...fixed])];
+  const callStatus=deskPhone?.view().lines.filter(line=>line.uid).map(line=>'L'+line.n+' '+line.status);
   tasks.innerHTML=`${iconBtn('Inicio','start','','grid-fill','start-trigger')}${iconBtn('Buscar aplicaciones','search','','search')}
     ${items.map(id=>{
-      const app=id==='admin'?{name:'Administración',icon:'sliders'}:appBy(id);
-      return `<button class="icon-button ${windows.has(id)?'running':''}" data-action="task" data-id="${id}" title="${e(app.name)}" aria-label="${e(app.name)}" aria-pressed="${ui.active===id}">${ico(app.icon)}</button>`;
+      const app=deskApp(id);
+      const entry=windows.get(id);
+      const label=e(entry?.caption|| (id==='phone'&&callStatus?.length?'Teléfono · '+callStatus.join(' · '):app.name));
+      return `<span class="desk-tab ${entry?'running':''} ${entry?.element.hidden?'minimized':''}" data-tab="${id}">
+        <button class="icon-button" data-action="task" data-id="${id}" title="${label}" aria-label="${label}" aria-pressed="${ui.active===id}">${shortcutIcon(app)}${entry?'<span class="tab-caption">'+label+'</span>':''}</button>
+        ${entry?iconBtn('Cerrar '+app.name,'win-close',id,'x','tab-close'):''}</span>`;
     }).join('')}`;
+}
+function watchProgramTab(id,entry) {
+  const view=entry.frame.contentDocument;
+  const anchor=id==='sige'?'#gest-incidente-id':'#tas-count-curso';
+  const update=()=>{
+    if (!view||!windows.has(id)) return;
+    const value=view.querySelector(anchor)?.textContent.trim();
+    const text=id==='sige'?(/^\d+$/.test(value)?' · '+value:''):(value?' '+value:'');
+    const caption=appBy(id).name+text;
+    if (entry.caption===caption) return;
+    entry.caption=caption;
+    const label=document.querySelector('[data-tab="'+id+'"] .tab-caption');
+    if (label) {label.textContent=caption;label.parentElement.title=caption;}
+  };
+  entry.tabObserver?.disconnect();
+  const element=view?.querySelector(anchor);
+  if (!element) return;
+  entry.tabObserver=new MutationObserver(update);
+  entry.tabObserver.observe(element,{childList:true,subtree:true,characterData:true});
+  update();
 }
 function updateClock() {
   const display=document.querySelector('#pc-clock');
@@ -810,6 +1909,7 @@ function openStart(wanted) {
 function startResults(query) {
   const items=owner()?[{id:'admin',name:'Administración',icon:'sliders',color:'gold'},...allowed()]:allowed();
   const target=document.querySelector('#start-results');
+  if (permitted('intercom')) items.push(deskApp('phone'));
   const filtered=items.filter(app=>norm(`${app.name} ${app.desc||''}`).includes(norm(query)));
   const full=ui.allApps||Boolean(query.trim());
   document.querySelector('#start-heading').textContent=query.trim()?'Resultados':ui.allApps?'Todas las aplicaciones':'Ancladas';
@@ -822,6 +1922,7 @@ function startResults(query) {
 function focusWindow(id) {
   const entry=windows.get(id);
   if (!entry) return;
+  if (ui.active===id&&!entry.element.hidden) return;
   entry.element.hidden=false;
   ui.active=id;
   entry.element.style.zIndex=String(++ui.nextLayer);
@@ -836,7 +1937,9 @@ function updateOwnerWindow() {
 function closeWindow(id) {
   const entry=windows.get(id);
   if (!entry) return;
+  entry.tabObserver?.disconnect();
   entry.observer?.disconnect();
+  if (id==='phone') unmountPhone();
   windows.delete(id);
   entry.element.remove();
   updateOwnerWindow();
@@ -851,7 +1954,7 @@ function windowButton(id,action,icon,label) {
   return `<button type="button" data-action="${action}" data-id="${e(id)}" aria-label="${label}" title="${label}">${ico(icon)}</button>`;
 }
 function fitProgramWindow(element,canvas) {
-  if (canvas.clientWidth<680 || element.dataset.window==='admin') {
+  if (canvas.clientWidth<680 || ['admin','phone'].includes(element.dataset.window)) {
     element.style.removeProperty('--program-width');
     element.style.removeProperty('--program-height');
     return;
@@ -864,10 +1967,10 @@ function fitProgramWindow(element,canvas) {
   element.style.setProperty('--program-height',Math.round((width-2)*9/16)+rail+tip+2+'px');
 }
 function openWindow(id) {
-  if (id==='admin'?!owner():!permitted(id)) return;
+  if (!canOpenProgram(id)) return;
   openStart(false);
   if (windows.has(id)) {focusWindow(id);return;}
-  const app=id==='admin'?{name:'Administración general',icon:'sliders'}:appBy(id);
+  const app=deskApp(id);
   const canvas=document.querySelector('.pc-window-layer');
   const element=document.createElement('section');
   element.className='pc-window';
@@ -883,6 +1986,10 @@ function openWindow(id) {
   const offset=(windows.size%5)*22;
   element.style.left=Math.max(0,Math.min(canvas.clientWidth-element.offsetWidth,(canvas.clientWidth-element.offsetWidth)/2+offset))+'px';
   element.style.top=Math.max(0,Math.min(canvas.clientHeight-element.offsetHeight,(canvas.clientHeight-element.offsetHeight)/2+offset))+'px';
+  if (id==='phone') {
+    element.style.left=Math.max(0,canvas.clientWidth-element.offsetWidth-18)+'px';
+    element.style.top=Math.max(0,canvas.clientHeight-element.offsetHeight-14)+'px';
+  }
   const entry={element};
   windows.set(id,entry);
   const bar=element.querySelector('.pc-titlebar');
@@ -900,13 +2007,17 @@ function openWindow(id) {
     };
     bar.onlostpointercapture=()=>{bar.onpointermove=null;};
   });
-  if (id==='admin') {
+  if (id==='phone') {
+    screen.classList.remove('loading');
+    mountPhone(screen);
+  } else if (id==='admin') {
     drawAdmin();
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    frame.src=`nui/index.html?app=${encodeURIComponent(id)}`;
+    frame.src=`nui/index.html?app=${encodeURIComponent(id)}&v=desk3`;
     frame.addEventListener('load',()=>{
+      if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
       if (!frame.contentWindow?.mdtNativeReady) {
         const label=screen.querySelector('p');
         if (label) label.textContent='La interfaz no pudo cargarse. Cierra la ventana y vuelve a abrirla.';
@@ -924,6 +2035,7 @@ function openWindow(id) {
 }
 function shortcutKey(event) {
   if (!ui.user||dialog.open||event.ctrlKey||event.metaKey||event.altKey||event.repeat||event.target.closest('input,textarea,select,[contenteditable]')) return;
+  if (ui.active==='phone'&&event.key!=='Escape') return;
   if (event.key.toLowerCase()==='k') openWindow('summaMobile');
   if (event.key==='Escape'&&ui.start) openStart(false);
 }
@@ -939,6 +2051,8 @@ document.addEventListener('click',event=>{
     const form=document.querySelector('#login-native-form');
     const selected=agency(form.elements.agency.value)||agency('112');
     if (selected.id==='owner') return;
+    const builtin=operatorById('base-'+selected.id);
+    if (!builtin.enabled||builtin.digest) return notify('Esta agencia usa credenciales gestionadas por el administrador.');
     form.elements.agency.value=selected.id;
     form.elements.username.value=selected.user;
     form.elements.password.value=agencyDemoKey;
@@ -946,7 +2060,13 @@ document.addEventListener('click',event=>{
     return;
   }
   if (!ui.user) return;
+  if (ui.start&&action!=='start'&&!button.closest('#pc-start')) openStart(false);
   switch (action) {
+    case 'displays':displayMenu();break;
+    case 'attach-display':attachDisplay(Number(id));break;
+    case 'focus-display':showDisplay(Number(id));break;
+    case 'close-display':closeDisplay(Number(id));break;
+    case 'launch-display':launchOnDisplay(id);break;
     case 'app':dialog.close();openWindow(id);break;
     case 'task':if (ui.active===id) minimizeWindow(id); else openWindow(id);break;
     case 'start':openStart(!ui.start);break;
@@ -966,12 +2086,16 @@ document.addEventListener('submit',event=>{
 });
 document.addEventListener('change',event=>{
   const target=event.target;
-  if (target.closest('#login-native-form')&&target.name==='agency') document.querySelector('#demo-tip').hidden=target.value==='owner';
+  if (target.closest('#login-native-form')&&target.name==='agency') {
+    const row=operatorById('base-'+target.value);
+    document.querySelector('#demo-tip').hidden=target.value==='owner'||row?.digest||row?.enabled===false;
+  }
   if (target.id==='admin-agency') {ui.agency=target.value;drawAdmin();}
 });
 document.addEventListener('input',event=>{
   const target=event.target;
   if (target.id==='native-search') startResults(target.value);
+  if (target.id==='user-search') {ui.userQuery=target.value;document.querySelector('#users-table').innerHTML=usersTable();}
   if (target.id==='admin-search') {ui.search=target.value;updateAdminTable();}
   if (target.closest('#login-native-form')) document.querySelector('#login-error').hidden=true;
 });
@@ -987,7 +2111,7 @@ window.addEventListener('resize',()=>{
   }
 });
 setInterval(updateClock,10000);
-loginView();
+queueMicrotask(bootDesk);
 
 const sampleDate=new Date().toISOString();
 const previewSessions=new Map();
@@ -1044,7 +2168,7 @@ function asUnits(id) {
 function contextFor(id) {
   const session=previewSessions.get(id);
   const route=id==='intercom'&&!permitted('sige')?{...routes[id],tab:'tas'}:routes[id];
-  return {id,route,job:nativeJob(id),owner:owner(),agency:ui.user.id,name:ui.user.name,profile:nativeRole(id),plate:'1120',session};
+  return {id,route,job:nativeJob(id),owner:owner(),agency:ui.user.id,name:ui.user.operator||ui.user.name,profile:nativeRole(id),plate:ui.user.builtin===false?ui.user.ext:'1120',session};
 }
 function browserSession(id) {
   if (!previewSessions.has(id)) previewSessions.set(id,{});
@@ -1258,8 +2382,16 @@ function nativeRequest(id,endpoint,data,send) {
     }
     case 'tabletResourcesPanelData':return {ok:true,canUseResourcesPanel:true,canCallCentro:true,resources:unitCards(),units:asUnits(id),players:[]};
     case 'tabletCallCentro':case 'tabletCallPlayerPhone':
+      if (deskPhone) {
+        const destination=String(data.phone||data.number||data.target||'112').replace(/\D/g,'')||'112';
+        openPhone(destination,data.name);
+        lineCommand('dial',destination,data.name);
+        return 'ok';
+      }
       return answer('tablet_phone_outgoing',{data:{name:fieldText(data.target||data.name||'Centro coordinador')}});
-    case 'tabletPhoneHang':case 'tabletPhoneReject':return answer('tablet_phone_ended');
+    case 'tabletPhoneHang':case 'tabletPhoneReject':
+      if (deskPhone) lineCommand('hangup');
+      return answer('tablet_phone_ended');
     case 'tabletSendResourceSds':return {ok:true};
     case 'llamarIntercom':case 'llamarIntercomLegacy':
       return answer('abrir_intercom_activo');
@@ -1271,6 +2403,20 @@ function nativeRequest(id,endpoint,data,send) {
     default:return {ok:false,reason:'Esta acción requiere la conexión con FiveM.',code:'preview_unavailable'};
   }
 }
+window.mdtPhoneFor=(id,frame)=>{
+  if (!deskPhone||!canOpenProgram('phone')||!permitted(id)||windows.get(id)?.frame?.contentWindow!==frame) return null;
+  return {open:openPhone,command:lineCommand,press:pressPhone,sync:()=>deskPhone.refresh(),
+    agency(label) {
+      const match=Object.keys(tasProfile).find(key=>[tasProfile[key],originalAgency[key],agency(key)?.short].some(name=>norm(name)===norm(label)));
+      const group=norm(label).startsWith('sum')?agencies[3].id:match||'112';
+      const contacts=deskPhone.view().contacts.filter(item=>item.agency===group);
+      const target=contacts.find(item=>item.online&&item.ext!==deskPhone.view().ext)||contacts[0];
+      if (!target) return notify('No hay extensión para esa agencia.');
+      openPhone();
+      lineCommand('dial',target.ext,label);
+    }
+  };
+};
 window.mdtDesktopPreview={
   connect(id,frame) {
     if (!permitted(id)||windows.get(id)?.frame?.contentWindow!==frame) return null;
@@ -1281,6 +2427,7 @@ window.mdtDesktopPreview={
       records:()=>nativeScope(id).map(legacyCase),units:()=>asUnits(id),
       regionalData:()=>window.mdtMadridCatalog.load(),
       ready:()=>{
+        deskPhone?.refresh();
         const screen=windows.get(id)?.element.querySelector('.pc-screen');
         screen?.classList.remove('loading');
         screen?.querySelector(':scope > p')?.remove();

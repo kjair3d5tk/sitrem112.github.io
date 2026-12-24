@@ -3709,6 +3709,14 @@ function tasRenderCallInfo(aviso) {
 
     function bindRecall(button, target) {
         button.disabled = !/^\d+$/.test(target.source) && !target.identifier;
+        if (/^\+?[0-9][0-9 -]{2,}$/.test(target.phone)) {
+            button.disabled = false;
+            button.dataset.phone = target.phone;
+            button.dataset.caller = target.name;
+        } else {
+            delete button.dataset.phone;
+            delete button.dataset.caller;
+        }
         button.onclick = () => window.tasRecallAlertante(target.source, target.identifier, target.name);
     }
     bindRecall(document.getElementById('tas-recall'), caller);
