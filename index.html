@@ -347,11 +347,13 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .bi-lock::before { content: "\f47b"; }
 .bi-map::before { content: "\f47f"; }
 .bi-option::before { content: "\f4ad"; }
+.bi-pen::before { content: "\f4c8"; }
 .bi-pencil::before { content: "\f4cb"; }
 .bi-person-circle::before { content: "\f4d7"; }
 .bi-person::before { content: "\f4e1"; }
 .bi-phone::before { content: "\f4e7"; }
 .bi-record::before { content: "\f51a"; }
+.bi-save::before { content: "\f525"; }
 .bi-search::before { content: "\f52a"; }
 .bi-shield-check::before { content: "\f52f"; }
 .bi-shield-lock::before { content: "\f538"; }
@@ -654,10 +656,13 @@ const storageKey = 'mdt-madrid-native-preview-1';
 const ui = {user:null, active:null, start:false, allApps:false, nextLayer:0, admin:'incidents', agency:'112', search:''};
 let db = JSON.parse(JSON.stringify(seed));
 let toastTimer;
-try {
-  const saved = localStorage.getItem(storageKey);
-  if (saved) db = {...db,...JSON.parse(saved)};
-} catch { /* El escritorio también funciona durante la visita sin almacenamiento. */ }
+function reloadStoredPreview() {
+  try {
+    const saved=localStorage.getItem(storageKey);
+    if (saved) db={...db,...JSON.parse(saved)};
+  } catch { /* El escritorio también funciona durante la visita sin almacenamiento. */ }
+}
+reloadStoredPreview();
 const windows = new Map();
 const owner = () => ui.user?.id==='owner';
 const agency = id => agencies.find(row=>row.id===id);
@@ -683,16 +688,27 @@ function notify(message) {
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>toast.textContent='',4200);
 }
-function persist(note) {
-  if (note) db.audit.unshift({time:new Date().toLocaleString('es-ES'),user:ui.user.user,agency:ui.user.short,action:note});
-  try { localStorage.setItem(storageKey,JSON.stringify(db)); }
-  catch { if (note) note+=' · guardado durante esta visita'; }
+function savePreview() {
+  try { localStorage.setItem(storageKey,JSON.stringify(db)); return true; }
+  catch { return false; }
+}
+function refreshOpenPrograms() {
   drawAdmin();
   for (const [id,entry] of windows) {
     if (entry.frame && permitted(id)) entry.frame.contentWindow.dispatchEvent(new Event('mdt-preview-refresh'));
   }
+}
+function persist(note) {
+  if (note) db.audit.unshift({time:new Date().toLocaleString('es-ES'),user:ui.user.user,agency:ui.user.short,action:note});
+  if (!savePreview()&&note) note+=' · guardado durante esta visita';
+  refreshOpenPrograms();
   if (note) notify(note);
 }
+window.addEventListener('storage',event=>{
+  if (event.key!==storageKey||!event.newValue) return;
+  reloadStoredPreview();
+  refreshOpenPrograms();
+});
 function showDialog(title,content) {
   dialog.innerHTML=`<div class="dialog-head"><h2>${e(title)}</h2>${iconBtn('Cerrar diálogo','dialog-close','','x-lg')}</div><div class="dialog-body">${content}</div>`;
   if (!dialog.open) dialog.showModal();
@@ -983,9 +999,10 @@ const nativeNumber=row=>Number(row.id.replace(/^\D+/,''))||row.id;
 const nativeJob=id=>routes[id]?.job||(owner()?'firefighter':jobByAgency[ui.user.id]);
 const nativeRole=()=>tasProfile[ui.user.id]||'SALA 112';
 const nativeScope=id=>{
-  if (!owner()&&ui.user.id!=='112') return db.incidents.filter(row=>row.agencies.includes(ui.user.id));
+  const exposed=db.incidents.filter(row=>!row.sigeNotes?.tas_hidden || id==='sige' || (id==='intercom'&&permitted('sige')));
+  if (!owner()&&ui.user.id!=='112') return exposed.filter(row=>row.agencies.includes(ui.user.id));
   const filter={gis:['summa','samur'],summaApp:['summa'],summaMobile:['summa'],samurApp:['samur'],ste:['samur'],cecop:['cbcm','ayto']}[id];
-  return filter?db.incidents.filter(row=>row.agencies.some(item=>filter.includes(item))):db.incidents;
+  return filter?exposed.filter(row=>row.agencies.some(item=>filter.includes(item))):exposed;
 };
 function casePosition(row) {
   const catalog=window.mdtMadridCatalog;
@@ -997,16 +1014,16 @@ function legacyCase(row) {
   const assignments=row.unit?[{callsign:row.unit,indicativo:row.unit,resource:row.unit}]:[];
   const targets=row.agencies.map(id=>originalAgency[id]).filter(Boolean);
   const point=casePosition(row);
-  const position=point?{x:point[1],y:point[0],lat:point[0],lng:point[1],street:fieldText(row.address)}:null;
+  const position=point?{...row.sigeNotes?.direccion_regional,x:point[1],y:point[0],lat:point[0],lng:point[1],street:fieldText(row.address)}:null;
   const state={Pendiente:'PENDIENTE',Asignado:'ASIGNADO','En intervención':'EN CURSO',Finalizado:'FINALIZADO',Archivado:'FINALIZADO'}[row.status]||'PENDIENTE';
   return {id:nativeNumber(row),num_expediente:String(nativeNumber(row)),numero_expediente:String(nativeNumber(row)),
     tipo:catalogName,tipificacion:catalogName,clasificacion:catalogName,codigo:row.type,prioridad:'P'+row.priority,
     ubicacion:fieldText(row.address),direccion:fieldText(row.address),municipio:fieldText(row.area),
-    descripcion:fieldText(row.description),observaciones:fieldText(row.description),operador:'PUESTO DE DEMOSTRACIÓN',
+    descripcion:fieldText(row.description),observaciones:fieldText(row.description),operador:row.operator||'PUESTO DE DEMOSTRACIÓN',
     estado:state,fecha:row.created||sampleDate,hora:row.time,
     agencia:JSON.stringify(targets),agencias:targets,origen:'SIGE',...(position?{x:position.x,y:position.y}:{}),
-    notas:JSON.stringify({comments:row.notes,recursos:assignments,unidades_asignadas:assignments,prioridad:'P'+row.priority,
-      municipio:fieldText(row.area),hora:row.time,descripcion:fieldText(row.description),sige_pos:position,
+    notas:JSON.stringify({...row.sigeNotes,comments:row.notes,recursos:assignments,unidades_asignadas:assignments,prioridad:'P'+row.priority,
+      municipio:fieldText(row.area),hora:row.sigeNotes?.hora||row.time,descripcion:fieldText(row.description),sige_pos:position,
       cecop_admitido:row.agencies.includes('cbcm')&&row.status!=='Pendiente'})};
 }
 function nativeUnits(id) {
@@ -1033,14 +1050,39 @@ function browserSession(id) {
   if (!previewSessions.has(id)) previewSessions.set(id,{});
   return previewSessions.get(id);
 }
+function withPreviewCases(run) {
+  const refreshAndRun=()=>{reloadStoredPreview();return run();};
+  return navigator.locks?.request('mdt-preview-incident-writes',refreshAndRun)??refreshAndRun();
+}
+function reserveExpedient(id,token,send) {
+  if (!token||!(owner()||ui.user.id==='112')) return {ok:false,reason:'El puesto no puede reservar expedientes.'};
+  return withPreviewCases(()=>{
+    const session=browserSession(id);
+    if (session.reservation?.token!==token) {
+      session.reservation={token,id:db.next++,createdAt:new Date().toLocaleString('es-ES')};
+      savePreview();
+    }
+    send('sige_expediente_reservado',{reserva:session.reservation});
+    return {ok:true};
+  });
+}
+function notesOfData(data) {
+  const value=data.seguimiento||data.notas;
+  if (value&&typeof value==='object') return value;
+  try {return JSON.parse(value||'{}')||{};}
+  catch {return {};}
+}
 function nativeChangeCase(id,endpoint,data) {
   const mayCreate=owner()||ui.user.id==='112';
   const candidate=Number(data.id??data.incidentId??data.avisoId??data.aviso_id??data.idExpediente??data.dbId??data.recordId);
-  let row=nativeScope(id).find(item=>nativeNumber(item)===candidate);
-  const creation=['sigeSaveDraft','emitirAvisoTAS','sucedeCreateIncident','actualizarRegistro112'].includes(endpoint);
-  if (!row&&(!mayCreate||!creation||candidate>0)) return {ok:false,reason:'El expediente no está disponible en este puesto de prueba.'};
+  const draft=browserSession(id);
+  const sige=['sigeSaveDraft','sigeArchiveIncident','emitirAvisoTAS','actualizarRegistro112'].includes(endpoint);
+  const creation=sige||endpoint==='sucedeCreateIncident';
+  let row=(sige&&mayCreate?db.incidents:nativeScope(id)).find(item=>nativeNumber(item)===candidate);
+  const reserved=sige&&candidate>0&&candidate===draft.reservation?.id;
+  if ((sige&&!mayCreate)||(!row&&(!mayCreate||!creation||(sige&&!reserved)))) return {ok:false,reason:'El expediente no está disponible en este puesto de prueba.'};
   if (['borrarRegistro112','borrarAviso112'].includes(endpoint)&&!owner()) return {ok:false,reason:'Acción reservada al propietario de la demostración.'};
-  const rawTargets=data.agencias??data.agencyList??data.agencia;
+  const rawTargets=data.agencias??data.agencies??data.agencyList??data.agencia;
   let targets=rawTargets;
   if (typeof targets==='string') {
     try {targets=JSON.parse(targets);}
@@ -1050,21 +1092,37 @@ function nativeChangeCase(id,endpoint,data) {
     || Object.entries(tasProfile).find(([,name])=>norm(name)===norm(label))?.[0];
   const mapped=Array.isArray(targets)?targets.map(lookup).filter(Boolean):[];
   const extra=lookup(data.agency||data.targetAgency||data.agenciaNueva);
+  const incomingNotes=sige?notesOfData(data):null;
+  const dispatch=sige&&(endpoint==='emitirAvisoTAS'||incomingNotes.sige_status==='TAS');
+  const coordinates=dispatch?window.mdtMadridCatalog.point(incomingNotes.direccion_regional):null;
+  if (dispatch&&!mapped.some(agency=>agency!=='112')) return {ok:false,reason:'Selecciona una agencia operativa para emitir.'};
+  if (dispatch&&!coordinates) return {ok:false,reason:'Localiza el portal o marca la dirección en el mapa antes de emitir.'};
   const isNew=!row;
   if (isNew) {
-    const ref='MDT-'+String(db.next++).padStart(4,'0');
+    const ref='MDT-'+String(reserved?candidate:db.next++).padStart(4,'0');
     row={id:ref,type:'SEG-02',status:'Pendiente',priority:2,agencies:mapped.length?[...new Set(mapped)]:['112'],
       area:'Madrid',address:'Ubicación de prueba',description:'',unit:'',notes:[],time:clock(),created:new Date().toISOString()};
     db.incidents.unshift(row);
   }
   if (creation&&mayCreate) {
     row.address=fieldText(data.ubicacion||data.direccion||data.address)||row.address;
-    row.area=fieldText(data.municipio||data.distrito||data.area)||row.area;
-    row.description=fieldText(data.descripcion||data.observaciones||data.description)||row.description;
+    row.area=fieldText(incomingNotes?.municipio||data.municipio||data.distrito||data.area)||row.area;
+    row.description=fieldText(incomingNotes?.comentarios_op||data.descripcion||data.observaciones||data.description)||row.description;
     row.legacyType=fieldText(data.tipo||data.tipificacion||data.clasificacion)||row.legacyType;
     const priority=String(data.prioridad??'').match(/[0-3]/);
     if (priority) row.priority=Number(priority[0]);
     if (mapped.length) row.agencies=[...new Set(mapped)];
+  }
+  if (sige) {
+    row.operator=fieldText(data.operador)||row.operator;
+    row.sigeNotes={...row.sigeNotes,...incomingNotes};
+    if (dispatch) {
+      row.geo=coordinates;
+      row.sigeNotes.tas_hidden=false;
+    } else if (endpoint==='sigeSaveDraft'||endpoint==='sigeArchiveIncident') {
+      row.sigeNotes.tas_hidden=true;
+    }
+    if (reserved) draft.reservation=null;
   }
   if (endpoint==='sigeUpdateIncidentAgencies'&&mayCreate&&mapped.length) row.agencies=[...new Set(mapped)];
   if (endpoint==='tasAddAgencyToIncident'&&extra&&!row.agencies.includes(extra)) row.agencies.push(extra);
@@ -1105,7 +1163,7 @@ function nativeRequest(id,endpoint,data,send) {
   const summaUnit=db.units.find(row=>row.agency==='summa')?.id||'SUMMA-08';
   const summaCrew={resource:summaUnit,callsign:summaUnit,driver:'',members:[],personnel:[]};
   const cecopSession={plate:context.plate,name:context.name,cecopAccess:true,isCecopAdmin:owner(),positions:current.positions||[],permissions:operations,canManagePersonnel:owner()};
-  if (previewRecordActions.has(endpoint)) return nativeChangeCase(id,endpoint,data||{});
+  if (previewRecordActions.has(endpoint)) return withPreviewCases(()=>nativeChangeCase(id,endpoint,data||{}));
   switch (endpoint) {
     case 'appManagerGetState':return managerFixture(id);
     case 'pedirRegistro112':return answer('cargar_registro_112',{datos:records()});
@@ -1128,7 +1186,11 @@ function nativeRequest(id,endpoint,data,send) {
       return {ok:true,plate:context.plate,name:context.name,profile:data.profile||context.profile,agency:data.agency,isAdmin:owner()};
     case 'sigeGetPermissions':return {ok:true,permissions:[],rows:[]};
     case 'tasGetCallHistory':case 'sigeGetActivity':case 'sigeGetOperatorSessions':return {ok:true,rows:[],history:[],activities:[],sessions:[]};
-    case 'reservarExpedienteSige':case 'liberarExpedienteSige':case 'sigeLogout':case 'tasClearSession':case 'tasClearSessionMedicalLegacy':
+    case 'reservarExpedienteSige':return reserveExpedient(id,data.token,send);
+    case 'liberarExpedienteSige':
+      if (current.reservation?.token===data.token) current.reservation=null;
+      return {ok:true};
+    case 'sigeLogout':case 'tasClearSession':case 'tasClearSessionMedicalLegacy':
       return {ok:true};
     case 'sigeSetCoordinatorAgency':return {ok:true,agency:data.agency};
     case 'sucedeRequestData':

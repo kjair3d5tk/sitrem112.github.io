@@ -27,9 +27,10 @@
     const byId=id=>document.getElementById(id);
     for (const id of ['gest-municipio','civil-municipio','sitrem-new-municipality']) catalog.attachMunicipalities(byId(id));
     for (const [street,municipality,type] of [
-      ['gest-calle','gest-municipio','gest-street-type'],['civil-ubicacion','civil-municipio','civil-tipo-via'],
+      ['civil-ubicacion','civil-municipio','civil-tipo-via'],
       ['sitrem-call-street-name','sitrem-call-municipality','sitrem-call-street-type']
     ]) catalog.attach(byId(street),byId(municipality),byId(type));
+    if (byId('gest-calle')) window.mdtSigeAddress?.mount();
     document.addEventListener('focusin',event=>{
       if (['sucede-new-address','sucede-new-district'].includes(event.target.id)) {
         catalog.attachMunicipalities(byId('sucede-new-district'));

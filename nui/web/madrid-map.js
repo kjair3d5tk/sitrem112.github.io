@@ -8,16 +8,6 @@
   const credits='<a href="https://www.ign.es/web/ide-area-nodo-ide-ign" target="_blank" rel="noopener">© IGN</a> · <a href="https://idem.comunidad.madrid/catalogocartografia/catalogocartografia/api/records/spacm_callescm" target="_blank" rel="noopener">Comunidad de Madrid · IDEM</a>';
   const text=(tag,content)=>{const node=document.createElement(tag);node.textContent=content;return node;};
 
-  async function findPortal(query,selected) {
-    const url=new URL('https://www.cartociudad.es/geocoder/api/geocoder/candidates');
-    url.search=new URLSearchParams({q:query+(selected?' '+selected.name:''),limit:'12',provincia_filter:'Madrid'});
-    const response=await fetch(url);
-    if (!response.ok) throw new Error('CartoCiudad no disponible');
-    const rows=await response.json();
-    return rows.filter(row=>row.type==='portal'&&row.province==='Madrid'&&catalog.point(row))
-      .filter(row=>!selected||catalog.municipality(row.muni)?.code===selected.code)
-      .map(row=>({fullname:row.address,municipality:{name:row.muni},point:catalog.point(row)}));
-  }
   function finder(map,boundary,streetLayer) {
     let data;
     let pin;
@@ -106,7 +96,7 @@
         let streets=catalog.matches(query,municipality.value,30);
         let portalError=false;
         if (lookupPortal&&/\d/.test(query)) {
-          try { streets=[...await findPortal(query,place),...streets]; }
+          try { streets=[...await catalog.findPortals(query,place),...streets]; }
           catch { portalError=true; }
         }
         if (current!==activeResults) return;

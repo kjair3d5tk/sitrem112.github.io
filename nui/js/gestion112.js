@@ -970,11 +970,17 @@ window.recopilarDatosFicha = function() {
 //  MOTOR DE ENVÍO Y ACTUALIZACIÓN (BITÁCORA LIMPIA EXCLUSIVA TAS)
 // =================================================================
 
-window.enviarFichaOficial = window.enviarFichaTAS = function() {
+window.enviarFichaOficial = window.enviarFichaTAS = async function() {
     const data = window.recopilarDatosFicha();
     
     if (window.avisoEnEdicionId) data.id = window.avisoEnEdicionId;
     data.id = String(data.id).trim();
+    const emitButton = document.getElementById('btn-gest-enviar');
+    if (emitButton?.disabled) return;
+    if (!data.id || data.id === '---' || data.id === 'RESERVANDO...') {
+        window.mostrarNotificacion?.('Espera a que SIGE reserve el número de expediente.', 'error');
+        return;
+    }
 
     if(!window.tipificacionActual || window.tipificacionActual === "PULSE PARA TIPIFICAR") { 
         if (typeof window.mostrarNotificacion === 'function') window.mostrarNotificacion("Falta tipificar la ficha antes de emitir.", "error");
@@ -996,12 +1002,19 @@ window.enviarFichaOficial = window.enviarFichaTAS = function() {
 
     if (!window.registro112Local) window.registro112Local = [];
     if (!window.avisosTASLocal) window.avisosTASLocal = [];
-    const indexSeneca = window.registro112Local.findIndex(x => String(x.id).trim() === data.id);
-    const indexTas = window.avisosTASLocal.findIndex(x => String(x.id).trim() === data.id);
+    let indexSeneca = window.registro112Local.findIndex(x => String(x.id).trim() === data.id);
+    let indexTas = window.avisosTASLocal.findIndex(x => String(x.id).trim() === data.id);
     const esActualizacion = window.avisoEnEdicionId != null || indexSeneca !== -1 || indexTas !== -1;
 
     let emissionNotes = {};
     try { emissionNotes = JSON.parse(data.seguimiento || '{}'); } catch (error) {}
+    if (emitButton) emitButton.disabled = true;
+    let location;
+    try { location = await window.mdtSigeAddress?.confirm(data.id); }
+    finally { if (emitButton) emitButton.disabled = false; }
+    if (!location) return;
+    emissionNotes.direccion_regional = location;
+    for (const key of ['sige_pos', 'gemma_pos', 'gps', 'gps_pos', 'coords', 'coordenadas']) emissionNotes[key] = location;
     emissionNotes.sige_status = 'TAS';
     emissionNotes.borrador = false;
     emissionNotes.mantenido_sige = false;
@@ -1010,22 +1023,18 @@ window.enviarFichaOficial = window.enviarFichaTAS = function() {
     emissionNotes.fecha_cambio = window.sigeNowDateTime();
     emissionNotes.states = emissionNotes.states && typeof emissionNotes.states === 'object' ? emissionNotes.states : {};
     emissionNotes.tas_states = emissionNotes.tas_states && typeof emissionNotes.tas_states === 'object' ? emissionNotes.tas_states : {};
-    if (!esActualizacion) data.agencias.forEach(agency => {
+    data.agencias.forEach(agency => {
         const previous = emissionNotes.states[agency];
         const previousState = String(previous && previous.estado || '').trim().toUpperCase();
         const shouldResolveProposal = !previousState
             || previousState === 'PROPUESTA'
-            || previousState === 'ASIGNADO'
             || previousState === 'NO ENVIO RECURSO'
             || previousState === 'NO ACEPTADO';
         if (!shouldResolveProposal) return;
-        const available = typeof window.tasAgencyHasActiveResource === 'function'
-            ? window.tasAgencyHasActiveResource(agency)
-            : false;
         const resolved = {
             agencia: agency,
-            estado: available ? 'Asignado' : 'No envio recurso',
-            comentario: available ? 'VIA SENECA' : 'SIN PERSONAL OPERATIVO EN LA CATEGORIA',
+            estado: 'Pendiente de asignacion de recurso',
+            comentario: 'VÍA SIGE',
             cambio: window.sigeNowTime ? window.sigeNowTime() : new Date().toLocaleTimeString('es-ES'),
             operador: data.operador || 'OPERADOR 112'
         };
@@ -1054,22 +1063,26 @@ window.enviarFichaOficial = window.enviarFichaTAS = function() {
 
     let rN = typeof GetParentResourceName !== 'undefined' ? GetParentResourceName() : 'mdt_madrid';
 
-    let dataLocal = Object.assign({}, data, { notas: data.seguimiento, prioridad: dataToLua.prioridad });
+    let response;
+    try {
+        if (emitButton) emitButton.disabled = true;
+        const endpoint = esActualizacion ? 'actualizarRegistro112' : 'emitirAvisoTAS';
+        const reply = await fetch('https://' + rN + '/' + endpoint, { method: 'POST', body: JSON.stringify(dataToLua) });
+        response = await reply.json();
+        if (!reply.ok || !response?.ok || !response.aviso) throw new Error(response?.reason || 'No se pudo emitir el aviso.');
+    } catch (error) {
+        window.mostrarNotificacion?.(error.message || 'No se pudo emitir el aviso.', 'error');
+        return;
+    } finally { if (emitButton) emitButton.disabled = false; }
 
-    if (esActualizacion) {
-        if (indexSeneca !== -1) window.registro112Local[indexSeneca] = dataLocal;
-        else window.registro112Local.unshift(dataLocal);
-
-        if (indexTas !== -1) window.avisosTASLocal[indexTas] = dataLocal;
-        else window.avisosTASLocal.unshift(dataLocal);
-        
-        fetch(`https://${rN}/actualizarRegistro112`, { method: 'POST', body: JSON.stringify(dataToLua) }).catch(e=>{});
-    } else {
-        window.registro112Local.unshift(dataLocal);
-        window.avisosTASLocal.unshift(dataLocal);
-        
-        fetch(`https://${rN}/emitirAvisoTAS`, { method: 'POST', body: JSON.stringify(dataToLua) }).catch(e=>{});
-    }
+    const dataLocal = response.aviso;
+    indexSeneca = window.registro112Local.findIndex(x => String(x.id).trim() === data.id);
+    indexTas = window.avisosTASLocal.findIndex(x => String(x.id).trim() === data.id);
+    if (indexSeneca === -1) window.registro112Local.unshift(dataLocal);
+    else window.registro112Local[indexSeneca] = dataLocal;
+    if (indexTas === -1) window.avisosTASLocal.unshift(dataLocal);
+    else window.avisosTASLocal[indexTas] = dataLocal;
+    if (document.getElementById('gest-incidente-id')?.textContent.trim() !== data.id) return;
 
     if (typeof window.renderizarListaTAS === 'function') {
         let arrayUnico = [];
@@ -1157,7 +1170,7 @@ window.sigeOpenFinalizeDialog = function(incidentId) {
     if (confirmButton) requestAnimationFrame(() => confirmButton.focus());
 };
 
-window.sigePersistRecord = function(status, finalizationConfirmed = false) {
+window.sigePersistRecord = async function(status, finalizationConfirmed = false) {
     const data = window.recopilarDatosFicha();
     let normalizedStatus = String(status || 'SIGE').toUpperCase();
     if (normalizedStatus === 'BORRADOR') normalizedStatus = 'SIGE';
@@ -1197,13 +1210,18 @@ window.sigePersistRecord = function(status, finalizationConfirmed = false) {
         seguimiento: notes
     };
     const endpoint = normalizedStatus === 'FINALIZADO' ? 'sigeArchiveIncident' : 'sigeSaveDraft';
-    fetch(`https://${GetParentResourceName()}/${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    }).catch(() => null);
-
-    const localRecord = { ...payload, notas: payload.notas, agencia: JSON.stringify(data.agencias || []) };
+    let response;
+    try {
+        const reply = await fetch('https://' + GetParentResourceName() + '/' + endpoint, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+        response = await reply.json();
+        if (!reply.ok || !response?.ok || !response.aviso) throw new Error(response?.reason || 'No se pudo guardar el expediente.');
+    } catch (error) {
+        window.mostrarNotificacion?.(error.message || 'No se pudo guardar el expediente.', 'error');
+        return;
+    }
+    const localRecord = response.aviso;
     const index = window.registro112Local.findIndex(item => String(item.id) === String(data.id));
     if (index === -1) window.registro112Local.unshift(localRecord);
     else window.registro112Local[index] = localRecord;
@@ -1717,6 +1735,7 @@ function abrirAvisoTAS(id) {
     let aviso = (window.avisosTASLocal || avisosTASLocal || []).find(a => String(a.id) === String(id)); 
     if(!aviso) return;
     
+    const openLocatedCase = String(tasAbiertoId) !== String(id) && !!tasParseNotas(aviso).direccion_regional;
     tasAbiertoId = id;
     window.tasAbiertoId = id;
     renderizarListaTAS(); 
@@ -1798,7 +1817,7 @@ function abrirAvisoTAS(id) {
     renderTasStatesTable(id);
     if (typeof window.renderSeguimiento === 'function') window.renderSeguimiento(id, 'tas-comments-body');
     if (typeof window.tasRenderMap === 'function') window.tasRenderMap(aviso);
-    if (typeof window.tasSetDetailTab === 'function') window.tasSetDetailTab(window.tasDetailTab || 'incidente');
+    if (typeof window.tasSetDetailTab === 'function') window.tasSetDetailTab(openLocatedCase ? 'mapa' : (window.tasDetailTab || 'incidente'));
 }
 window.abrirAvisoTAS = abrirAvisoTAS;
 function tasAgenciaDesdePerfilLogin(perfil) {
@@ -1919,10 +1938,11 @@ window.tasSetDetailTab = function(tab) {
     if (showMap && typeof window.tasRenderMap === 'function') {
         const activeTasId = window.tasAbiertoId != null ? window.tasAbiertoId : (typeof tasAbiertoId !== 'undefined' ? tasAbiertoId : null);
         const aviso = (window.avisosTASLocal || avisosTASLocal || []).find(a => String(a.id) === String(activeTasId));
-        requestAnimationFrame(() => {
-            window.tasRenderMap(aviso);
-            setTimeout(() => window.tasRenderMap(aviso), 120);
-        });
+        const renderSelected = () => {
+            if (String(window.tasAbiertoId) === String(activeTasId)) window.tasRenderMap(aviso);
+        };
+        requestAnimationFrame(renderSelected);
+        setTimeout(renderSelected, 120);
     }
 };
 
@@ -2015,7 +2035,9 @@ window.tasRenderMap = function(aviso) {
         html: `<span class="sige-person-pin-dot"></span><span class="sige-person-pin-label">${typeof window.sigeEscapeHtml === 'function' ? window.sigeEscapeHtml(label) : label}</span>`
     });
     window.tasMapMarker = L.marker(point, { icon, interactive: false }).addTo(window.tasMap);
+    const marker = window.tasMapMarker;
     const centerAviso = () => {
+        if (window.tasMapMarker !== marker) return;
         window.tasMap.invalidateSize({ pan: false });
         window.tasMap.setView(point, 16, { animate: false });
     };
@@ -4731,6 +4753,8 @@ window.abrirMapaGPS = function(coordX = null, coordY = null) {
             coordsDirectas = window.coordenadasActualesGPS;
         }
 
+        const regional = window.mdtSigeAddress?.bindMap(window.mapaGPS,coordX !== null && coordY !== null);
+        if (regional !== undefined) coordsDirectas = regional;
         if (coordsDirectas) {
             window.sigePintarChinchetaPersona(coordsDirectas);
         } else {

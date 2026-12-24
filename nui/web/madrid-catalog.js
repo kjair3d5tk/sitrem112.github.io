@@ -7,6 +7,7 @@
     .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const streetKey = value => norm(value).replace(/\bavda\b/g,'avenida').replace(/\bctra\b/g,'carretera');
   const munKey = value => norm(value).replace(/^boadilla$/,'boadilla del monte');
+  const streetReference = value => streetKey(value).replace(/\b(?:de|del|la|las|los|el)\b/g,'').replace(/\s+/g,' ').trim();
   let state;
   let pending;
   let boundaries;
@@ -51,6 +52,18 @@
     return options.find(street=>street.query===raw||street.query===withoutPortal)
       || options.find(street=>street.bare===raw||street.bare===withoutPortal)||null;
   }
+  function resolveStreet(name,kind,area) {
+    const place=municipality(area);
+    if (!place||!name||!state) return null;
+    const raw=streetReference(name);
+    const full=streetReference([kind,name].filter(Boolean).join(' '));
+    const options=state.byMunicipality.get(place.code);
+    const exact=options.filter(street=>streetReference(street.fullname)===raw||streetReference(street.fullname)===full);
+    if (exact.length===1) return exact[0];
+    if (kind) return null;
+    const bare=options.filter(street=>streetReference(street.name)===raw);
+    return bare.length===1?bare[0]:null;
+  }
   function matches(word,code='',limit=35) {
     if (!state) return [];
     const query=streetKey(word);
@@ -72,6 +85,32 @@
     const lng=Number(coords.lng??coords.x??coords[1]);
     if (lat<bounds[0][0]||lat>bounds[1][0]||lng<bounds[0][1]||lng>bounds[1][1]) return null;
     return Number.isFinite(lat)&&Number.isFinite(lng)?[lat,lng]:null;
+  }
+  function portalNumber(value) {
+    const parsed=String(value??'').trim().match(/^(\d+(?:[.,]\d+)?)(?:\s*[-/]?\s*([a-z]+))?$/i);
+    return parsed?{number:Number(parsed[1].replace(',','.')),extension:(parsed[2]||'').toUpperCase()}:null;
+  }
+  async function findPortals(query,place,street=null) {
+    const url=new URL('https://www.cartociudad.es/geocoder/api/geocoder/candidates');
+    url.search=new URLSearchParams({q:query+(place?', '+place.name:''),limit:'12',provincia_filter:'Madrid'});
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),8000);
+    try {
+      const response=await fetch(url,{signal:controller.signal});
+      if (!response.ok) throw new Error('CartoCiudad no disponible');
+      const rows=await response.json();
+      return rows.flatMap(row=>{
+        const coordinates=point(row);
+        if (row.type!=='portal'||row.provinceCode!=='28'||!coordinates||row.noNumber||!Number.isFinite(Number(row.portalNumber))) return [];
+        if (place&&String(row.muniCode)!==place.code) return [];
+        const address=String(row.address||'');
+        const name=address.split(',')[0].replace(/\s+\d+(?:[.,]\d+)?(?:\s*[-/]?\s*[a-z]+)?$/i,'');
+        if (street&&streetReference(name)!==streetReference(street.fullname)) return [];
+        const extension=String(row.extension||'').toUpperCase();
+        return [{fullname:address,municipality:{name:row.muni},point:coordinates,
+          number:Number(row.portalNumber),extension,label:String(row.portalNumber)+(extension?' '+extension:'')}];
+      });
+    } finally {clearTimeout(timeout);}
   }
   function attach(street,municipalityField,typeField) {
     if (!street || street.dataset.regionalStreet) return;
@@ -114,5 +153,5 @@
     field.setAttribute('list',list.id);
     field.after(list);
   }
-  window.mdtMadridCatalog={load,loadBoundaries,municipality,resolve,matches,point,attach,attachMunicipalities,bounds,norm};
+  window.mdtMadridCatalog={load,loadBoundaries,municipality,resolve,resolveStreet,matches,point,portalNumber,findPortals,attach,attachMunicipalities,bounds,norm};
 })();
