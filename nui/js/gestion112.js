@@ -1815,6 +1815,7 @@ function abrirAvisoTAS(id) {
     }
     
     renderTasStatesTable(id);
+    tasRenderCallInfo(aviso);
     if (typeof window.renderSeguimiento === 'function') window.renderSeguimiento(id, 'tas-comments-body');
     if (typeof window.tasRenderMap === 'function') window.tasRenderMap(aviso);
     if (typeof window.tasSetDetailTab === 'function') window.tasSetDetailTab(openLocatedCase ? 'mapa' : (window.tasDetailTab || 'incidente'));
@@ -2078,6 +2079,7 @@ window.refrescarVistaDetalleTAS = function(id) {
     setText('tas-view-notas', nData.comentarios_op || '');
 
     if (typeof window.renderTasStatesTable === 'function') window.renderTasStatesTable(id);
+    tasRenderCallInfo(aviso);
     if (typeof window.renderSeguimiento === 'function') window.renderSeguimiento(id, 'tas-comments-body');
     if (typeof window.tasRenderMap === 'function') window.tasRenderMap(aviso);
 };
@@ -3656,83 +3658,93 @@ window.addEventListener('message', function(event) {
     }
 });
 
-window.tasOpenCallInfoModal = function() {
-    const selectedId = tasSelectedAvisoId();
-    const aviso = tasFindAvisoById(selectedId) || {};
-    const nData = tasParseNotas(aviso);
-    const origen = String(nData.origen_id || aviso.origen_id || '').trim();
-    const originIdentifier = String(nData.origen_identifier || nData.identifier || aviso.origen_identifier || aviso.identifier || '').trim();
-    const telefono = String(nData.telefono || aviso.telefono_alertante || '').trim();
-    const nombre = String(nData.nombre || aviso.nombre_alertante || 'ANONIMO').trim();
-    const all = []
-        .concat(Array.isArray(window.avisosTASLocal) ? window.avisosTASLocal : [])
-        .concat(Array.isArray(window.registro112Local) ? window.registro112Local : []);
-    const seen = {};
-    const llamadas = all.filter(item => {
-        const notes = tasParseNotas(item);
-        const itemIdentifier = String(notes.origen_identifier || notes.identifier || item.origen_identifier || item.identifier || '').trim();
-        const sameIdentifier = originIdentifier && itemIdentifier === originIdentifier;
-        const sameOrigin = origen && String(notes.origen_id || item.origen_id || '').trim() === origen;
-        const samePhone = telefono && String(notes.telefono || item.telefono_alertante || '').trim() === telefono;
-        const key = String(item.id || '') + '|' + String(notes.hora || item.hora || '');
-        if ((!sameIdentifier && !sameOrigin && !samePhone) || seen[key]) return false;
-        seen[key] = true;
-        return true;
-    }).slice(0, 40);
+function tasSetAgencyTab(button) {
+    const tabs = button.parentElement.querySelectorAll('[role="tab"]');
+    for (const tab of tabs) {
+        const selected = tab === button;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+    }
+    if (button.id === 'tas-tab-call') tasRenderCallInfo(tasFindAvisoById(tasSelectedAvisoId()));
+}
 
-    const renderHistoryRows = (items) => items.map(item => {
-        const notes = tasParseNotas(item);
-        const src = String(notes.origen_id || item.origen_id || '').trim();
-        const identifier = String(notes.origen_identifier || notes.identifier || item.origen_identifier || item.identifier || '').trim();
-        const canRecall = /^\d+$/.test(src) || !!identifier;
-        const hora = window.sigeHHMM ? window.sigeHHMM(notes.hora || item.hora || item.fecha) : (notes.hora || item.hora || '--:--');
-        return `<tr class="border-b border-gray-300 text-[11px]">
-            <td class="p-1 font-mono text-blue-900">${item.id || '---'}</td>
-            <td class="p-1 text-center">${hora}</td>
-            <td class="p-1 truncate">${item.tipo || 'NO TIPIFICADO'}</td>
-            <td class="p-1 truncate">${tasUbicacionAviso(item, notes)}</td>
-            <td class="p-1 text-center"><button ${canRecall ? '' : 'disabled'} onclick="window.tasRecallAlertante('${src}', '${identifier}')" class="bg-green-700 disabled:bg-gray-300 disabled:text-gray-500 text-white border border-gray-700 px-2 py-1 text-[10px] font-bold">RELLAMAR</button></td>
-        </tr>`;
-    }).join('') || '<tr><td colspan="5" class="p-3 text-center text-gray-500 italic">Sin historial de llamadas para este alertante.</td></tr>';
+function tasInitAgencyTabs() {
+    const tabs = document.querySelectorAll('.tas-panel-tabs button');
+    for (const tab of tabs) {
+        tab.addEventListener('click', () => tasSetAgencyTab(tab));
+        tab.addEventListener('keydown', event => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            let next = tab === tabs[0] ? tabs[1] : tabs[0];
+            if (event.key === 'Home') next = tabs[0];
+            if (event.key === 'End') next = tabs[1];
+            next.focus();
+            tasSetAgencyTab(next);
+        });
+    }
+}
 
-    const rows = renderHistoryRows(llamadas);
+if (document.getElementById('tas-agency-panel')) tasInitAgencyTabs();
+else window.addEventListener('tasShellReady', tasInitAgencyTabs, { once: true });
 
-    window.tasCloseModal('tas-call-info-modal');
-    document.body.insertAdjacentHTML('beforeend', `
-        <div id="tas-call-info-modal" class="fixed inset-0 bg-black/40 z-[99999] flex items-center justify-center">
-            <div class="bg-[#d4d0c8] border-2 border-gray-800 w-[720px] max-h-[78vh] flex flex-col shadow-2xl">
-                <div class="bg-[#0b4ea2] text-white text-[12px] font-bold px-2 py-1 flex justify-between">
-                    <span>INFORMACION LLAMADA</span>
-                    <button onclick="window.tasCloseModal('tas-call-info-modal')" class="bg-[#d4d0c8] text-black border border-gray-800 px-2 leading-none">X</button>
-                </div>
-                <div class="p-2 text-[11px] text-black grid grid-cols-[90px_1fr_90px_1fr] gap-1 border-b border-gray-600">
-                    <b>Alertante</b><span>${nombre}</span>
-                    <b>ID jugador</b><span>${origen || 'N/A'}</span>
-                    <b>Telefono</b><span>${telefono || 'DESCONOCIDO'}</span>
-                    <b>Expediente</b><span class="flex items-center justify-between gap-2">${aviso.id || '---'} <button ${(/^\d+$/.test(origen) || originIdentifier) ? '' : 'disabled'} onclick="window.tasRecallAlertante('${origen}', '${originIdentifier}')" class="bg-green-700 disabled:bg-gray-300 disabled:text-gray-500 text-white border border-gray-700 px-2 py-0.5 text-[10px] font-bold">LLAMAR ALERTANTE</button></span>
-                </div>
-                <div class="p-2 overflow-auto custom-scrollbar">
-                    <table class="w-full border-collapse bg-white border border-gray-500">
-                        <thead class="bg-gray-300 text-black text-[10px] uppercase"><tr><th class="p-1 text-left">Exped.</th><th class="p-1">Hora</th><th class="p-1 text-left">Tipo</th><th class="p-1 text-left">Direccion</th><th class="p-1">Accion</th></tr></thead>
-                        <tbody id="tas-call-info-history">${rows}</tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    `);
+function tasRenderCallInfo(aviso) {
+    const pane = document.getElementById('tas-call-pane');
+    if (!aviso || !pane || pane.hidden) return;
+    const notes = tasParseNotas(aviso);
+    const contact = item => {
+        const data = tasParseNotas(item);
+        return {
+            source: String(data.origen_id || item.origen_id || '').trim(),
+            identifier: String(data.origen_identifier || data.identifier || item.origen_identifier || item.identifier || '').trim(),
+            phone: String(data.telefono || item.telefono_alertante || '').trim(),
+            name: String(data.nombre || item.nombre_alertante || 'ANÓNIMO').trim()
+        };
+    };
+    const caller = contact(aviso);
+    document.getElementById('tas-caller-name').textContent = caller.name;
+    document.getElementById('tas-caller-phone').textContent = caller.phone || 'DESCONOCIDO';
+    document.getElementById('tas-caller-time').textContent = window.sigeHoraLlamada(aviso, notes);
+    document.getElementById('tas-caller-origin').textContent = caller.source || 'N/A';
 
-    fetch(`https://${GetParentResourceName()}/tasGetCallHistory`, {
-        method: 'POST',
-        body: JSON.stringify({ identifier: originIdentifier, origenId: origen, telefono })
-    })
-    .then(resp => resp.json())
-    .then(result => {
-        const body = document.getElementById('tas-call-info-history');
-        if (!body || !result || !Array.isArray(result.rows)) return;
-        body.innerHTML = renderHistoryRows(result.rows);
-    })
-    .catch(() => {});
-};
+    function bindRecall(button, target) {
+        button.disabled = !/^\d+$/.test(target.source) && !target.identifier;
+        button.onclick = () => window.tasRecallAlertante(target.source, target.identifier, target.name);
+    }
+    bindRecall(document.getElementById('tas-recall'), caller);
+
+    const history = document.getElementById('tas-call-info-history');
+    history.replaceChildren();
+    const seen = new Set();
+    for (const item of [...(window.avisosTASLocal || []), ...(window.registro112Local || [])]) {
+        if (seen.has(item.id)) continue;
+        const target = contact(item);
+        if (!(caller.identifier && caller.identifier === target.identifier)
+            && !(caller.source && caller.source === target.source)
+            && !(caller.phone && caller.phone === target.phone)) continue;
+        seen.add(item.id);
+        const data = tasParseNotas(item);
+        const row = history.insertRow();
+        const fields = [item.id, window.sigeHoraLlamada(item, data), item.tipo, tasUbicacionAviso(item, data)];
+        for (const field of fields) {
+            const cell = row.insertCell();
+            cell.className = 'p-1 border-b border-gray-300';
+            cell.textContent = field || '---';
+        }
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'RELLAMAR';
+        bindRecall(button, target);
+        row.insertCell().append(button);
+        if (seen.size === 40) break;
+    }
+    if (!seen.size) {
+        const cell = history.insertRow().insertCell();
+        cell.colSpan = 5;
+        cell.className = 'p-3 text-center text-gray-500 italic';
+        cell.textContent = 'Sin historial de llamadas para este alertante.';
+    }
+}
 
 window.tasRecallAlertante = function(sourceId, identifier = '') {
     const src = parseInt(sourceId, 10);
@@ -3741,7 +3753,6 @@ window.tasRecallAlertante = function(sourceId, identifier = '') {
         method: 'POST',
         body: JSON.stringify({ sourceId: src || null, identifier })
     }).catch(() => {});
-    window.tasCloseModal('tas-call-info-modal');
 };
 
 function tasEstadoTerminal(estado) {
@@ -5250,7 +5261,6 @@ window.contestarYTriangular = function(idLlamada, sourceId) {
         }).catch(() => {
             if (typeof originalRecall === 'function') originalRecall(sourceId, identifier);
         });
-        if (typeof window.tasCloseModal === 'function') window.tasCloseModal('tas-call-info-modal');
     };
 
     const originalCollect = window.recopilarDatosFicha;
