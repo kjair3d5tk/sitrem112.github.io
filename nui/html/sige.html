@@ -70,28 +70,21 @@
             </section>
         </div>
     
-    <div class="w-64 bg-[#d4d4d4] border-r-[3px] border-slate-500 flex flex-col h-full z-10 shrink-0">
-        
-        <div class="bg-gradient-to-b from-gray-700 to-gray-900 p-2 border-b-2 border-black text-center shadow-md">
-            <h1 class="text-white font-black text-base tracking-widest uppercase flex items-center justify-center gap-2">
-                <img src="img/logo112.png" class="h-6" onerror="this.style.display='none'"> SIGE <span class="text-red-500">112</span>
-            </h1>
-        </div>
+    <aside id="sige-console" class="sige-console" aria-label="Centralita y comunicaciones">
+    <div class="sc-brand">
+        <img src="img/logo112.png" alt="112 Emergencias Comunidad de Madrid">
+        <span>SIGE<br><small>Comunicaciones</small></span>
+    </div>
 
-        <div class="bg-gray-800 p-2 text-center border-b border-gray-600 flex justify-between items-center px-4">
-            <div class="bg-red-600 text-white font-bold px-2 py-0.5 rounded text-[9px] animate-pulse shadow-inner border border-red-800">EN SERVICIO</div>
-            <span id="operator-time-display-seneca" class="font-mono text-sm font-bold text-green-400 bg-black px-2 py-0.5 border border-gray-600 shadow-inner">00:00:00</span>
-            
-        </div>
-
-       <div class="bg-slate-300 p-1.5 text-center border-b-2 border-gray-500">
-            <p class="text-[9px] text-slate-600 font-bold uppercase mb-0.5">Posición Actual:</p>
-            
-            <div id="status-posicion" class="bg-black text-green-500 font-mono text-[10px] py-1 border border-gray-600 font-bold uppercase tracking-wider mb-1.5">
-                NO LOGUEADO
-            </div>
-
-            <div id="sige-coordinator-agency-panel" class="hidden mb-1.5 text-left">
+    <div class="sc-session">
+        <button type="button" class="sc-session-key" data-sc="session" aria-expanded="false" aria-controls="sc-session-details" title="Puesto y sesión">
+            <i class="fa-solid fa-key" aria-hidden="true"></i><span id="status-posicion">SIN SESIÓN</span><i class="fa-solid fa-caret-down" aria-hidden="true"></i>
+        </button>
+        <output id="sc-queue-count" aria-label="Llamadas entrantes">0</output>
+    </div>
+    <div id="sc-session-details" class="sc-session-details" hidden>
+        <span id="operator-time-display-seneca">00:00:00</span>
+        <div id="sige-coordinator-agency-panel" class="hidden mb-1.5 text-left">
                 <label for="sige-coordinator-agency" class="block text-[8px] text-slate-700 font-black uppercase mb-0.5">Identificarse como agencia</label>
                 <select id="sige-coordinator-agency" onchange="window.sigeCambiarAgenciaCoordinador(this.value)" class="w-full h-6 bg-white border border-gray-600 text-[9px] font-bold text-black px-1">
                     <option value="Madrid 112">Madrid 112</option>
@@ -104,46 +97,75 @@
                     <option value="BOMBEROS C.M">BOMBEROS C.M</option>
                 </select>
             </div>
-            
-            <button onclick="window.cerrarSesionSige()" class="w-full bg-gradient-to-b from-red-800 to-red-950 hover:from-red-700 hover:to-red-900 text-white border border-red-950 py-1.5 rounded flex items-center justify-center gap-2 text-[9px] font-black tracking-widest uppercase transition-colors shadow-sm active:scale-95">
-                <i class="fa-solid fa-power-off"></i> CERRAR SESIÓN
-            </button>
-        </div>
-
-        <div class="sige-operational-only p-1.5 border-b-2 border-gray-500 bg-[#d4d4d4]">
-            <p class="text-[9px] font-black text-slate-700 uppercase tracking-widest mb-1 border-b border-gray-400 pb-0.5 pl-1"><i class="fa-solid fa-tty mr-1"></i> Centralita Telefónica</p>
-            <div class="space-y-1 mb-1.5" id="contenedor-lineas">
-                <button onclick="window.seleccionarLinea(1)" id="btn-linea-1" class="w-full border shadow-sm py-1.5 text-[10px] font-bold flex justify-between px-2 items-center transition-all ring-2 ring-transparent bg-white border-gray-400 text-gray-800"><span class="flex items-center gap-1.5"><i class="fa-solid fa-phone text-gray-400" id="icon-linea-1"></i> LÍNEA 1</span><span id="estado-linea-1" class="text-green-600 text-[8px] px-1 border border-green-300 bg-green-50">LIBRE</span></button>
-                <button onclick="window.seleccionarLinea(2)" id="btn-linea-2" class="w-full border shadow-sm py-1.5 text-[10px] font-bold flex justify-between px-2 items-center transition-all ring-2 ring-transparent bg-white border-gray-400 text-gray-800"><span class="flex items-center gap-1.5"><i class="fa-solid fa-phone text-gray-400" id="icon-linea-2"></i> LÍNEA 2</span><span id="estado-linea-2" class="text-green-600 text-[8px] px-1 border border-green-300 bg-green-50">LIBRE</span></button>
-                <button onclick="window.seleccionarLinea(3)" id="btn-linea-3" class="w-full border shadow-sm py-1.5 text-[10px] font-bold flex justify-between px-2 items-center transition-all ring-2 ring-transparent bg-white border-gray-400 text-gray-800"><span class="flex items-center gap-1.5"><i class="fa-solid fa-phone text-gray-400" id="icon-linea-3"></i> LÍNEA 3</span><span id="estado-linea-3" class="text-green-600 text-[8px] px-1 border border-green-300 bg-green-50">LIBRE</span></button>
-            </div>
-            <div class="grid grid-cols-3 gap-1">
-                <button onclick="window.toggleEspera()" id="btn-espera" class="bg-gray-200 hover:bg-yellow-100 border border-gray-400 text-gray-700 text-[8px] font-black py-1.5 shadow-sm transition-colors flex flex-col items-center justify-center opacity-50 cursor-not-allowed" disabled><i class="fa-solid fa-pause mb-0.5"></i> ESPERA</button>
-                <button onclick="window.transferirLinea()" id="btn-transferir" class="bg-gray-200 border border-gray-400 text-gray-700 text-[8px] font-black py-1.5 shadow-sm flex flex-col items-center justify-center opacity-50 cursor-not-allowed" disabled><i class="fa-solid fa-arrow-right-arrow-left mb-0.5"></i> TRANSF.</button>
-                <button onclick="window.conferenciaLineas23()" id="btn-conferencia" class="bg-gray-200 border border-gray-400 text-gray-700 text-[8px] font-black py-1.5 shadow-sm flex flex-col items-center justify-center opacity-50 cursor-not-allowed" disabled><i class="fa-solid fa-users mb-0.5"></i> CONF.</button>
-            </div>
-
-            <div class="flex gap-1 h-[30px] mt-4 border-t border-slate-300 pt-2 w-full">
-    <input type="text" id="gest-id-origen" class="w-10 bg-slate-200 border border-slate-300 px-1 outline-none text-slate-600 text-center font-bold" readonly title="ID Alertante">
-    <button onclick="window.solicitarRetomarLlamada(true); window.iniciarLlamadaEnLinea();" class="flex-1 bg-green-500 hover:bg-green-400 text-white rounded transition-colors shadow flex items-center justify-center" title="Contestar / Retomar"><i class="fa-solid fa-phone"></i></button>
-    <button onclick="window.rellamada();" class="flex-1 bg-yellow-500 hover:bg-yellow-400 text-white rounded transition-colors shadow flex items-center justify-center" title="Rellamada"><i class="fa-solid fa-phone-flip"></i></button>
-    <button onclick="window.colgarLlamada(window.lineaActiva)" class="flex-1 bg-red-600 hover:bg-red-500 text-white rounded transition-colors shadow flex items-center justify-center" title="Colgar"><i class="fa-solid fa-phone-slash"></i></button>
-</div>
-        </div>
-
-        <div id="panel-llamadas-112" class="flex-1 border-t-2 border-gray-500 pt-1 flex flex-col bg-[#e5e5e5] overflow-hidden">
-            <p class="text-[9px] font-black text-red-700 uppercase tracking-widest mb-1 pb-0.5 pl-2"><i class="fa-solid fa-phone-volume mr-1"></i> Llamadas 112 Entrantes</p>
-            <div id="incoming-calls" class="flex-1 bg-white border border-gray-400 overflow-y-auto p-1 custom-scrollbar shadow-inner relative mx-1 mb-1">
-                <div class="text-center text-slate-400 mt-6 italic font-normal text-[10px]">Líneas libres...</div>
-            </div>
-        </div>
-
-        
-
-
+        <button type="button" onclick="window.cerrarSesionSige()">Cerrar sesión SIGE</button>
     </div>
 
-    <div class="flex-1 flex flex-col bg-[#d8d8d8] relative">
+    <section class="sc-lines" id="contenedor-lineas" aria-label="Centralita telefónica">
+        <div class="sc-line sc-primary">
+            <button type="button" id="btn-linea-1" data-sc="line" data-line="1" aria-pressed="true" aria-label="Línea 1">
+                <i class="fa-solid fa-phone" aria-hidden="true"></i><strong>Línea 1</strong><small>Libre</small>
+            </button>
+            <div class="sc-line-readout"><output data-number="1"></output><time data-duration="1">--:--</time></div>
+        </div>
+        <div class="sc-line">
+            <button type="button" id="btn-linea-2" data-sc="line" data-line="2" aria-pressed="false" aria-label="Línea 2">
+                <i class="fa-solid fa-phone" aria-hidden="true"></i><strong>Línea 2</strong><small>Libre</small>
+            </button>
+            <div class="sc-line-readout"><output data-number="2"></output><time data-duration="2">--:--</time></div>
+        </div>
+        <div class="sc-line">
+            <button type="button" id="btn-linea-3" data-sc="line" data-line="3" aria-pressed="false" aria-label="Línea 3">
+                <i class="fa-solid fa-phone" aria-hidden="true"></i><strong>Línea 3</strong><small>Libre</small>
+            </button>
+            <div class="sc-line-readout"><output data-number="3"></output><time data-duration="3">--:--</time></div>
+        </div>
+    </section>
+    <input type="hidden" id="gest-id-origen">
+
+    <div id="panel-llamadas-112">
+        <details id="sc-call-list">
+            <summary><span>Lista de llamadas</span><b id="sc-list-count"></b></summary>
+            <div id="incoming-calls"></div>
+        </details>
+    </div>
+
+    <div class="sc-tools" role="group" aria-label="Controles de llamada">
+        <button type="button" id="btn-espera" data-sc="hold" title="Poner en espera o retomar" disabled><i class="fa-solid fa-pause" aria-hidden="true"></i><span>Espera</span></button>
+        <button type="button" id="btn-conferencia" data-sc="conference" title="Unir llamadas en conferencia" disabled><i class="fa-solid fa-users" aria-hidden="true"></i><span>Conferencia</span></button>
+        <button type="button" id="btn-transferir" data-sc="transfer" title="Transferir a una extensión" disabled><i class="fa-solid fa-arrow-right" aria-hidden="true"></i><span>Transferir</span></button>
+        <button type="button" data-sc="audio" title="Salida de audio"><i class="fa-solid fa-headset" aria-hidden="true"></i><span>Audio</span></button>
+        <button type="button" data-sc="mute" title="Silenciar micrófono" aria-pressed="false" disabled><i class="fa-solid fa-microphone-slash" aria-hidden="true"></i><span>Silencio</span></button>
+        <button type="button" id="mdt-open-phone" data-sc="phone" title="Abrir el teléfono de tres líneas"><i class="fa-solid fa-address-book" aria-hidden="true"></i><span>Teléfono</span></button>
+    </div>
+
+    <section class="sc-switchboard" aria-label="Intercom entre agencias">
+        <div id="sc-direct" class="sc-grid"></div>
+        <div id="sc-agency-tabs" role="tablist" aria-label="Puestos de agencia"></div>
+        <div id="sc-agency-panels"></div>
+    </section>
+
+    <div class="sc-footer-actions">
+        <button type="button" data-sc="microphone" aria-pressed="false" title="Activar micrófono de la llamada"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Voz</button>
+        <button type="button" data-sc="sms" title="SMS interno"><i class="fa-solid fa-comment-sms" aria-hidden="true"></i> SMS</button>
+    </div>
+
+    <section class="sc-presets" aria-label="Mensajes rápidos">
+        <div id="sc-mode-tabs" role="tablist" aria-label="Modo de mensajes" aria-orientation="vertical">
+            <button type="button" role="tab" id="sc-voice-tab" aria-controls="sc-templates" aria-selected="true" data-mode="voice">Voz</button>
+            <button type="button" role="tab" id="sc-sms-tab" aria-controls="sc-templates" aria-selected="false" tabindex="-1" data-mode="sms">SMS</button>
+        </div>
+        <div id="sc-templates" role="tabpanel" aria-labelledby="sc-voice-tab">
+            <div id="sc-template-keys" class="sc-grid"></div>
+            <div class="sc-config">
+                <button type="button" data-sc="hangup" title="Colgar la línea seleccionada" disabled><i class="fa-solid fa-phone-slash" aria-hidden="true"></i> Colgar</button>
+                <button type="button" data-sc="settings" title="Configurar mensajes rápidos" aria-label="Configurar mensajes rápidos"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>
+            </div>
+        </div>
+    </section>
+    <dialog id="sc-dialog" aria-labelledby="sc-dialog-title"></dialog>
+</aside>
+
+<div class="flex-1 flex flex-col bg-[#d8d8d8] relative">
         
         <div class="bg-[#cfcfcf] flex items-center justify-between text-[10px] font-bold border-b-2 border-slate-500 shrink-0 shadow-sm pl-2 pr-12 h-12">
             <div class="flex items-center gap-2">

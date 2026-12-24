@@ -5,6 +5,7 @@
   const controller=()=>parent.mdtPhoneFor?.(program,window);
   let snapshot;
   let previousUid=null;
+  let bound=false;
   function show(number='',label='') {controller()?.open(number,label);}
   function perform(action,value='',label='') {return controller()?.command(action,value,label);}
   function recall() {
@@ -14,7 +15,8 @@
     controller()?.press('redial');
   }
   function bind() {
-    if (!controller()) return;
+    const bridge=controller();
+    if (!bridge||bound) return;
     if (program==='civil') {
       const header=byId('panel-civil')?.querySelector('h2');
       if (!header||byId('mdt-civil-call')) return;
@@ -29,28 +31,25 @@
         perform('incoming',phone||'600112112',name||'Alertante de prueba');
       };
       header.after(call);
+      bound=true;
       return;
     }
-    if (!byId('contenedor-lineas')||byId('mdt-open-phone')) return;
-    const header=byId('contenedor-lineas').previousElementSibling;
-    const open=document.createElement('button');
-    open.id='mdt-open-phone';
-    open.type='button';
-    open.style.cssText='float:right;color:#11436b;background:#fff;padding:1px 5px;border:1px solid #879aac;border-radius:2px;letter-spacing:0;font:700 10px Arial';
-    open.innerHTML='<i class="fa-solid fa-phone"></i> Teléfono';
-    open.onclick=event=>{event.preventDefault();show();};
-    header.prepend(open);
+    if (!byId('contenedor-lineas')) return;
+    bound=true;
+    const sidebar=window.mdtSigeSidebar?.mount(bridge);
+    if (sidebar) window.actualizarInterfazCentralita=()=>controller()?.sync();
     const number=byId('gest-telf');
     if (number) {
-      const shortcut=open.cloneNode(true);
+      const shortcut=document.createElement('button');
+      shortcut.type='button';
       shortcut.id='mdt-dial-caller';
+      shortcut.style.cssText='float:right;color:#11436b;background:#fff;padding:1px 5px;border:1px solid #879aac;border-radius:2px;font:700 10px Arial';
       shortcut.innerHTML='<i class="fa-solid fa-phone"></i>';
       shortcut.title='Abrir teléfono con el número del alertante';
       shortcut.setAttribute('aria-label',shortcut.title);
       shortcut.onclick=()=>show(number.value,byId('gest-nombre')?.value);
       number.previousElementSibling.prepend(shortcut);
     }
-    const originalRefresh=window.actualizarInterfazCentralita;
     const originalAnswer=window.contestarLlamada;
     let boundCall=null;
     function includeCaller(line) {
@@ -77,6 +76,7 @@
       if (snapshot) includeCaller(snapshot.lines[snapshot.selected-1]);
     }).observe(incident,{childList:true,subtree:true,characterData:true});
     window.mdtDeskLines=state=>{
+      sidebar?.display(state);
       const last=snapshot;
       snapshot=state;
       if (last&&last.selected===state.selected&&JSON.stringify(last.lines)===JSON.stringify(state.lines)) return;
@@ -87,37 +87,10 @@
         window.estadoLineas[line.n]={estado:status,tipo:line.kind||null,idLlamada:line.source||null,destinoIntercom:line.label};
       }
       window.currentCallSource=active.source||null;
-      originalRefresh?.();
-      for (const line of state.lines) {
-        const button=byId('btn-linea-'+line.n);
-        if (!button) continue;
-        const label=button.lastElementChild;
-        if (label) label.textContent=line.status.toUpperCase();
-        if (line.status==='Entrante') button.style.backgroundColor='#dcfce7';
-        button.title=line.label+' '+line.number;
-      }
       const source=byId('gest-id-origen');
       if (source&&active.source) source.value=active.source;
       if (source&&!active.uid&&previousUid) source.value='';
       previousUid=active.uid;
-      const waiting=byId('btn-espera');
-      if (waiting) waiting.disabled=!active.start;
-      const transfer=byId('btn-transferir');
-      if (transfer) transfer.disabled=!active.start;
-      const conf=byId('btn-conferencia');
-      if (conf) conf.disabled=state.lines.filter(line=>line.start).length<2;
-      const queue=byId('incoming-calls');
-      if (queue) {
-        for (const elem of queue.querySelectorAll('.desk-ring')) elem.remove();
-        for (const line of state.lines.filter(row=>row.status==='Entrante')) {
-          const card=document.createElement('button');
-          card.type='button';
-          card.className='desk-ring w-full bg-green-700 text-white p-2 mb-1 font-bold';
-          card.textContent='L'+line.n+' · '+line.number+' · CONTESTAR';
-          card.onclick=()=>perform('answer',line.n);
-          queue.prepend(card);
-        }
-      }
       if (program==='sige'&&active.start&&active.kind==='civil') {
         window.lastCallSource=active.source;
         includeCaller(active);
@@ -155,19 +128,6 @@
         if (number) {event.stopImmediatePropagation();show(number,control.dataset.caller);}
         return;
       }
-      if (control.closest('.desk-ring')) return;
-      if (control.matches('#gest-id-origen ~ button')) {
-        event.stopImmediatePropagation();
-        const keys=Array.from(control.parentElement.querySelectorAll('button'));
-        const i=keys.indexOf(control);
-        if (i===0) {
-          const pending=snapshot.lines.find(row=>row.status==='Entrante');
-          if (pending) perform('answer',pending.n);
-          else if (snapshot.lines[snapshot.selected-1].uid) perform('select',snapshot.selected);
-          else show();
-        } else if (i===1) recall();
-        else perform('hangup');
-      }
     },true);
     if (program==='tas') {
       const recallBtn=byId('tas-recall');
@@ -188,6 +148,6 @@
   window.addEventListener('DOMContentLoaded',async()=>{
     await window.ensureSigeTasShells?.();
     bind();
-    if (!byId('mdt-open-phone')) window.addEventListener('sigeTasShellsReady',bind,{once:true});
+    if (!bound) window.addEventListener('sigeTasShellsReady',bind,{once:true});
   },{once:true});
 })();

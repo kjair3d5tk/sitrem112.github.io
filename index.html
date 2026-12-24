@@ -408,6 +408,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .ph-lcd time{float:right}
 .ph-lcd small,.ph-lcd strong,.ph-lcd button{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .ph-lcd small{font-size:1.82cqw}
+.ph-sms{font-size:1.8cqw;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap}
 .ph-unit .ph-lcd button{background:transparent;border:0;color:inherit;text-align:left;box-shadow:none;border-radius:0;font:600 1.85cqw/1.18 Consolas,monospace;padding:.1cqw .4cqw}
 .ph-unit .ph-lcd button.highlight{background:#30452b;color:#f5f9e9}
 .ph-softkeys{display:flex;align-items:center;justify-content:center;gap:.65cqw;padding:0 .6cqw}
@@ -1256,6 +1257,40 @@ function createVoiceLinks(me,channel,refresh) {
   };
 }
 
+// Las extensiones pertenecen a los usuarios del escritorio. Estos accesos agrupan puestos por agencia.
+const sigeDestinationGroups = [
+  {id:'directos', label:'INTERCOM', entries:[
+    ['SALA 091','cnp','blue'], ['SALA 092 MAD','pmm','cyan'],
+    ['SUMMA GRIPE','summa','neutral'], ['SUMMA EMER','summa','neutral'],
+    ['SUMMA URG','summa','neutral'], ['SALA 062','gc','green'],
+    ['SAMUR','samur','yellow'], ['BOMB MAD','ayto','red']
+  ]},
+  {id:'m112', label:'M-112', agency:'112', entries:[
+    ['SUP','red'], ['JEFE DE SALA','yellow'], ['AY 1','cyan'], ['1º LIBRE','green','first']
+  ]},
+  {id:'seg', label:'SEG', agency:'pmm', entries:[
+    ['PMM','cyan'], ['A COLA','yellow','queue'], ['OF GUARDIA','neutral'],
+    ['CECOM','blue'], ['DIRECTO PL','green'], ['PL MUN','neutral']
+  ]},
+  {id:'bcm', label:'B-CM', agency:'cbcm', entries:[
+    ['A COLA','red','queue'], ['1º LIBRE','yellow','first'],
+    ['MOVIL J2','cyan'], ['MOVIL J3','green'],
+    ['ESTE','red'], ['SUR','yellow'],
+    ['OESTE','blue'], ['MOVIL J3.1','neutral'],
+    ['Botón 1267','neutral'], ['Botón 1269','neutral'],
+    ['Botón 1271','neutral'], ['Botón 1273','neutral']
+  ]},
+  {id:'samur', label:'SAMUR', agency:'samur', entries:[
+    ['A COLA','red','queue'], ['1º LIBRE','yellow','first'],
+    ['CISEM','cyan'], ['LIMA','green'], ['OSCAR','blue']
+  ]}
+].map(({id,label,agency,entries})=>({
+  id,label,entries:entries.map(([name,target,tone],index)=>agency
+    ? {id:id+'-'+index,name,agency,tone:target,mode:tone||'direct'}
+    : {id:id+'-'+index,name,agency:target,tone,mode:'direct'})
+}));
+const sigeDestinations = new Map(sigeDestinationGroups.flatMap(group=>group.entries.map(entry=>[entry.id,entry])));
+
 // Una centralita por puesto, compartida por sus tres pantallas.
 function createSwitchboard(account) {
   const me=crypto.randomUUID();
@@ -1265,6 +1300,7 @@ function createSwitchboard(account) {
   const prefix=roomKey+':station:';
   const stationKey=prefix+me;
   const logKey=roomKey+':log:'+account.user;
+  const inboxKey=roomKey+':sms';
   const channel=new BroadcastChannel(roomKey);
   const subscribers=new Map();
   const media=createVoiceLinks(me,channel,refresh);
@@ -1278,6 +1314,8 @@ function createSwitchboard(account) {
   const session=(rooms,n)=>rooms.find(room=>party(room)?.line===n);
   const free=(rooms,id,wanted=1)=>[wanted,...lines].find(n=>!rooms.some(room=>room.people.some(p=>p.id===id&&p.line===n)));
   const others=room=>room.people.filter(person=>person.id!==me);
+  const keepRoom=room=>(room.people.length>1||room.waiting&&room.people.length===1)&&!room.people.every(p=>p.demo);
+  const messages=()=>JSON.parse(localStorage.getItem(inboxKey)||'[]');
   function directory() {
     const entries=[{ext:'100',name:'Administración',agency:'owner'},...operatorAccounts().filter(row=>row.enabled)];
     return entries.map(({ext,name,agency})=>({ext,name,agency}));
@@ -1293,20 +1331,40 @@ function createSwitchboard(account) {
     }
     return rows;
   }
+  function destinationTarget(rooms,live,destination,caller) {
+    const callerExtension=live.find(item=>item.id===caller)?.ext;
+    const available=live.filter(item=>item.ext!==callerExtension&&item.agency===destination.agency&&free(rooms,item.id));
+    const calls=id=>rooms.filter(room=>room.people.some(member=>member.id===id)).length;
+    return available.sort((a,b)=>calls(a.id)-calls(b.id)||a.ext.localeCompare(b.ext,undefined,{numeric:true}))[0];
+  }
+  function routeWaiting(rooms,live) {
+    for (const room of rooms) {
+      if (!room.waiting||room.people.length!==1) continue;
+      const destination=sigeDestinations.get(room.destination);
+      if (!destination) {room.waiting=false;continue;}
+      const target=destinationTarget(rooms,live,destination,room.people[0].id);
+      if (!target) continue;
+      room.people.push({...target,line:free(rooms,target.id),ringing:true});
+      room.waiting=false;
+      room.created=Date.now();
+    }
+  }
   function view() {
     const rooms=getRooms();
     const online=new Set(stations().map(item=>item.ext));
-    return {selected,ext,muted,history,audio:media.status(),contacts:directory().map(item=>({...item,online:online.has(item.ext)})),
+    const sms=messages().filter(item=>item.from===ext||item.to===ext);
+    return {selected,ext,muted,history,sms,audio:media.status(),contacts:directory().map(item=>({...item,online:online.has(item.ext)})),
       lines:lines.map(n=>{
         const room=session(rooms,n);
         if (!room) return {n,status:'Libre',number:'',label:''};
         const local=party(room);
         const remote=others(room);
         const answered=room.people.every(p=>!p.ringing);
-        const status=local.ringing?'Entrante':!answered?'Marcando':local.hold?'Espera':
+        const status=room.waiting?'En cola':local.ringing?'Entrante':!answered?'Marcando':local.hold?'Espera':
           remote.every(p=>p.hold)?'En espera remota':remote.length>1?'Conferencia':'En curso';
-        return {n,status,number:remote.map(p=>p.ext).join(' + '),label:remote.map(p=>p.name).join(' / '),
-          start:room.started,kind:room.kind,uid:room.uid,source:remote[0]?.ext,simulation:remote.some(p=>p.demo)};
+        const names=remote.map(p=>p.name).join(' / ');
+        return {n,status,number:remote.map(p=>p.ext).join(' + '),label:[room.destinationLabel,names].filter(Boolean).join(' · '),
+          start:room.started,kind:room.kind,uid:room.uid,source:remote[0]?.ext,simulation:remote.some(p=>p.demo),destination:room.destination};
       })};
   }
   function refresh() {
@@ -1314,7 +1372,8 @@ function createSwitchboard(account) {
     const state=view();
     for (const old of previous) {
       if (!old.uid||state.lines.some(line=>line.uid===old.uid)) continue;
-      history.unshift({number:old.source,label:old.label,time:new Date().toLocaleString('es-ES'),status:old.status==='Entrante'?'Perdida':old.status==='Marcando'?'Sin respuesta':'Finalizada'});
+      const status=old.status==='Entrante'?'Perdida':['Marcando','En cola'].includes(old.status)?'Sin respuesta':'Finalizada';
+      history.unshift({number:old.source,label:old.label,time:new Date().toLocaleString('es-ES'),status});
       history=history.slice(0,40);
       localStorage.setItem(logKey,JSON.stringify(history));
     }
@@ -1346,10 +1405,11 @@ function createSwitchboard(account) {
       const before=JSON.stringify(rooms);
       for (const room of rooms) {
         room.people=room.people.filter(p=>p.demo||live.some(station=>station.id===p.id));
-        if (!room.started&&Date.now()-room.created>35000) room.people=[];
+        if (!room.started&&Date.now()-room.created>(room.waiting?90000:35000)) room.people=[];
       }
       const result=run(rooms,live);
-      const current=rooms.filter(room=>room.people.length>1&&!room.people.every(p=>p.demo));
+      const current=rooms.filter(keepRoom);
+      routeWaiting(current,live);
       const after=JSON.stringify(current);
       if (before!==after) localStorage.setItem(roomKey,after);
       refresh();
@@ -1366,6 +1426,33 @@ function createSwitchboard(account) {
       const number=String(value).replace(/[^0-9*#]/g,'').slice(0,18);
       const findTarget=()=>live.filter(item=>item.id!==me&&item.ext===number&&free(rooms,item.id))
         .sort((a,b)=>b.at-a.at)[0];
+      if (action==='intercom') {
+        const destination=sigeDestinations.get(value);
+        if (!destination) return 'Elige un destino del directorio.';
+        const line=free(rooms,me,selected);
+        if (!line) return 'Las tres líneas están ocupadas.';
+        const target=destinationTarget(rooms,live,destination,me);
+        if (!target&&destination.mode!=='queue') {
+          return live.some(item=>item.id!==me&&item.agency===destination.agency)
+            ? 'Todas las líneas del destino están ocupadas.'
+            : 'No hay otro puesto conectado para '+destination.name+'.';
+        }
+        const call={uid:crypto.randomUUID(),created:Date.now(),started:null,kind:'intercom',
+          destination:value,destinationLabel:destination.name,waiting:!target,people:[{...self,line}]};
+        if (target) call.people.push({...target,line:free(rooms,target.id),ringing:true});
+        rooms.push(call);
+        holdOthers(rooms,call);
+        selected=line;
+        return '';
+      }
+      if (action==='sms') {
+        const text=String(label||'').trim().slice(0,420);
+        const recipient=directory().find(row=>row.ext===number);
+        if (!recipient||recipient.ext===ext||!text) return 'Selecciona otra extensión y escribe el mensaje.';
+        const item={id:crypto.randomUUID(),from:ext,to:recipient.ext,name:self.name,text,time:new Date().toISOString()};
+        localStorage.setItem(inboxKey,JSON.stringify([item,...messages()].slice(0,100)));
+        return '';
+      }
       if (action==='dial'||action==='incoming') {
         if (!number) return 'Introduce un número o elige un contacto.';
         const n=free(rooms,me,selected);
@@ -1435,6 +1522,7 @@ function createSwitchboard(account) {
         }
       }
       if (action==='transfer') {
+        if (label&&room.uid!==label) return 'La línea seleccionada ha cambiado.';
         const target=findTarget();
         if (!target||room.people.some(item=>item.id===target.id)) return 'Elige otra extensión conectada y disponible.';
         room.people=[...others(room),{...target,line:free(rooms,target.id),ringing:true}];
@@ -1453,7 +1541,7 @@ function createSwitchboard(account) {
     write(()=>{});
   };
   function update(event) {
-    if (event.key===roomKey||event.key?.startsWith(prefix)) refresh();
+    if (event.key===roomKey||event.key?.startsWith(prefix)||event.key===inboxKey) refresh();
   }
   window.addEventListener('storage',update);
   channel.onmessage=event=>{
@@ -1478,7 +1566,9 @@ function createSwitchboard(account) {
       navigator.locks.request(roomKey,()=>{
         const rooms=getRooms();
         for (const room of rooms) room.people=others(room);
-        localStorage.setItem(roomKey,JSON.stringify(rooms.filter(row=>row.people.length>1&&!row.people.every(p=>p.demo))));
+        const remaining=rooms.filter(keepRoom);
+        routeWaiting(remaining,stations());
+        localStorage.setItem(roomKey,JSON.stringify(remaining));
       });
     }
   };
@@ -1491,19 +1581,26 @@ let dialBuffer='';
 let phoneMessage='';
 let selectedContact=0;
 let phoneLast='';
+let previousSms=null;
 const phoneAction=(act,label,content,cls='',value='')=>`<button type="button" class="${cls}" data-phone="${act}" data-key="${e(value)}" aria-label="${e(label)}" title="${e(label)}">${content}</button>`;
 function phoneStateChanged(state) {
   if (!ui.user||!deskPhone) return;
+  const sms=state.sms.find(item=>item.to===state.ext);
+  if (sms&&previousSms!==null&&previousSms!==sms.id&&displayNumber===1) notify('SMS de '+sms.name+' · '+sms.text.slice(0,110));
+  previousSms=sms?.id||'';
   const incoming=state.lines.find(line=>line.status==='Entrante');
   const tray=document.querySelector('.phone-toggle');
   tray?.classList.toggle('ringing',!!incoming);
   tray?.classList.toggle('busy',state.lines.some(line=>line.uid));
   if (state.newRing&&displayNumber===1) {
     notify('Línea '+incoming.n+' · Llamada de '+incoming.label+' · '+incoming.number);
-    phonePage='dial';
-    dialBuffer='';
-    phoneMessage='';
-    openWindow('phone');
+    const sige=windows.get('sige')?.frame?.contentWindow;
+    if (ui.active!=='sige'||!sige?.sigeSession?.profile||!sige?.mdtDeskLines) {
+      phonePage='dial';
+      dialBuffer='';
+      phoneMessage='';
+      openWindow('phone');
+    }
   }
   for (const [id,entry] of windows) {
     if (['sige','tas'].includes(id)) entry.frame?.contentWindow?.mdtDeskLines?.(state);
@@ -1532,11 +1629,12 @@ async function lineCommand(action,value='',label='') {
   const message=await deskPhone.command(action,value,label);
   if (message) notify(message);
   phoneMessage=message||'';
-  if (!message&&['dial','transfer','select','hangup','answer','conference'].includes(action)) {
+  if (!message&&['dial','intercom','transfer','select','hangup','answer','conference'].includes(action)) {
     phonePage='dial';
     dialBuffer='';
   }
   renderPhone();
+  return message;
 }
 function mountPhone(screen) {
   phonePage='dial';
@@ -1594,7 +1692,8 @@ function unmountPhone() {
 function phoneOptions(state) {
   if (phonePage==='contacts'||phonePage==='transfer') return state.contacts.filter(item=>item.ext!==state.ext);
   if (phonePage==='history'||phonePage==='messages') return state.history.filter(row=>phonePage==='history'||row.status==='Perdida');
-  if (phonePage==='menu') return [{name:'Agenda de extensiones',action:'contacts'},{name:'Registro de llamadas',action:'history'},{name:'Entrada de prueba',action:'test'},{name:'Volumen y audio',action:'audio'}];
+  if (phonePage==='sms') return state.sms;
+  if (phonePage==='menu') return [{name:'Agenda de extensiones',action:'contacts'},{name:'Registro de llamadas',action:'history'},{name:'Entrada de prueba',action:'test'},{name:'Volumen y audio',action:'audio'},{name:'Bandeja SMS',action:'sms'}];
   return [];
 }
 function paintDuration() {
@@ -1615,6 +1714,10 @@ function renderPhone(state=deskPhone?.view()) {
   let main='';
   const {audio}=state;
   if (phonePage==='audio') main='<strong>Volumen '+Math.round(audio.volume*100)+' %</strong><small>'+(audio.enabled?'Micrófono activo':'Micrófono apagado')+' · '+(audio.connected?'Voz conectada':'Sin enlace de voz')+'</small>';
+  else if (phonePage==='sms') {
+    const item=options[selectedContact];
+    main=item?'<strong>SMS · Ext. '+e(item.from)+' → '+e(item.to)+'</strong><div class="ph-sms">'+e(item.text)+'</div><small>'+e(new Date(item.time).toLocaleString('es-ES'))+'</small>':'<strong>SMS</strong><small>Sin mensajes</small>';
+  }
   else if (title) {
     main='<strong>'+title+' '+(phonePage==='transfer'?e(dialBuffer):'')+'</strong>';
     const start=Math.max(0,selectedContact-1);
@@ -1686,7 +1789,7 @@ function pressPhone(action,key='') {
       if (!current.start) return notify('Selecciona una llamada en curso.');
       dialBuffer='';
       return page('transfer');
-    case 'menu':case 'contacts':case 'messages':case 'history':return page(action);
+    case 'menu':case 'contacts':case 'messages':case 'history':case 'sms':return page(action);
     case 'exit':dialBuffer='';return page('dial');
     case 'left':if (dialBuffer) dialBuffer=dialBuffer.slice(0,-1);else return page('dial');break;
     case 'right':case 'down':case 'up':
@@ -1949,6 +2052,7 @@ function logout() {
   ui.admin='incidents';
   phoneLast='';
   phoneMessage='';
+  previousSms=null;
   ui.userQuery='';
   ui.search='';
   loginView();
@@ -2139,7 +2243,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    frame.src=`nui/index.html?app=${encodeURIComponent(id)}&v=desk-agencias`;
+    frame.src=`nui/index.html?app=${encodeURIComponent(id)}&v=centralita`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
       if (!frame.contentWindow?.mdtNativeReady) {
@@ -2492,7 +2596,14 @@ function nativeRequest(id,endpoint,data,send) {
 }
 window.mdtPhoneFor=(id,frame)=>{
   if (!deskPhone||!canOpenProgram('phone')||!permitted(id)||windows.get(id)?.frame?.contentWindow!==frame) return null;
-  return {open:openPhone,command:lineCommand,press:pressPhone,sync:()=>deskPhone.refresh()};
+  const phone=deskPhone;
+  return {
+    open:openPhone,command:lineCommand,press:pressPhone,sync:()=>phone.refresh(),
+    ...(id==='sige'?{
+      destinations:sigeDestinationGroups,
+      message:(extension,text)=>phone.command('sms',extension,text)
+    }:{})
+  };
 };
 window.mdtDesktopPreview={
   connect(id,frame) {
