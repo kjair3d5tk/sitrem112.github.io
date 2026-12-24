@@ -1,6 +1,6 @@
 (function(){
   const program=new URLSearchParams(location.search).get('app');
-  if (!['sige','tas','intercom','resources','civil'].includes(program)||parent===window) return;
+  if (!['sige','tas','civil'].includes(program)||parent===window) return;
   const byId=id=>document.getElementById(id);
   const controller=()=>parent.mdtPhoneFor?.(program,window);
   let snapshot;
@@ -146,8 +146,6 @@
       if (snapshot.lines.some(row=>row.status==='Entrante'&&row.source===String(source))) return perform('answer',snapshot.lines.find(row=>row.source===String(source)).n);
       return originalAnswer?.(id,source);
     };
-    window.llamarIntercom=target=>controller()?.agency(target);
-    window.colgarIntercom=n=>perform('hangup',n);
     window.tasRecallAlertante=(src,identifier,name)=>show(src||identifier,name);
     document.addEventListener('click',event=>{
       const control=event.target.closest('button');

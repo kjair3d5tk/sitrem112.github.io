@@ -476,7 +476,6 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .bi-command::before { content: "\f2cf"; }
 .bi-diagram-3::before { content: "\f2ee"; }
 .bi-display::before { content: "\f302"; }
-.bi-eject::before { content: "\f315"; }
 .bi-envelope-fill::before { content: "\f32c"; }
 .bi-file::before { content: "\f3c0"; }
 .bi-filter::before { content: "\f3ca"; }
@@ -644,33 +643,35 @@ const routes = {
   sige:{tab:'gestion112', job:'operador112',nativeFrame:true,regional:true},
   tas:{tab:'tas',job:'operador112',nativeFrame:true,regional:true},
   sucede:{tab:'madridsucede',job:'police',nativeFrame:true,regional:true},
-  units:{tab:'unidades'},
   gis:{tab:'gemmagis',job:'ambulance',nativeFrame:true,regional:true},
   ste:{tab:'ste-samur',job:'ambulance',regional:true},
   samurApp:{tab:'samur',job:'ambulance'},
   summaApp:{tab:'sitrem-summa',job:'ambulance',nativeFrame:true,regional:true},
   cecop:{tab:'cecop',job:'firefighter',nativeFrame:true,regional:true},
   summaMobile:{action:'tabsum_open',job:'ambulance'},
-  intercom:{tab:'gestion112',job:'operador112',nativeFrame:true,regional:true},
-  chat:{tab:'grupo-operativo'},
-  staff:{tab:'plantilla'},
-  turn:{tab:'servicio-bomberos',job:'firefighter'},
-  history:{tab:'historial',job:'firefighter'},
-  service112:{tab:'servicio-112',job:'operador112'},
-  civil:{action:'abrir_menu_civil',regional:true},
-  originalManager:{tab:'app-manager'},
-  resources:{tab:'home'}
+  civil:{action:'abrir_menu_civil',regional:true}
 };
 const extraApps = [
-  {id:'service112',name:'Informe de turno 112',icon:'clipboard-check',color:'blue',group:'Gestión',desc:'Parte de servicio original de Madrid 112',jobs:['112']},
   {id:'civil',name:'Emergencia APP',icon:'telephone-outbound',color:'orange',group:'Coordinación',desc:'Panel civil de la llamada al 112',jobs:[]},
-  {id:'originalManager',name:'Gestor de Apps',icon:'sliders',color:'gold',group:'Gestión',desc:'Pantalla original de permisos del recurso',jobs:[]},
-  {id:'resources',name:'Recursos activos y telefonía',icon:'telephone',color:'green',group:'Coordinación',desc:'Panel lateral del recurso con los puestos de sala',jobs:['112','samur','summa','cbcm','ayto']}
+  {id:'phone',name:'Teléfono',icon:'telephone-fill',color:'green',group:'Coordinación',desc:'Centralita de tres líneas',jobs:agencies.slice(1).map(item=>item.id)}
 ];
-const catalog = [...apps.filter(app=>routes[app.id]).map(app=>app.id==='turn'?{...app,jobs:['cbcm','ayto']}:app),...extraApps];
+const catalog = [...apps.filter(app=>routes[app.id]),...extraApps];
 const shortcutArt={sige:'logo112.png',tas:'logo112.png',samurApp:'logo-samur.png',ste:'logo-samur.png',summaApp:'logo-summa.png',cecop:'logo-bomberos.png',civil:'logo112.png'};
 for (const item of agencies.slice(1)) {
   seed.permissions[item.id]=catalog.filter(app=>app.jobs.includes(item.id)).map(app=>app.id);
+}
+function migratePreviewPermissions(saved) {
+  const permissions={...seed.permissions,...saved};
+  const ids=new Set(catalog.map(app=>app.id));
+  for (const item of agencies.slice(1)) {
+    const grants=permissions[item.id];
+    if (!Array.isArray(grants)) {
+      permissions[item.id]=seed.permissions[item.id];
+      continue;
+    }
+    permissions[item.id]=[...new Set(grants.map(id=>id==='intercom'?'phone':id).filter(id=>ids.has(id)))];
+  }
+  return permissions;
 }
 const jobByAgency={owner:'operador112','112':'operador112',samur:'ambulance',summa:'ambulance',cbcm:'firefighter',ayto:'firefighter',pmm:'police',cnp:'police',gc:'sheriff'};
 const originalAgency={'112':'MADRID 112',samur:'SAMUR-PC',summa:'SUMMA 112',cbcm:'BOMBEROS C.M',ayto:'BOMBEROS AYTO',pmm:'P. MUNICIPAL MADRID',cnp:'P. NACIONAL',gc:'GUARDIA CIVIL'};
@@ -963,11 +964,10 @@ const displays=new Map();
 let primaryDesk=null;
 let popupApp='';
 let deskPhone=null;
-const deskApp=id=>id==='admin'?{name:'Administración',icon:'sliders',color:'gold'}:
-  id==='phone'?{id,name:'Teléfono',icon:'telephone-fill',color:'green',desc:'Centralita de tres líneas'}:appBy(id);
-const canOpenProgram=id=>id==='admin'?owner():id==='phone'?permitted('intercom'):permitted(id);
+const deskApp=id=>id==='admin'?{name:'Administración',icon:'sliders',color:'gold'}:appBy(id);
+const canOpenProgram=id=>id==='admin'?owner():permitted(id);
 function deskTools() {
-  return (permitted('intercom')?iconBtn('Teléfono','app','phone','telephone-fill','phone-toggle'):'')+
+  return (permitted('phone')?iconBtn('Teléfono','app','phone','telephone-fill','phone-toggle'):'')+
     '<button class="display-toggle" title="Gestionar pantallas" aria-label="Pantallas" data-action="displays">'+ico('display')+'<span>'+displayNumber+'</span></button>';
 }
 function enterDesk(account) {
@@ -977,7 +977,7 @@ function enterDesk(account) {
   updateScreenTabs();
 }
 function syncPhoneAccess() {
-  const hasAccess=permitted('intercom');
+  const hasAccess=permitted('phone');
   if (hasAccess===Boolean(deskPhone)) return;
   if (deskPhone) {
     if (primaryDesk) deskPhone.unsubscribe(window);
@@ -1506,7 +1506,7 @@ function phoneStateChanged(state) {
     openWindow('phone');
   }
   for (const [id,entry] of windows) {
-    if (['sige','tas','intercom'].includes(id)) entry.frame?.contentWindow?.mdtDeskLines?.(state);
+    if (['sige','tas'].includes(id)) entry.frame?.contentWindow?.mdtDeskLines?.(state);
   }
   const tab=document.querySelector('[data-tab="phone"] .tab-caption');
   const current=state.lines.filter(item=>item.uid);
@@ -1726,7 +1726,6 @@ const windowLayouts = {
   admin: { width: 1140, height: 700 },
   phone: { width: 685, height: 640, maxWidth: 900 },
   civil: { width: 570, height: 735, maxWidth: 760, responsive: true, minContentWidth: 320 },
-  resources: { width: 410, height: 670, maxWidth: 570, responsive: true, minContentWidth: 320 },
   summaMobile: { width: 1120, height: 630, viewport: [1600, 900] }
 };
 const windowLayout = id => windowLayouts[id] || horizontalLayout;
@@ -1855,8 +1854,8 @@ let db = JSON.parse(JSON.stringify(seed));
 let toastTimer;
 function reloadStoredPreview() {
   try {
-    const saved=localStorage.getItem(storageKey);
-    if (saved) db={...db,...JSON.parse(saved)};
+    const saved=JSON.parse(localStorage.getItem(storageKey)||'null');
+    if (saved) db={...db,...saved,permissions:migratePreviewPermissions(saved.permissions)};
   } catch { /* El escritorio también funciona durante la visita sin almacenamiento. */ }
 }
 reloadStoredPreview();
@@ -1984,16 +1983,14 @@ function redrawShortcuts() {
   const desktop=document.querySelector('#desktop-shortcuts');
   if (!desktop) return;
   desktop.style.setProperty('--desktop-rows',Math.max(3,Math.floor((desktop.clientHeight-32)/88)));
-  const shortcuts=allowed();
-  if (permitted('intercom')) shortcuts.splice(shortcuts.findIndex(item=>item.id==='intercom')+1,0,deskApp('phone'));
-  desktop.innerHTML=shortcuts.map(app=>`<button class="shortcut" aria-label="Abrir ${e(app.name)}" title="${e(app.desc)}" data-action="app" data-id="${app.id}">${shortcutIcon(app)}<span>${e(app.name)}</span></button>`).join('');
+  desktop.innerHTML=allowed().map(app=>`<button class="shortcut" aria-label="Abrir ${e(app.name)}" title="${e(app.desc)}" data-action="app" data-id="${app.id}">${shortcutIcon(app)}<span>${e(app.name)}</span></button>`).join('');
 }
 function redrawTasks() {
   const tasks=document.querySelector('#pc-tasks');
   if (!tasks) return;
   const scroll=tasks.scrollLeft;
   const focused=tasks.contains(document.activeElement)?document.activeElement.dataset:null;
-  const fixed=['sige','tas','units','intercom'].filter(permitted);
+  const fixed=['sige','tas'].filter(permitted);
   const items=[...new Set([...windows.keys(),...fixed])];
   const callStatus=deskPhone?.view().lines.filter(line=>line.uid).map(line=>'L'+line.n+' '+line.status);
   tasks.innerHTML=`${iconBtn('Inicio','start','','grid-fill','start-trigger')}${iconBtn('Buscar aplicaciones','search','','search')}
@@ -2049,7 +2046,6 @@ function openStart(wanted) {
 function startResults(query) {
   const items=owner()?[{id:'admin',name:'Administración',icon:'sliders',color:'gold'},...allowed()]:allowed();
   const target=document.querySelector('#start-results');
-  if (permitted('intercom')) items.push(deskApp('phone'));
   const filtered=items.filter(app=>norm(`${app.name} ${app.desc||''}`).includes(norm(query)));
   const full=ui.allApps||Boolean(query.trim());
   document.querySelector('#start-heading').textContent=query.trim()?'Resultados':ui.allApps?'Todas las aplicaciones':'Ancladas';
@@ -2143,7 +2139,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    frame.src=`nui/index.html?app=${encodeURIComponent(id)}&v=deskfit`;
+    frame.src=`nui/index.html?app=${encodeURIComponent(id)}&v=desk-agencias`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
       if (!frame.contentWindow?.mdtNativeReady) {
@@ -2250,7 +2246,7 @@ const nativeNumber=row=>Number(row.id.replace(/^\D+/,''))||row.id;
 const nativeJob=id=>routes[id]?.job||(owner()?'firefighter':jobByAgency[ui.user.id]);
 const nativeRole=()=>tasProfile[ui.user.id]||'SALA 112';
 const nativeScope=id=>{
-  const exposed=db.incidents.filter(row=>!row.sigeNotes?.tas_hidden || id==='sige' || (id==='intercom'&&permitted('sige')));
+  const exposed=db.incidents.filter(row=>!row.sigeNotes?.tas_hidden || id==='sige');
   if (!owner()&&ui.user.id!=='112') return exposed.filter(row=>row.agencies.includes(ui.user.id));
   const filter={gis:['summa','samur'],summaApp:['summa'],summaMobile:['summa'],samurApp:['samur'],ste:['samur'],cecop:['cbcm','ayto']}[id];
   return filter?exposed.filter(row=>row.agencies.some(item=>filter.includes(item))):exposed;
@@ -2287,14 +2283,14 @@ function nativeUnits(id) {
 const jobLabelForUnit=row=>jobByAgency[row.agency];
 function asUnits(id) {
   return Object.fromEntries(nativeUnits(id).map((row,index)=>[String(index+1),{
-    callsign:row.id,job:jobLabelForUnit(row),nombre:index===0?ui.user.name:'Dotación demo '+String(index+1),
-    nombreAgente:index===0?ui.user.name:'Dotación demo '+String(index+1),status:row.status,agency:originalAgency[row.agency],
+    callsign:row.id,job:jobLabelForUnit(row),nombre:'Dotación de prueba '+row.id,
+    nombreAgente:'Dotación de prueba '+row.id,status:row.status,agency:originalAgency[row.agency],
     rango:owner()?9:1,source:index+1,placa:String(1120+index)
   }]));
 }
 function contextFor(id) {
   const session=previewSessions.get(id);
-  const route=id==='intercom'&&!permitted('sige')?{...routes[id],tab:'tas'}:routes[id];
+  const route=routes[id];
   return {id,route,job:nativeJob(id),owner:owner(),agency:ui.user.id,name:ui.user.operator||ui.user.name,profile:nativeRole(id),plate:ui.user.builtin===false?ui.user.ext:'1120',session};
 }
 function browserSession(id) {
@@ -2485,72 +2481,25 @@ function nativeRequest(id,endpoint,data,send) {
     case 'tabsumGetContext':return {ok:true,resources:unitCards(),resource:summaUnit,crew:summaCrew,activeResource:summaUnit};
     case 'tabsumPrepareResource':case 'tabsumGetCrewDetails':case 'tabsumUpdateCrew':case 'tabsumFinalizeCrew':
       return {ok:true,resource:summaUnit,crew:summaCrew,incident:records().find(row=>row.estado!=='FINALIZADO')};
-    case 'pedirDatosPlantilla':
-      return answer('cargarPlantilla',{datos:db.staff.filter(row=>owner()||row.agency===ui.user.id).map(row=>({
-        identifier:row.id,job:jobByAgency[row.agency],jobLabel:agency(row.agency).short,nombre:fieldText(row.name),rango:fieldText(row.rank),placa:fieldText(row.badge)
-      }))});
-    case 'guardarServicio': {
-      const group=id==='service112'?'112':owner()?'cbcm':ui.user.id;
-      db.reports.unshift({id:'R'+Date.now(),agency:group,title:fieldText(data.incidencias||'Informe de turno'),body:fieldText(data.resumen||data.incidencias,1600),operator:fieldText(data.agente),date:new Date().toISOString(),group:'turn'});
-      persist('Informe de turno de demostración guardado');
-      return 'ok';
-    }
-    case 'pedirHistorial':
-      return answer('cargar_historial',{datos:db.reports.filter(row=>owner()||row.agency===ui.user.id).map(row=>({id:row.id,agente:row.operator||context.name,fecha:row.date||sampleDate,incidencias:fieldText(row.title),resumen:fieldText(row.body,1600)}))});
     case 'pedirHistorialCECOP':return answer('cargar_historial_cecop',{datos:records()});
-    case 'grupoOperativoSolicitar':
-      return answer('grupo_operativo_historial',{placa:context.plate,mensajes:db.messages.filter(row=>row.agency===ui.user.id)});
-    case 'grupoOperativoEnviar': {
-      const message={id:Date.now(),agency:ui.user.id,nombre:context.name,placa:context.plate,autor:context.name,mensaje:fieldText(data.mensaje||data.texto),fecha:sampleDate,hora:clock()};
-      if (!message.mensaje) return {ok:false};
-      db.messages.push(message);
-      persist('Mensaje de demostración guardado');
-      return answer('grupo_operativo_mensaje',{mensaje:message});
-    }
-    case 'tabletResourcesPanelData':return {ok:true,canUseResourcesPanel:true,canCallCentro:true,resources:unitCards(),units:asUnits(id),players:[]};
-    case 'tabletCallCentro':case 'tabletCallPlayerPhone':
-      if (deskPhone) {
-        const destination=String(data.phone||data.number||data.target||'112').replace(/\D/g,'')||'112';
-        openPhone(destination,data.name);
-        lineCommand('dial',destination,data.name);
-        return 'ok';
-      }
-      return answer('tablet_phone_outgoing',{data:{name:fieldText(data.target||data.name||'Centro coordinador')}});
-    case 'tabletPhoneHang':case 'tabletPhoneReject':
-      if (deskPhone) lineCommand('hangup');
-      return answer('tablet_phone_ended');
-    case 'tabletSendResourceSds':return {ok:true};
-    case 'llamarIntercom':case 'llamarIntercomLegacy':
-      return answer('abrir_intercom_activo');
-    case 'colgarIntercom':case 'colgarIntercomLegacy':return answer('cerrar_intercom');
+    case 'tabletResourcesPanelData':return {ok:true,canUseResourcesPanel:false,canCallCentro:false,resources:[],units:{},players:[]};
     case 'close':case 'closeMDT':case 'tabsumClose':case 'closeCivil':
       setTimeout(()=>closeWindow(id),0);return 'ok';
     case 'bloquearTeclado':case 'desbloquearTeclado':case 'tabletEnsureFocus':case 'controlTeclas':case 'controlarVoz':
       return 'ok';
-    default:return {ok:false,reason:'Esta acción requiere la conexión con FiveM.',code:'preview_unavailable'};
+    default:return {ok:false,reason:'Acción no disponible en este escritorio.',code:'preview_unavailable'};
   }
 }
 window.mdtPhoneFor=(id,frame)=>{
   if (!deskPhone||!canOpenProgram('phone')||!permitted(id)||windows.get(id)?.frame?.contentWindow!==frame) return null;
-  return {open:openPhone,command:lineCommand,press:pressPhone,sync:()=>deskPhone.refresh(),
-    agency(label) {
-      const match=Object.keys(tasProfile).find(key=>[tasProfile[key],originalAgency[key],agency(key)?.short].some(name=>norm(name)===norm(label)));
-      const group=norm(label).startsWith('sum')?agencies[3].id:match||'112';
-      const contacts=deskPhone.view().contacts.filter(item=>item.agency===group);
-      const target=contacts.find(item=>item.online&&item.ext!==deskPhone.view().ext)||contacts[0];
-      if (!target) return notify('No hay extensión para esa agencia.');
-      openPhone();
-      lineCommand('dial',target.ext,label);
-    }
-  };
+  return {open:openPhone,command:lineCommand,press:pressPhone,sync:()=>deskPhone.refresh()};
 };
 window.mdtDesktopPreview={
   connect(id,frame) {
-    if (!permitted(id)||windows.get(id)?.frame?.contentWindow!==frame) return null;
+    if (!routes[id]||!permitted(id)||windows.get(id)?.frame?.contentWindow!==frame) return null;
     return {
       context:contextFor(id), request:(endpoint,data,send)=>nativeRequest(id,endpoint,data,send),
-      mayUseTab:tab=>tab==='home'||tab===contextFor(id).route.tab||(tab==='servicio'&&(permitted('turn')||permitted('service112')))
-        || allowed().some(app=>routes[app.id]?.tab===tab&&(tab!=='gestion112'||permitted('sige'))),
+      mayUseTab:tab=>tab==='home'||Boolean(tab&&allowed().some(app=>routes[app.id]?.tab===tab)),
       records:()=>nativeScope(id).map(legacyCase),units:()=>asUnits(id),
       regionalData:()=>window.mdtMadridCatalog.load(),
       ready:()=>{

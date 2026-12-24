@@ -11,22 +11,17 @@ body.mdt-browser-program #tablet-container:not(.mdt-standalone-app) #mdt-app-sid
 body.mdt-browser-program #mdt-tablet-statusbar {
     display: none !important;
 }
-body.mdt-browser-program #tablet-container:has(#tab-app-manager:not(.hidden)) #mdt-app-header {
+body.mdt-browser-program :is(#recursos-side-tab, #recursos-side-panel, #tablet-centro-call-controls) {
+    display: none !important;
+}
+
+body.mdt-browser-program :is(#app-servicio-home, #app-historial, #app-plantilla-home),
+body.mdt-browser-program #tab-home :is([onclick*="changeTab('unidades')"], [onclick*="changeTab('grupo-operativo')"]) {
     display: none !important;
 }
 body.mdt-browser-program #tablet-container #content {
     min-width: 0;
     min-height: 0;
-}
-
-body[data-mdt-program="resources"] #tablet-container > :not(#recursos-side-panel) {
-    display: none !important;
-}
-
-body[data-mdt-program="resources"] #recursos-side-panel {
-    inset: 0;
-    width: 100%;
-    border-left: 0;
 }
 
 body[data-mdt-program="civil"] #panel-civil > div {

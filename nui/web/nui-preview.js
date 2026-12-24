@@ -91,26 +91,14 @@
       records();
     } else {
       send('open',{nombre:context.name,rango:9,rangoLabel:'Puesto de prueba',job:context.job});
-      if (id==='originalManager') window.openMdtAppManager?.();
-      else window.changeTab(route.tab);
-      if (id==='tas'||id==='sige'||id==='intercom') {
+      window.changeTab(route.tab);
+      if (id==='tas'||id==='sige') {
         await window.ensureSigeTasShells?.();
         if (route.tab==='tas') {
           window.sigeSession.profile=context.profile;
           window.sigeSession.application='TAS';
           window.aplicarSesionTAS?.(context.profile);
         }
-        if (id==='intercom'&&route.tab==='gestion112') {
-          await window.sigePrepararAcceso?.('SIGE');
-          window.seleccionarPosicion?.('OPERADOR');
-        }
-      }
-      if (id==='staff') window.cargarPlantilla?.();
-      if (id==='history') window.cargarHistorialTab?.();
-      if (id==='resources') {
-        window.recursosLateralToggle?.();
-        const close=document.querySelector('#recursos-side-panel .rl-titlebar button');
-        if (close) close.onclick=()=>api.window('close');
       }
       records();
     }
