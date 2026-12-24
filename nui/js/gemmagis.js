@@ -739,17 +739,7 @@ window.gemmaNormalizePosition = function(coords) {
     };
 };
 
-window.gemmaGtaToMapPoint = function(coords) {
-    let pos = window.gemmaNormalizePosition(coords);
-    if (!pos) return null;
-    let south = window.gemma.bounds[0][0];
-    let west = window.gemma.bounds[0][1];
-    let north = window.gemma.bounds[1][0];
-    let east = window.gemma.bounds[1][1];
-    let lat = Math.max(south, Math.min(north, pos.y));
-    let lng = Math.max(west, Math.min(east, pos.x));
-    return [lat, lng];
-};
+window.gemmaGtaToMapPoint = function(coords) { return window.mdtMadridMap.point(coords); };
 
 window.gemmaAvisoCoordinates = function(aviso, nData) {
     nData = nData || window.gemmaParseNotes(aviso && aviso.notas);
@@ -777,8 +767,7 @@ window.gemmaAvisoCoordinates = function(aviso, nData) {
 
 window.gemmaAvisoPoint = function(aviso) {
     let pos = window.gemmaAvisoCoordinates(aviso);
-    if (pos) return [pos.y, pos.x];
-    return window.gemmaHashPoint(aviso && aviso.id, 'incident');
+    return window.mdtMadridMap.point(pos);
 };
 
 window.gemmaFindAviso = function(id) {
@@ -1655,8 +1644,8 @@ window.gemmaResourceGpsText = function(unit) {
     let pos = window.gemmaUnitPosition(unit);
     if (!pos) return `SRC ${src} / SIN TELEMETRIA`;
     let p = window.gemmaGtaToMapPoint(pos);
-    let mapText = p ? `MAP ${p[0].toFixed(1)}, ${p[1].toFixed(1)}` : 'MAP --';
-    return `SRC ${src} / GTA X ${pos.x.toFixed(1)} Y ${pos.y.toFixed(1)} / ${mapText} / ${pos.street || 'SIN VIA'}`;
+    let mapText = p ? p.map(value => value.toFixed(5)).join(", ") : "--";
+    return "GPS " + mapText + " / " + (pos.street || "SIN VIA");
 };
 
 window.gemmaAvisoEstado = function(aviso) {
@@ -1768,16 +1757,8 @@ window.gemmaInitMap = function() {
         return;
     }
 
-    window.gemma.map = L.map(el, {
-        crs: L.CRS.Simple,
-        minZoom: -3,
-        maxZoom: 3,
-        zoomSnap: 0.25,
-        zoomDelta: 0.5,
-        zoomControl: false,
-        attributionControl: false
-    });
-    window.gemma.image = L.imageOverlay('img/mapa.jpg', window.gemma.bounds).addTo(window.gemma.map);
+    window.gemma.bounds = window.mdtMadridMap.bounds;
+    window.gemma.map = window.mdtMadridMap.create(el, { zoomControl: false });
     window.gemma.incidentLayerGroup = L.layerGroup().addTo(window.gemma.map);
     window.gemma.resourceLayerGroup = L.layerGroup().addTo(window.gemma.map);
     gemmaInuncamLayer(window.gemma.map);
@@ -1866,6 +1847,7 @@ window.gemmaRenderIncidentMarkers = function() {
     window.gemmaGetAvisos(true).forEach(aviso => {
         let status = window.gemmaAvisoEstado(aviso);
         let p = window.gemmaAvisoPoint(aviso);
+        if (!p) return;
         let label = window.gemmaIncidentDisplayId(aviso);
         const marker = window.IncidentMapWaypoint(p, label, {
             size: 32,
@@ -2003,7 +1985,8 @@ window.gemmaRenderTables = function() {
 window.gemmaSelectAviso = function(id) {
     window.gemma.selectedAviso = String(id);
     let aviso = window.gemmaFindAviso(id);
-    if (window.gemma.map && aviso) window.gemma.map.setView(window.gemmaAvisoPoint(aviso), 0.8);
+    const point = aviso && window.gemmaAvisoPoint(aviso);
+    if (window.gemma.map && point) window.gemma.map.setView(point, 16);
     window.gemmaRenderTables();
     window.gemmaOpenAvisoDetail(aviso);
 };
@@ -2040,7 +2023,7 @@ window.gemmaSelectResource = function(callsign) {
     window.gemma.selectedResource = String(callsign);
     let unit = window.gemmaGetLiveResources().find(u => String(u.callsign) === String(callsign));
     let p = window.gemmaUnitPoint(unit);
-    if (window.gemma.map && p) window.gemma.map.setView(p, 1);
+    if (window.gemma.map && p) window.gemma.map.setView(p, 16);
     window.gemmaCloseResourceDetail();
     window.gemmaRenderTables();
 };
@@ -2049,7 +2032,7 @@ window.gemmaShowResourceInfo = function(callsign) {
     window.gemma.selectedResource = String(callsign);
     let unit = window.gemmaGetLiveResources().find(u => String(u.callsign) === String(callsign));
     let p = window.gemmaUnitPoint(unit);
-    if (window.gemma.map && p) window.gemma.map.setView(p, 1);
+    if (window.gemma.map && p) window.gemma.map.setView(p, 16);
     window.gemmaRenderTables();
     window.gemmaOpenResourceDetail(unit);
 };
@@ -2489,7 +2472,7 @@ window.gemmaSetAvisoLocation = async function(id, latlng) {
     window.gemmaApplyIncidentLocationUpdate(result);
     window.gemma.relocateAviso = null;
 
-    if (window.gemma.map) window.gemma.map.setView([y, x], Math.max(window.gemma.map.getZoom(), 0.8));
+    if (window.gemma.map) window.gemma.map.setView([y, x], Math.max(window.gemma.map.getZoom(), 15));
     window.gemmaRender();
     window.gemmaOpenAvisoDetail(aviso);
     if (typeof window.mostrarNotificacion === 'function') window.mostrarNotificacion('Localizacion GEMMA actualizada.', 'exito');

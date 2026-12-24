@@ -7,7 +7,7 @@
   const {context} = api;
   const resource='mdt-browser-demo.invalid';
   const originalFetch=window.fetch.bind(window);
-  const send=(action,fields={})=>window.dispatchEvent(new MessageEvent('message',{data:structuredClone({action,...fields}),origin:location.origin}));
+  const send=(action,fields={})=>window.dispatchEvent(new MessageEvent('message',{data:JSON.parse(JSON.stringify({action,...fields})),origin:location.origin}));
   window.GetParentResourceName=()=>resource;
   window.fetch=async (input,init)=>{
     const url=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href);
@@ -22,70 +22,20 @@
     send('cargar_registro_112',{datos:api.records()});
     send('sync_units',{units:api.units()});
   }
-  function board() {
-    const states=['Pendiente','Asignado','En intervención','Finalizado'];
-    let current=0,currentState=0;
-    function boardIncidents() {
-      const incidents=api.board();
-      return id==='fireBoard'?incidents.filter(row=>!['Finalizado','Archivado'].includes(row.status)):incidents;
-    }
-    function render() {
-      const incidents=boardIncidents();
-      current=Math.min(current,Math.max(0,incidents.length-1));
-      send('tas_board_render',{
-        profile:id==='fireBoard'?'BOMBEROS C.M':context.profile,
-        incidents,
-        states,selectedIncident:current+1,selectedState:currentState+1,interactive:true
-      });
-    }
-    window.addEventListener('mdt-preview-refresh',render);
-    document.addEventListener('keydown',event=>{
-      const incidents=boardIncidents();
-      if (event.key==='ArrowDown') current=Math.max(0,Math.min(incidents.length-1,current+1));
-      else if (event.key==='ArrowUp') current=Math.max(0,current-1);
-      else if (event.key==='ArrowRight') currentState=(currentState+1)%states.length;
-      else if (event.key==='ArrowLeft') currentState=(currentState+states.length-1)%states.length;
-      else if (event.key==='Enter'&&incidents[current]) api.updateBoard(incidents[current].id,states[currentState],send);
-      else return;
-      event.preventDefault();
-      render();
-    });
-    document.querySelector('#incident-rows')?.addEventListener('click',event=>{
-      const row=event.target.closest('tr');
-      if (!row) return;
-      const number=Number(row.querySelector('td')?.textContent);
-      const incidents=boardIncidents();
-      const index=incidents.findIndex(item=>item.id===number);
-      if (index>=0) {current=index;render();}
-    });
-    render();
-  }
-  function crews() {
-    const park=document.querySelector('#crew-park');
-    const title=document.querySelector('#crew-heading');
-    const lists=[...document.querySelectorAll('[data-crew-list]')];
-    function update() {
-      title.textContent='ASIGNACIÓN DE DOTACIÓN - '+park.value;
-      const assignments=api.crews().filter(row=>row.park===park.value);
-      for (const list of lists) {
-        list.replaceChildren();
-        const members=assignments.filter(row=>row.group===list.dataset.crewList);
-        for (const member of members.length?members:[{plate:'---',rank:'SIN ASIGNAR'}]) {
-          const label=document.createElement('strong');
-          label.textContent=member.plate;
-          const rank=document.createElement('small');
-          rank.textContent=member.rank;
-          list.append(label,rank);
-        }
+  function regionalFields() {
+    const catalog=window.mdtMadridCatalog;
+    const byId=id=>document.getElementById(id);
+    for (const id of ['gest-municipio','civil-municipio','sitrem-new-municipality']) catalog.attachMunicipalities(byId(id));
+    for (const [street,municipality,type] of [
+      ['gest-calle','gest-municipio','gest-street-type'],['civil-ubicacion','civil-municipio','civil-tipo-via'],
+      ['sitrem-call-street-name','sitrem-call-municipality','sitrem-call-street-type']
+    ]) catalog.attach(byId(street),byId(municipality),byId(type));
+    document.addEventListener('focusin',event=>{
+      if (['sucede-new-address','sucede-new-district'].includes(event.target.id)) {
+        catalog.attachMunicipalities(byId('sucede-new-district'));
+        catalog.attach(byId('sucede-new-address'),byId('sucede-new-district'));
       }
-    }
-    park.addEventListener('change',update);
-    document.querySelector('#crew-tools').addEventListener('click',event=>{
-      const button=event.target.closest('button');
-      if (button) api.setCrew(park.value,button.value);
     });
-    window.addEventListener('mdt-preview-refresh',update);
-    update();
   }
   function setWindowBehavior() {
     const originalChange=window.changeTab;
@@ -110,8 +60,21 @@
       api.window('close');
     },true);
     window.addEventListener('keydown',event=>{
-      if (event.key==='Escape'&&['onSamur','onSumma','onFire','summaMobile','civil','medicalConfig'].includes(id)) api.window('close');
+      if (event.key==='Escape'&&['summaMobile','civil'].includes(id)) api.window('close');
     });
+    if (context.route.nativeFrame) {
+      document.addEventListener('pointerdown',event=>{
+        const title=event.target.closest('.mdt-desktop-titlebar,.tas-main-titlebar');
+        if (!title||event.button!==0||event.target.closest('button,input,select')) return;
+        api.dragStart(event.screenX,event.screenY);
+        title.setPointerCapture(event.pointerId);
+        title.onpointermove=move=>api.drag(move.screenX,move.screenY);
+        title.onlostpointercapture=()=>{title.onpointermove=null;api.dragEnd();};
+      });
+      document.addEventListener('dblclick',event=>{
+        if (event.target.closest('.mdt-desktop-titlebar,.tas-main-titlebar')&&!event.target.closest('button')) api.window('max');
+      });
+    }
   }
   async function program() {
     document.body.classList.add('mdt-browser-program');
@@ -121,7 +84,6 @@
     if (opening) {
       const attendant=Object.values(api.units())[0]?.callsign;
       const startup={};
-      if (route.service) Object.assign(startup,{service:route.service,callsign:attendant||(route.service==='samur'?'SAMUR-21':'SUMMA-08')});
       if (id==='summaMobile') Object.assign(startup,{authenticated:false,resource:attendant||'SUMMA-08'});
       send(opening,startup);
       records();
@@ -146,13 +108,16 @@
       if (id==='resources') window.recursosLateralToggle?.();
       records();
     }
+    if (route.regional) {
+      const loaded=await Promise.allSettled([api.regionalData(),window.mdtMadridCatalog.load()]);
+      if (loaded[1].status==='fulfilled') regionalFields();
+      records();
+    }
     window.addEventListener('mdt-preview-refresh',records);
   }
   window.addEventListener('DOMContentLoaded',async ()=>{
     try {
-      if (id==='crewsBoard') crews();
-      else if (context.route.page==='tas_board.html') board();
-      else await program();
+      await program();
       window.mdtNativeReady=true;
       api.ready();
     } catch (error) {

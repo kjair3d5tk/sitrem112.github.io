@@ -1983,36 +1983,16 @@ window.tasRenderMap = function(aviso) {
 
     const container = document.getElementById('tas-map-container');
     if (!container) return;
-    container.style.pointerEvents = 'none';
-
+    container.style.pointerEvents = 'auto';
     if (!window.tasMap) {
-        window.tasMap = L.map('tas-map-container', {
-            crs: L.CRS.Simple,
-            minZoom: -2,
-            maxZoom: 3,
-            zoomControl: false,
-            attributionControl: false,
-            dragging: false,
-            scrollWheelZoom: false,
-            doubleClickZoom: false,
-            boxZoom: false,
-            keyboard: false,
-            touchZoom: false,
-            tap: false
-        });
-        const bounds = typeof window.sigeGpsBounds === 'function' ? window.sigeGpsBounds() : [[-5115.5, -6634.2], [9996.0, 5043.0]];
-        window.tasMapBounds = bounds;
-        L.imageOverlay('img/mapa.jpg', bounds).addTo(window.tasMap);
-        window.tasMap.fitBounds(bounds);
-        ['dragging', 'scrollWheelZoom', 'doubleClickZoom', 'boxZoom', 'keyboard', 'touchZoom', 'tap'].forEach(handler => {
-            if (window.tasMap[handler] && typeof window.tasMap[handler].disable === 'function') window.tasMap[handler].disable();
-        });
+        window.tasMap = window.mdtMadridMap.create(container, {zoomControl:false});
+        window.tasMapBounds = window.mdtMadridMap.bounds;
     }
 
     const coords = tasCoordsAviso(aviso);
     const point = coords && typeof window.sigeGpsToMapPoint === 'function' ? window.sigeGpsToMapPoint(coords) : null;
     if (!point) {
-        if (empty) { empty.classList.remove('hidden'); empty.classList.add('flex'); }
+        if (empty) { empty.classList.add('hidden'); empty.classList.remove('flex'); }
         if (window.tasMapMarker) {
             window.tasMap.removeLayer(window.tasMapMarker);
             window.tasMapMarker = null;
@@ -2037,7 +2017,7 @@ window.tasRenderMap = function(aviso) {
     window.tasMapMarker = L.marker(point, { icon, interactive: false }).addTo(window.tasMap);
     const centerAviso = () => {
         window.tasMap.invalidateSize({ pan: false });
-        window.tasMap.setView(point, 1, { animate: false });
+        window.tasMap.setView(point, 16, { animate: false });
     };
     centerAviso();
     setTimeout(centerAviso, 80);
@@ -4626,27 +4606,9 @@ window.cerrarTas = function() {
 window.mapaGPS = null;
 window.marcadorAlertante = null;
 
-window.sigeGpsBounds = function() {
-    return (window.gemma && Array.isArray(window.gemma.bounds))
-        ? window.gemma.bounds
-        : [[-5115.5, -6634.2], [9996.0, 5043.0]];
-};
+window.sigeGpsBounds = function() { return window.mdtMadridMap.bounds; };
 
-window.sigeGpsToMapPoint = function(coords) {
-    if (typeof window.gemmaGtaToMapPoint === 'function') {
-        return window.gemmaGtaToMapPoint(coords);
-    }
-
-    let x = Number(coords && coords.x);
-    let y = Number(coords && coords.y);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-
-    let bounds = window.sigeGpsBounds();
-    return [
-        Math.max(bounds[0][0], Math.min(bounds[1][0], y)),
-        Math.max(bounds[0][1], Math.min(bounds[1][1], x))
-    ];
-};
+window.sigeGpsToMapPoint = function(coords) { return window.mdtMadridMap.point(coords); };
 
 window.sigeEscapeHtml = function(value) {
     return String(value || '')
@@ -4678,7 +4640,7 @@ window.sigePintarChinchetaPersona = function(coords) {
     });
 
     window.marcadorAlertante = L.marker(punto, { icon: icono, interactive: false }).addTo(window.mapaGPS);
-    window.mapaGPS.setView(punto, 1);
+    window.mapaGPS.setView(punto, 16);
     return true;
 };
 
@@ -4759,22 +4721,7 @@ window.abrirMapaGPS = function(coordX = null, coordY = null) {
 
     setTimeout(() => {
         if (!window.mapaGPS) {
-            window.mapaGPS = L.map('gps-map-container', {
-                crs: L.CRS.Simple,
-                minZoom: -2,
-                maxZoom: 3,
-                zoomControl: false 
-            });
-
-            // =========================================================
-            //  CALIBRACIÓN 1:1 
-            // =========================================================
-            // Las esquinas matemáticas exactas de tu foto mapa.jpg
-            // Formato: [[Sur_Y, Oeste_X], [Norte_Y, Este_X]]
-            let bounds = window.sigeGpsBounds();
-            
-            L.imageOverlay('img/mapa.jpg', bounds).addTo(window.mapaGPS);
-            window.mapaGPS.fitBounds(bounds);
+            window.mapaGPS = window.mdtMadridMap.create('gps-map-container');
         }
 
         let coordsDirectas = null;
@@ -4786,8 +4733,8 @@ window.abrirMapaGPS = function(coordX = null, coordY = null) {
 
         if (coordsDirectas) {
             window.sigePintarChinchetaPersona(coordsDirectas);
-        } else if (typeof window.mostrarNotificacion === 'function') {
-            window.mostrarNotificacion('Sin señal GPS del alertante para esta llamada.', 'error');
+        } else {
+            window.mapaGPS.fitBounds(window.mdtMadridMap.bounds);
         }
 
         window.mapaGPS.invalidateSize();

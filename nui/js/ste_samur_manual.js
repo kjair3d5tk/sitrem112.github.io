@@ -92,6 +92,14 @@
         if (fields.district.value && fields.district.value !== autoDistrict) return;
 
         const main = selectedStreets.get(fields.streetName);
+        if (main?.municipality) {
+            autoDistrict = main.municipality;
+            if (![...fields.district.options].some(option => option.value === autoDistrict)) {
+                fields.district.add(new Option(autoDistrict, autoDistrict));
+            }
+            fields.district.value = autoDistrict;
+            return;
+        }
         const crossing = selectedStreets.get(fields.crossingName);
         let candidates = new Set(main?.ranges.map(range => range[0]));
         if (fields.numberType.value === 'CRUCE' && crossing && main) {
@@ -157,6 +165,16 @@
             .then(data => data.streets.map(([type, name, ranges]) => ({
                 type, name, ranges, search: normalize(type + ' ' + name)
             })))
+            .then(async capital => {
+                const regional = await window.mdtMadridCatalog.load();
+                const regionalStreets = regional.streets.map(item => ({
+                    type: item.type.toUpperCase(), name: item.name, municipality: item.municipality.name,
+                    ranges: [], search: normalize(item.fullname + ' ' + item.municipality.name)
+                }));
+                const capitalKeys = new Set(capital.map(item => item.search));
+                return [...capital, ...regionalStreets.filter(item => item.municipality !== 'Madrid' ||
+                    !capitalKeys.has(normalize(item.type + ' ' + item.name)))];
+            })
             .catch(error => {
                 streetCatalog = null;
                 throw error;
@@ -165,6 +183,7 @@
     }
 
     function districtLabels(street) {
+        if (street.municipality) return street.municipality;
         return [...new Set(street.ranges.map(range => districts[range[0]]).filter(Boolean))].join(', ');
     }
 

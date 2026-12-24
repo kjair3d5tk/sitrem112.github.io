@@ -2063,7 +2063,7 @@
             const result = await request('steSamurFleetMap', { resourceId, incidentId: noticeId });
             if (current !== version) return;
             if (!result.ok) throw new Error(result.reason);
-            feedback(noticeId ? 'Ruta de la unidad al aviso marcada en el GPS del juego.' : 'Unidad marcada en el GPS del juego.');
+            window.abrirMapaGPS(result.point?.[1] ?? null, result.point?.[0] ?? null);
         } catch (error) {
             if (current === version) feedback(error.message || 'No se ha podido abrir el GPS.', true);
         }

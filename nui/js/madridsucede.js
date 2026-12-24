@@ -1086,9 +1086,7 @@
         const pos = notes.sige_pos || notes.gemma_pos || notes.gemmaPos || notes.gps || notes.gps_pos || notes.coords || notes.coordenadas || (
             incident && incident.x !== undefined && incident.y !== undefined ? incident : null
         );
-        if (pos && Number.isFinite(Number(pos.x)) && Number.isFinite(Number(pos.y))) return [Number(pos.y), Number(pos.x)];
-        if (pos && Number.isFinite(Number(pos.lng)) && Number.isFinite(Number(pos.lat))) return [Number(pos.lat), Number(pos.lng)];
-        return hashPoint(incident.id);
+        return window.mdtMadridMap.point(pos);
     }
 
     function markerIcon(type, faction) {
@@ -1138,7 +1136,7 @@
         const visible = new Set();
 
         entries.forEach(entry => {
-            if (!entry || !entry.id || !Array.isArray(entry.point)) return;
+            if (!entry || !entry.id || !window.mdtMadridMap.point(entry.point)) return;
             const lat = Number(entry.point[0]);
             const lng = Number(entry.point[1]);
             if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
@@ -1182,16 +1180,8 @@
 
         if (state.map && state.map.getContainer() !== container) resetMapState(true);
         if (!state.map) {
-            state.map = L.map(container, {
-                crs: L.CRS.Simple,
-                minZoom: -4,
-                maxZoom: 3,
-                zoomControl: true,
-                attributionControl: false,
-                maxBounds: state.mapBounds,
-                maxBoundsViscosity: 1
-            });
-            state.mapImage = L.imageOverlay('img/mapa.jpg', state.mapBounds).addTo(state.map);
+            state.mapBounds = window.mdtMadridMap.bounds;
+            state.map = window.mdtMadridMap.create(container);
             state.mapLayer = L.layerGroup().addTo(state.map);
             state.map.fitBounds(state.mapBounds);
             setTimeout(() => {
