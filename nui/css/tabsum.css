@@ -1,0 +1,2509 @@
+#tabsum-root {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #fff;
+    user-select: none;
+}
+
+body.tabsum-active #tablet-container {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+#tabsum-root.tabsum-hidden,
+#tabsum-root .tabsum-hidden {
+    display: none !important;
+}
+
+.tabsum-stage {
+    width: min(96vw, calc(94vh * 1.7778));
+    aspect-ratio: 16 / 9;
+    filter: drop-shadow(0 22px 24px rgba(0, 0, 0, 0.5));
+}
+
+.tabsum-device {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: url("../img/tabsum/background.png") center / contain no-repeat;
+    clip-path: inset(2% 11.2% 2% 11.2% round 11%);
+}
+
+.tabsum-screen {
+    position: absolute;
+    left: 20.25%;
+    top: 17.25%;
+    width: 59.45%;
+    height: 66.35%;
+    overflow: hidden;
+    background: #0c4f75;
+    color: #fff;
+    outline: none;
+    box-shadow: inset 0 0 0 2px #050505;
+}
+
+.tabsum-view {
+    position: absolute;
+    inset: 0;
+}
+
+.tabsum-lock,
+.tabsum-login {
+    background-image: url("../img/tabsum/windows-lock.jpg");
+    background-size: cover;
+    background-position: center;
+}
+
+.tabsum-lock {
+    cursor: pointer;
+}
+
+.tabsum-lock::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.06);
+    pointer-events: none;
+}
+
+.tabsum-lock-info {
+    position: absolute;
+    left: 28px;
+    bottom: 46px;
+    z-index: 1;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.75);
+}
+
+.tabsum-lock-time {
+    font-size: 56px;
+    line-height: 1;
+    font-weight: 300;
+    letter-spacing: 0;
+}
+
+.tabsum-lock-date {
+    margin-top: 8px;
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+.tabsum-lock-status {
+    position: absolute;
+    right: 19px;
+    bottom: 17px;
+    z-index: 1;
+    display: flex;
+    gap: 13px;
+    font-size: 13px;
+    text-shadow: 0 1px 3px #000;
+}
+
+.tabsum-login-shade {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(5px);
+}
+
+.tabsum-login-card {
+    position: absolute;
+    left: 50%;
+    top: 49%;
+    width: 320px;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 1;
+}
+
+.tabsum-avatar {
+    width: 118px;
+    height: 118px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(220, 233, 239, 0.48);
+    color: #fff;
+    font-size: 67px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.tabsum-login-name {
+    margin: 12px 0 15px;
+    font-size: 25px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-shadow: 0 1px 3px #000;
+}
+
+#tabsum-login-form {
+    width: 286px;
+}
+
+.tabsum-password-row {
+    display: grid;
+    grid-template-columns: 1fr 38px;
+    height: 36px;
+    border: 2px solid rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.92);
+}
+
+.tabsum-password-row:focus-within {
+    border-color: #69b9ed;
+}
+
+.tabsum-password-row input {
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    padding: 0 10px;
+    background: #fff;
+    color: #111;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+}
+
+.tabsum-password-row button {
+    border: 0;
+    border-left: 1px solid #c7c7c7;
+    background: #686868;
+    color: #fff;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.tabsum-password-row button:hover {
+    background: #0067c0;
+}
+
+.tabsum-password-row.tabsum-access-row {
+    grid-template-columns: 1fr;
+}
+
+.tabsum-password-row.tabsum-access-row button {
+    border-left: 0;
+}
+
+.tabsum-login-error {
+    min-height: 34px;
+    padding-top: 8px;
+    color: #fff;
+    font-size: 12px;
+    text-align: center;
+    text-shadow: 0 1px 3px #000;
+}
+
+.tabsum-login-power {
+    position: absolute;
+    right: 24px;
+    bottom: 20px;
+    z-index: 2;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    font-size: 19px;
+    text-shadow: 0 1px 3px #000;
+}
+
+.tabsum-login-power:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.tabsum-desktop {
+    background: #17628a;
+    overflow: hidden;
+}
+
+.tabsum-wallpaper-mark {
+    position: absolute;
+    right: 13%;
+    top: 18%;
+    width: 42%;
+    aspect-ratio: 1.45;
+    opacity: 0.18;
+    transform: perspective(500px) rotateY(-12deg);
+}
+
+.tabsum-wallpaper-mark span {
+    position: absolute;
+    width: 48%;
+    height: 47%;
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.tabsum-wallpaper-mark span:nth-child(1) { left: 0; top: 0; }
+.tabsum-wallpaper-mark span:nth-child(2) { right: 0; top: 0; }
+.tabsum-wallpaper-mark span:nth-child(3) { left: 0; bottom: 0; }
+.tabsum-wallpaper-mark span:nth-child(4) { right: 0; bottom: 0; }
+
+.tabsum-desktop-icons {
+    position: absolute;
+    left: 12px;
+    top: 10px;
+    bottom: 48px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(5, 76px);
+    grid-auto-columns: 82px;
+    gap: 5px 7px;
+}
+
+.tabsum-desktop-icon {
+    width: 82px;
+    min-height: 76px;
+    border: 1px solid transparent;
+    padding: 5px 2px;
+    background: transparent;
+    color: #fff;
+    cursor: default;
+    font-family: "Segoe UI", Arial, sans-serif;
+    text-shadow: 0 1px 3px #000;
+}
+
+.tabsum-desktop-icon:hover,
+.tabsum-desktop-icon:focus {
+    border-color: rgba(255, 255, 255, 0.45);
+    background: rgba(120, 190, 230, 0.2);
+    outline: none;
+}
+
+.tabsum-desktop-icon i {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 31px;
+    color: #eef7ff;
+}
+
+.tabsum-desktop-icon:nth-child(2) i { color: #e9d84f; }
+.tabsum-desktop-icon:nth-child(3) i { color: #f3c64f; }
+
+.tabsum-desktop-icon span {
+    display: block;
+    font-size: 11px;
+    line-height: 14px;
+    overflow-wrap: anywhere;
+}
+
+.tabsum-taskbar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 42px;
+    display: flex;
+    align-items: stretch;
+    background: rgba(19, 25, 30, 0.94);
+    color: #fff;
+}
+
+.tabsum-taskbar button {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+}
+
+.tabsum-taskbar button:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.tabsum-start {
+    width: 47px;
+    font-size: 19px;
+}
+
+.tabsum-start i { color: #26a7ef; }
+
+.tabsum-search {
+    width: 215px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    background: #f1f1f1;
+    color: #222;
+    font-size: 12px;
+}
+
+.tabsum-task-icon {
+    width: 46px;
+    font-size: 18px;
+}
+
+.tabsum-task-icon:nth-of-type(3) i { color: #f0bd3d; }
+.tabsum-task-icon:nth-of-type(4) i { color: #28a6e5; }
+
+.tabsum-tray {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 0 10px;
+    font-size: 11px;
+}
+
+.tabsum-tray > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 14px;
+}
+
+.tabsum-start-menu {
+    position: absolute;
+    left: 0;
+    bottom: 42px;
+    z-index: 5;
+    width: 280px;
+    height: 330px;
+    display: flex;
+    flex-direction: column;
+    background: rgba(34, 34, 34, 0.98);
+    box-shadow: 4px -4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.tabsum-start-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 17px;
+    font-size: 14px;
+}
+
+.tabsum-start-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #71828d;
+    font-size: 24px;
+}
+
+.tabsum-start-list {
+    flex: 1;
+    border-top: 1px solid #4a4a4a;
+    padding-top: 8px;
+}
+
+.tabsum-start-list button,
+.tabsum-logout {
+    width: 100%;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    border: 0;
+    border-radius: 0;
+    padding: 0 17px;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    font-size: 13px;
+    text-align: left;
+}
+
+.tabsum-start-list button:hover,
+.tabsum-logout:hover {
+    background: #444;
+}
+
+.tabsum-logout {
+    border-top: 1px solid #4a4a4a;
+}
+
+.tabsum-toast {
+    position: absolute;
+    right: 15px;
+    bottom: 55px;
+    z-index: 6;
+    max-width: 310px;
+    padding: 12px 15px;
+    background: rgba(25, 25, 25, 0.96);
+    border-left: 4px solid #2aa8ec;
+    color: #fff;
+    font-size: 12px;
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.4);
+}
+
+.tabsum-sitrem {
+    overflow: hidden;
+    background: #dcebea;
+    color: #111;
+    font-family: Arial, sans-serif;
+}
+
+.tabsum-sitrem-titlebar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #a7a7a7;
+    background: #ececec;
+    color: #202020;
+}
+
+.tabsum-sitrem-app-name {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding-left: 10px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.tabsum-sitrem-app-name img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+
+.tabsum-sitrem-developer {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+}
+
+.tabsum-sitrem-window-actions {
+    margin-left: auto;
+    align-self: stretch;
+    display: flex;
+}
+
+.tabsum-sitrem-window-actions button {
+    width: 34px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #222;
+    cursor: pointer;
+}
+
+#tabsum-sitrem-close:disabled {
+    cursor: default;
+    opacity: 0.42;
+    pointer-events: none;
+}
+
+.tabsum-sitrem-window-actions button:hover {
+    background: #d7d7d7;
+}
+
+.tabsum-sitrem-window-actions #tabsum-sitrem-close:hover {
+    background: #c42b1c;
+    color: #fff;
+}
+
+.tabsum-sitrem-toolbar {
+    position: absolute;
+    top: 24px;
+    left: 0;
+    right: 0;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 1px solid #597f9a;
+    background: #12618f;
+    color: #d7edf9;
+}
+
+.tabsum-sitrem-nav {
+    position: absolute;
+    left: 8px;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+}
+
+.tabsum-sitrem-nav button {
+    min-width: 112px;
+    padding: 0 12px;
+    border: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.15);
+    background: transparent;
+    color: #eaf6fc;
+    font: 600 13px Arial, sans-serif;
+    text-align: left;
+}
+
+.tabsum-sitrem-nav button i {
+    margin-right: 7px;
+    color: #d3a74e;
+}
+
+.tabsum-sitrem-nav button:hover,
+.tabsum-sitrem-nav button.is-active {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.tabsum-sitrem-info {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 100%;
+    border-left: 1px solid rgba(255, 255, 255, 0.2);
+    border-right: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 25px;
+}
+
+.tabsum-sitrem-power {
+    position: absolute;
+    right: 0;
+    width: 76px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 0;
+    border-radius: 0;
+    background: #9b6970;
+    color: #eee;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.tabsum-sitrem-power i {
+    font-size: 18px;
+}
+
+.tabsum-sitrem-content {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 58px;
+    bottom: 25px;
+    overflow: hidden;
+    background: #eef3f2;
+}
+
+.tabsum-sitrem.is-updating .tabsum-sitrem-titlebar,
+.tabsum-sitrem.is-updating .tabsum-sitrem-toolbar,
+.tabsum-sitrem.is-updating .tabsum-sitrem-statusbar {
+    display: none;
+}
+
+.tabsum-sitrem.is-updating .tabsum-sitrem-content {
+    top: 0;
+    bottom: 0;
+}
+
+.tabsum-sitrem-page {
+    position: absolute;
+    inset: 0;
+    min-width: 0;
+    min-height: 0;
+}
+
+.tabsum-sitrem-login-page {
+    display: grid;
+    grid-template-columns: 76% 24%;
+}
+
+.tabsum-sitrem-main {
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: 45% 55%;
+    background: #f4f4f2;
+}
+
+.tabsum-sitrem-gallery {
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 29% 44% 27%;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    padding: 0 4px 3px;
+    background: #fff;
+    border-right: 1px solid #8a9da7;
+}
+
+.tabsum-sitrem-gallery > img,
+.tabsum-sitrem-gallery-logo {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    object-fit: cover;
+    overflow: hidden;
+    border: 1px solid #9da9ad;
+    background: #fff;
+}
+
+.tabsum-sitrem-gallery-logo {
+    display: grid;
+    place-items: center;
+}
+
+.tabsum-sitrem-gallery-logo img {
+    width: 94%;
+    height: 94%;
+    object-fit: contain;
+}
+
+.tabsum-sitrem-login-panel {
+    min-width: 0;
+    display: grid;
+    grid-template-rows: minmax(100px, 49%) 1fr;
+    border-right: 1px solid #9aaeb7;
+    background: #f5f5f4;
+    padding: 7px 24px 12px 36px;
+}
+
+.tabsum-sitrem-main-logo {
+    width: min(92%, 720px);
+    height: 100%;
+    object-fit: contain;
+    object-position: left center;
+    transform: scaleX(1.42);
+    transform-origin: left center;
+}
+
+#tabsum-sitrem-form {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 140px minmax(190px, 1fr) 140px;
+    grid-template-rows: 52px;
+    column-gap: 14px;
+    row-gap: 12px;
+    align-items: center;
+}
+
+#tabsum-sitrem-form label {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1;
+    font-weight: 400;
+}
+
+#tabsum-sitrem-form input {
+    width: 100%;
+    height: 46px;
+    border: 1px solid #798d96;
+    border-radius: 0;
+    outline: 0;
+    padding: 0 9px;
+    background: #fff;
+    color: #111;
+    font-family: Arial, sans-serif;
+    font-size: 20px;
+    box-sizing: border-box;
+}
+
+#tabsum-sitrem-form input:focus {
+    border: 1px solid #798d96;
+    outline: 0;
+    box-shadow: none;
+}
+
+#tabsum-sitrem-form button {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: stretch;
+    align-self: center;
+    width: auto;
+    height: 46px;
+    margin: 0;
+    border: 2px solid #174f72;
+    border-radius: 0;
+    background: #4e9bca;
+    color: #102a3b;
+    cursor: pointer;
+    font-family: Arial, sans-serif;
+    font-size: 24px;
+}
+
+#tabsum-sitrem-form button:hover {
+    background: #68acd4;
+}
+
+.tabsum-sitrem-release {
+    min-width: 0;
+    background: #d8edf7;
+    font-family: Arial, sans-serif;
+}
+
+.tabsum-sitrem-version {
+    margin: 12px 10px 0;
+    padding: 5px 4px;
+    border: 1px solid #879b9b;
+    background: #c9e4f1;
+    font-size: 17px;
+    text-align: center;
+}
+
+.tabsum-sitrem-release-note {
+    margin: 12px 10px;
+    padding: 8px;
+    border: 1px solid #9aacab;
+    background: #d1eaf5;
+    font-size: 16px;
+    line-height: 1.28;
+}
+
+.tabsum-sitrem-crew-page {
+    background: #eef1ef;
+    padding: 14px;
+    box-sizing: border-box;
+}
+
+.tabsum-crew-fieldset {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 14px 170px 18px 18px;
+    border: 1px solid #8c9696;
+    box-sizing: border-box;
+}
+
+.tabsum-crew-fieldset legend {
+    padding: 0 8px;
+    color: #12191d;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.tabsum-crew-head {
+    display: grid;
+    grid-template-columns: 280px minmax(160px, 1fr) minmax(160px, 1fr);
+    gap: 28px;
+    align-items: center;
+    margin: 0 0 6px;
+    text-align: center;
+    font-size: 24px;
+}
+
+.tabsum-crew-row {
+    min-height: 91px;
+    display: grid;
+    grid-template-columns: 64px 188px minmax(160px, 1fr) minmax(160px, 1fr);
+    gap: 14px;
+    align-items: center;
+}
+
+.tabsum-crew-row > i {
+    color: #124f99;
+    font-size: 52px;
+    text-align: center;
+    filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.25));
+}
+
+.tabsum-crew-row > strong {
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.tabsum-crew-row input {
+    width: 100%;
+    height: 40px;
+    padding: 0 8px;
+    border: 1px solid #687879;
+    border-radius: 0;
+    background: #fff;
+    color: #111;
+    font-family: Arial, sans-serif;
+    font-size: 18px;
+    box-sizing: border-box;
+}
+
+.tabsum-crew-row input:focus {
+    border: 1px solid #687879;
+    outline: 0;
+    box-shadow: none;
+}
+
+.tabsum-crew-submit {
+    position: absolute;
+    right: 18px;
+    bottom: 125px;
+    width: 135px;
+    height: 92px;
+    border: 2px solid #174f72;
+    border-radius: 0;
+    background: #4e9bca;
+    color: #102a3b;
+    font-family: Arial, sans-serif;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.tabsum-crew-submit:hover {
+    background: #68acd4;
+}
+
+.tabsum-crew-message {
+    position: absolute;
+    left: 24px;
+    right: 180px;
+    bottom: 18px;
+    min-height: 18px;
+    color: #17612f;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.tabsum-crew-message.is-error {
+    color: #a31818;
+}
+
+.tabsum-sitrem-loading-page {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    overflow: hidden;
+    background: #00a9d0;
+    color: #fff;
+}
+
+.tabsum-loading-block {
+    width: 560px;
+    max-width: calc(100% - 36px);
+    margin: 12px 0 0 18px;
+    font-family: Arial, sans-serif;
+}
+
+.tabsum-loading-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 5px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+    white-space: nowrap;
+}
+
+.tabsum-loading-status-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #30383b;
+    font-size: 13px;
+}
+
+.tabsum-loading-status-icons .fa-circle {
+    color: #fff;
+    font-size: 9px;
+}
+
+.tabsum-loading-status-icons .fa-wifi {
+    color: #62cf4c;
+}
+
+.tabsum-loading-progress-row {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.tabsum-loading-track {
+    width: 466px;
+    max-width: calc(100% - 72px);
+    height: 23px;
+    display: grid;
+    grid-template-columns: repeat(40, minmax(0, 1fr));
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid #d7d7d7;
+    background: #f6f6f6;
+    box-sizing: border-box;
+}
+
+.tabsum-loading-segment {
+    min-width: 0;
+    height: 100%;
+    background: #eeeeee;
+}
+
+.tabsum-loading-segment.is-filled {
+    background: #35a54a;
+}
+
+#tabsum-loading-percentage {
+    min-width: 52px;
+    color: #fff27a;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 23px;
+    text-align: left;
+}
+
+.tabsum-sitrem-home-page,
+.tabsum-sitrem-home-content {
+    background: #fff;
+}
+
+.tabsum-sitrem-home-content {
+    width: 100%;
+    height: 100%;
+}
+
+.tabsum-mobile-workspace {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: 34px minmax(0, 1fr) 120px;
+    overflow: hidden;
+    background: #fff;
+    color: #000;
+    font-family: Arial, sans-serif;
+}
+
+.tabsum-mobile-incident-header {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid #8a8a8a;
+    background: #cfd1d0;
+}
+
+.tabsum-mobile-incident-header nav {
+    display: flex;
+    align-items: stretch;
+}
+
+.tabsum-mobile-incident-header nav button {
+    width: 108px;
+    min-width: 0;
+    padding: 0 10px;
+    border: 0;
+    border-right: 1px solid #8d8d8d;
+    border-radius: 0;
+    background: #d4d5d4;
+    color: #000;
+    font: 16px Arial, sans-serif;
+    cursor: pointer;
+}
+
+.tabsum-mobile-incident-header nav button:hover,
+.tabsum-mobile-incident-header nav button.is-active {
+    background: #fff;
+}
+
+.tabsum-mobile-incident-number {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 36px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 20px;
+}
+
+.tabsum-mobile-incident-number span,
+.tabsum-mobile-incident-number strong {
+    font-weight: 700;
+}
+
+.tabsum-mobile-page-stage {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: #fff;
+}
+
+.tabsum-mobile-page {
+    position: absolute;
+    inset: 0;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.tabsum-mobile-incident-form {
+    width: 100%;
+    min-width: 760px;
+    min-height: 100%;
+    display: grid;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    grid-template-rows: 28px 38px repeat(6, 28px) 18px 28px 28px repeat(3, 28px);
+    grid-auto-rows: 28px;
+    gap: 3px 10px;
+    align-content: start;
+    padding: 6px 13px 5px;
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.tabsum-mobile-field {
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 174px minmax(0, 1fr);
+    align-items: start;
+    gap: 7px;
+}
+
+.tabsum-mobile-field label {
+    overflow: hidden;
+    color: #000;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tabsum-mobile-field input,
+.tabsum-mobile-field textarea,
+.tabsum-mobile-field select,
+.tabsum-mobile-final-choice select,
+.tabsum-mobile-destination-detail {
+    width: 100%;
+    min-width: 0;
+    height: 25px;
+    padding: 3px 6px 1px;
+    border: 1px solid #777;
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+    font: 15px/1.1 Arial, sans-serif;
+    box-sizing: border-box;
+}
+
+.tabsum-mobile-field input[readonly],
+.tabsum-mobile-field textarea[readonly] {
+    background: #fff;
+}
+
+.tabsum-mobile-half {
+    grid-column: span 8;
+    grid-template-columns: 112px minmax(0, 1fr);
+}
+
+.tabsum-mobile-full {
+    grid-column: span 24;
+}
+
+.tabsum-mobile-third {
+    grid-column: span 6;
+    grid-template-columns: 80px minmax(0, 1fr);
+}
+
+.tabsum-mobile-activation-field {
+    grid-column: 1 / span 8;
+    grid-row: 1;
+}
+
+.tabsum-mobile-call-field {
+    grid-column: 10 / span 8;
+    grid-row: 1;
+}
+
+.tabsum-mobile-consultation-field {
+    grid-column: 1 / span 17;
+    grid-row: 2;
+}
+
+.tabsum-mobile-consultation-field label {
+    align-self: center;
+}
+
+.tabsum-mobile-consultation-field textarea {
+    height: 35px;
+    overflow: hidden;
+    padding-top: 3px;
+    resize: none;
+    white-space: nowrap;
+    word-break: normal;
+    text-overflow: clip;
+}
+
+.tabsum-mobile-cause-field {
+    grid-column: 1 / span 17;
+    grid-row: 3;
+}
+
+.tabsum-mobile-municipality-field {
+    grid-column: 1 / span 22;
+    grid-row: 4;
+}
+
+.tabsum-mobile-street-field {
+    justify-content: start;
+    gap: 7px;
+}
+
+.tabsum-mobile-street-type-field {
+    grid-column: 1 / span 14;
+    grid-row: 5;
+    grid-template-columns: 105px minmax(0, 438px);
+}
+
+.tabsum-mobile-street-name-field {
+    grid-column: 1 / span 24;
+    grid-row: 6;
+    grid-template-columns: 105px minmax(0, 1fr);
+}
+
+.tabsum-mobile-number-type-field,
+.tabsum-mobile-stair-field {
+    grid-template-columns: 80px 140px;
+}
+
+.tabsum-mobile-street-number-field,
+.tabsum-mobile-floor-field {
+    grid-template-columns: 90px 98px;
+    margin-left: -12px;
+}
+
+.tabsum-mobile-block-field,
+.tabsum-mobile-door-field {
+    grid-template-columns: 80px 154px;
+}
+
+.tabsum-mobile-number-type-field { grid-column: 1 / span 6; grid-row: 7; }
+.tabsum-mobile-street-number-field { grid-column: 8 / span 5; grid-row: 7; }
+.tabsum-mobile-block-field { grid-column: 13 / span 6; grid-row: 7; }
+.tabsum-mobile-stair-field { grid-column: 1 / span 6; grid-row: 8; }
+.tabsum-mobile-floor-field { grid-column: 8 / span 5; grid-row: 8; }
+.tabsum-mobile-door-field { grid-column: 13 / span 6; grid-row: 8; }
+
+.tabsum-mobile-observations {
+    grid-column: 1 / span 24;
+    grid-row: 9 / span 3;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 18px minmax(0, 1fr);
+    gap: 1px;
+    align-items: stretch;
+}
+
+.tabsum-mobile-observations label {
+    padding-top: 1px;
+}
+
+.tabsum-mobile-observations textarea,
+.tabsum-mobile-observations textarea[readonly] {
+    height: 100%;
+    padding: 4px 6px;
+    background: #e1e1e1;
+    resize: none;
+}
+
+.tabsum-mobile-hospital-proposed {
+    grid-column: 1 / span 16;
+    grid-row: 12;
+    grid-template-columns: 270px minmax(0, 1fr);
+}
+
+.tabsum-mobile-hospital-proposed input,
+.tabsum-mobile-hospital-proposed input[readonly],
+.tabsum-mobile-hospital-destination select,
+.tabsum-mobile-destination-detail {
+    background: #f2f2f2;
+}
+
+.tabsum-mobile-hospital-destination select.is-active {
+    background: #90ee90;
+}
+
+.tabsum-mobile-hospital-destination {
+    grid-column: 1 / span 15;
+    grid-row: 13;
+    grid-template-columns: 200px minmax(0, 1fr);
+}
+
+.tabsum-mobile-hospital-door {
+    grid-column: 1 / span 21;
+    grid-row: 14;
+    grid-template-columns: 180px minmax(0, 1fr);
+}
+
+.tabsum-mobile-copy-hospital,
+.tabsum-mobile-send-scu {
+    height: 28px;
+    align-self: center;
+    border: 1px solid #8d8d8d;
+    border-radius: 0;
+    background: #dededc;
+    color: #000;
+    font: 12px Arial, sans-serif;
+}
+
+.tabsum-mobile-copy-hospital {
+    grid-column: 17 / span 3;
+    grid-row: 12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    cursor: pointer;
+}
+
+.tabsum-mobile-send-scu {
+    grid-column: 22 / span 3;
+    grid-row: 12 / span 3;
+    height: auto;
+    align-self: stretch;
+    color: #000;
+}
+
+.tabsum-mobile-destination-detail {
+    grid-column: 16 / span 6;
+    grid-row: 13;
+    align-self: center;
+}
+
+.tabsum-mobile-list-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 88px;
+    gap: 52px;
+    padding: 10px 4px 7px 30px;
+    box-sizing: border-box;
+}
+
+.tabsum-mobile-list-main {
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: 28px minmax(150px, 1fr) 54px 20px 72px;
+    gap: 5px;
+}
+
+.tabsum-mobile-list-main h2,
+.tabsum-mobile-list-main h3 {
+    margin: 0;
+    align-self: center;
+    color: #111;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.tabsum-mobile-list-main h2 {
+    font-size: 16px;
+}
+
+.tabsum-mobile-list-main h3 {
+    font-size: 12px;
+    text-decoration: underline;
+}
+
+.tabsum-mobile-table-wrap {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    border: 2px solid #222;
+    background: #fff;
+}
+
+.tabsum-mobile-table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    color: #111;
+    font: 12px Arial, sans-serif;
+}
+
+.tabsum-mobile-table th,
+.tabsum-mobile-table td {
+    height: 23px;
+    padding: 2px 5px;
+    overflow: hidden;
+    border-right: 1px solid #a8a8a8;
+    border-bottom: 1px solid #c7c7c7;
+    box-sizing: border-box;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tabsum-mobile-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #e5e5e5;
+    height: 28px;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.tabsum-mobile-table tbody tr[data-patient-index] {
+    cursor: pointer;
+}
+
+.tabsum-mobile-patient-list tbody td,
+.tabsum-mobile-reports-table tbody td {
+    border-right: 0;
+    border-bottom: 0;
+    background: #fff;
+}
+
+.tabsum-mobile-table tbody tr.is-selected td {
+    background: #2f70b7;
+    color: #fff;
+    outline: 0;
+}
+
+.tabsum-mobile-table tbody tr.is-selected td:first-child {
+    box-shadow: none;
+}
+
+.tabsum-mobile-table tbody tr.is-open td:first-child {
+    box-shadow: inset 5px 0 #c95a52;
+}
+
+.tabsum-mobile-table tbody tr.is-done td:first-child {
+    box-shadow: inset 5px 0 #58a669;
+}
+
+.tabsum-mobile-table tbody tr.is-selected td:first-child {
+    box-shadow: none;
+}
+
+.tabsum-mobile-list-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.tabsum-mobile-list-summary img {
+    width: 420px;
+    height: 58px;
+    margin-right: 34px;
+    object-fit: cover;
+    object-position: center;
+}
+
+.tabsum-mobile-legend {
+    height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 0 9px;
+    border: 1px solid #777;
+    background: #e9e9e9;
+    box-sizing: border-box;
+    font-size: 12px;
+}
+
+.tabsum-mobile-legend strong {
+    text-decoration: underline;
+}
+
+.tabsum-mobile-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.tabsum-mobile-legend i {
+    width: 17px;
+    height: 17px;
+    border: 1px solid #555;
+    background: #f7f7f7;
+}
+
+.tabsum-mobile-legend i.is-open {
+    background: #c95a52;
+}
+
+.tabsum-mobile-legend i.is-done {
+    background: #58a669;
+}
+
+.tabsum-mobile-list-actions {
+    display: grid;
+    grid-template-rows: 70px 80px 88px minmax(0, 1fr);
+    gap: 10px;
+    padding-top: 43px;
+}
+
+#tabsum-mobile-refresh-list {
+    grid-row: 3;
+}
+
+.tabsum-mobile-list-actions button,
+.tabsum-mobile-affected-actions button {
+    min-width: 0;
+    border: 2px solid #222;
+    border-radius: 0;
+    background: #ededeb;
+    color: #111;
+    font: 13px Arial, sans-serif;
+    cursor: pointer;
+}
+
+.tabsum-mobile-list-actions button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.tabsum-mobile-list-actions button i {
+    color: #08769f;
+    font-size: 23px;
+}
+
+.tabsum-mobile-list-actions button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.tabsum-mobile-affected-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 170px;
+    gap: 14px;
+    padding: 12px 12px 8px 14px;
+    box-sizing: border-box;
+}
+
+.tabsum-mobile-affected-form {
+    min-width: 0;
+    display: grid;
+    grid-auto-rows: 36px;
+    align-content: start;
+    gap: 6px;
+}
+
+.tabsum-mobile-affected-row {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    align-items: center;
+    gap: 7px;
+}
+
+.tabsum-mobile-affected-name {
+    grid-template-columns: 70px minmax(180px, 1fr) 42px 170px 220px;
+}
+
+.tabsum-mobile-affected-surname {
+    grid-template-columns: 92px minmax(0, 52%);
+    justify-content: start;
+}
+
+.tabsum-mobile-affected-form label,
+.tabsum-mobile-rmd > span {
+    font-size: 16px;
+}
+
+.tabsum-mobile-affected-form input,
+.tabsum-mobile-affected-form select,
+.tabsum-mobile-rmd textarea {
+    width: 100%;
+    min-width: 0;
+    height: 30px;
+    padding: 2px 6px;
+    border: 1px solid #888;
+    border-radius: 0;
+    background: #ededeb;
+    color: #111;
+    font: 15px Arial, sans-serif;
+    box-sizing: border-box;
+}
+
+.tabsum-mobile-affected-form input,
+.tabsum-mobile-affected-form select {
+    background: #fff;
+}
+
+.tabsum-mobile-affected-form.is-editing input:not([readonly]),
+.tabsum-mobile-affected-form.is-editing select:not(:disabled),
+.tabsum-mobile-affected-form.is-editing textarea:not([readonly]) {
+    border-color: #888;
+    outline: 0;
+    box-shadow: none;
+    pointer-events: auto;
+    user-select: text;
+}
+
+.tabsum-mobile-rmd textarea {
+    background: #ededeb;
+}
+
+.tabsum-mobile-affected-name strong {
+    display: grid;
+    place-items: center;
+    height: 42px;
+    overflow: hidden;
+    background: #90ee90;
+    color: #000;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+}
+
+.tabsum-mobile-affected-name strong.is-unidentified {
+    background: #f08080;
+}
+
+.tabsum-mobile-affected-demographics {
+    display: grid;
+    grid-template-columns: 48px 70px 77px minmax(100px, 1fr) 43px minmax(105px, 1fr) 105px 104px;
+    align-items: center;
+    gap: 7px;
+    margin-top: 10px;
+}
+
+.tabsum-mobile-affected-demographics label {
+    white-space: nowrap;
+}
+
+.tabsum-mobile-rmd {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    margin-top: 9px;
+}
+
+.tabsum-mobile-rmd textarea {
+    height: 150px;
+    padding: 5px 7px;
+    resize: none;
+}
+
+.tabsum-mobile-affected-actions {
+    display: grid;
+    grid-template-rows: 31px 62px 62px minmax(20px, 1fr) repeat(2, 62px);
+    gap: 8px;
+}
+
+.tabsum-mobile-affected-actions button {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    align-items: center;
+    padding: 0 8px;
+    font-size: 14px;
+    text-align: left;
+}
+
+.tabsum-mobile-affected-actions button i {
+    color: #14769d;
+    font-size: 21px;
+    text-align: center;
+}
+
+.tabsum-mobile-affected-actions button:disabled {
+    color: #777;
+    cursor: default;
+    opacity: 0.62;
+}
+
+.tabsum-mobile-statebar {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 145px) 270px 145px;
+    align-content: center;
+    align-items: start;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 6px;
+    padding: 6px 10px 5px;
+    border-top: 1px solid #7692a6;
+    background: #ccdfea;
+    box-sizing: border-box;
+}
+
+.tabsum-mobile-state-key {
+    min-width: 0;
+    width: 145px;
+    height: 90px;
+    display: grid;
+    grid-template-rows: 65px 22px;
+    gap: 3px;
+}
+
+.tabsum-mobile-state-key button,
+.tabsum-mobile-state-key output,
+.tabsum-mobile-final-choice button {
+    min-width: 0;
+    border: 1px solid #555;
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+    font: 16px Arial, sans-serif;
+    box-sizing: border-box;
+}
+
+.tabsum-mobile-state-key button {
+    cursor: pointer;
+}
+
+.tabsum-mobile-state-key output {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 22px;
+    font-size: 13px;
+}
+
+.tabsum-mobile-state-key button.is-active,
+.tabsum-mobile-state-key output.is-active {
+    background: #90ee90;
+}
+
+.tabsum-mobile-final-choice {
+    width: 270px;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 7px;
+    align-items: start;
+    padding-top: 1px;
+}
+
+.tabsum-mobile-final-choice button {
+    height: 34px;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.tabsum-mobile-final-choice select {
+    height: 29px;
+    margin-top: 0;
+    background: #fff;
+}
+
+.tabsum-mobile-final-choice button:disabled,
+.tabsum-mobile-final-choice select:disabled {
+    cursor: not-allowed;
+    opacity: 0.72;
+}
+
+.tabsum-mobile-workspace button,
+.tabsum-mobile-workspace input,
+.tabsum-mobile-workspace textarea,
+.tabsum-mobile-workspace select,
+.tabsum-mobile-workspace output,
+.tabsum-mobile-workspace label,
+.tabsum-mobile-workspace span,
+.tabsum-mobile-workspace strong,
+.tabsum-mobile-workspace h2,
+.tabsum-mobile-workspace h3,
+.tabsum-mobile-workspace th,
+.tabsum-mobile-workspace td {
+    color: #000;
+}
+
+.tabsum-exit-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.38);
+}
+
+.tabsum-exit-dialog {
+    width: 62%;
+    height: 40%;
+    min-height: 250px;
+    overflow: hidden;
+    border: 1px solid #969696;
+    border-radius: 5px;
+    background: #e8e8e8;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+    color: #000;
+    font-family: Arial, sans-serif;
+    animation: tabsum-exit-appear 140ms ease-out;
+}
+
+.tabsum-exit-titlebar {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 14px;
+    border-bottom: 1px solid #b6b6b6;
+    background: #dedede;
+    box-sizing: border-box;
+    color: #000;
+    font-size: 14px;
+}
+
+.tabsum-exit-title-close {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    margin-right: 4px;
+    border: 1px solid #a42e2e;
+    border-radius: 0;
+    background: #c84040;
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.tabsum-exit-content {
+    height: calc(100% - 48px);
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 10px 38px 18px;
+    box-sizing: border-box;
+}
+
+.tabsum-exit-content p {
+    align-self: center;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #000;
+    font-size: clamp(27px, 1.9vw, 35px);
+    font-weight: 500;
+    line-height: 1.12;
+    text-align: center;
+}
+
+.tabsum-exit-content p strong {
+    margin-top: 4px;
+    color: #000;
+    font-weight: 600;
+}
+
+.tabsum-exit-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(50px, 5vw, 70px);
+}
+
+.tabsum-exit-actions button {
+    width: 190px;
+    height: 105px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    border: 1px solid #9d9d9d;
+    border-radius: 2px;
+    background: #f7f7f7;
+    color: #000;
+    font: 28px Arial, sans-serif;
+    cursor: pointer;
+}
+
+.tabsum-exit-actions button:hover,
+.tabsum-exit-actions button:focus-visible {
+    background: #fff;
+    border-color: #555;
+    outline: 2px solid rgba(30, 101, 150, 0.28);
+    outline-offset: -3px;
+}
+
+.tabsum-exit-actions button:disabled {
+    opacity: 0.58;
+    cursor: wait;
+}
+
+.tabsum-exit-actions i {
+    font-size: 50px;
+}
+
+.tabsum-exit-overlay.is-alert .tabsum-exit-title-close,
+.tabsum-exit-overlay.is-alert .tabsum-exit-no {
+    display: none;
+}
+
+.tabsum-exit-overlay.is-alert .tabsum-exit-actions {
+    gap: 0;
+}
+
+.tabsum-priority-alert-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+}
+
+.tabsum-priority-alert-panel {
+    position: absolute;
+    top: 9%;
+    left: 50%;
+    width: 96%;
+    height: clamp(300px, 42%, 420px);
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    row-gap: 20px;
+    padding: 28px 28px 18px;
+    transform: translateX(-50%);
+    border: 0;
+    border-radius: 0;
+    background: #e51b17;
+    box-sizing: border-box;
+    color: #fff;
+    pointer-events: auto;
+    animation: tabsum-priority-alert-appear 110ms linear;
+}
+
+.tabsum-priority-alert-panel p {
+    align-self: center;
+    max-width: 100%;
+    margin: 0;
+    color: #fff;
+    font: 700 clamp(16px, 1.35vw, 20px)/1.35 Georgia, "Times New Roman", serif;
+    letter-spacing: 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.tabsum-priority-alert-panel button {
+    width: min(245px, 72%);
+    height: 38px;
+    justify-self: center;
+    border: 1px solid #8e8e8e;
+    border-radius: 0;
+    background: #f4f4f4;
+    color: #111;
+    font: 15px Arial, sans-serif;
+    letter-spacing: 0;
+    cursor: pointer;
+}
+
+.tabsum-priority-alert-panel button:hover,
+.tabsum-priority-alert-panel button:focus-visible {
+    border-color: #555;
+    background: #fff;
+    outline: 1px solid #555;
+    outline-offset: -3px;
+}
+
+@keyframes tabsum-priority-alert-appear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.tabsum-exit-no i {
+    color: #c83535;
+}
+
+.tabsum-exit-yes i {
+    color: #29963c;
+}
+
+@keyframes tabsum-exit-appear {
+    from { opacity: 0; transform: scale(0.97); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.tabsum-current-crew-layer {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.04);
+    z-index: 5;
+}
+
+.tabsum-current-crew-dialog {
+    width: 72%;
+    min-width: 620px;
+    height: 82%;
+    min-height: 390px;
+    border: 1px solid #8d9296;
+    background: #eeeeec;
+    box-shadow: 0 12px 25px rgba(0, 0, 0, 0.32);
+    color: #111;
+    font-family: Arial, sans-serif;
+}
+
+.tabsum-current-crew-titlebar {
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #b1b5b8;
+    background: #e2e3e3;
+    font-size: 13px;
+}
+
+.tabsum-current-crew-titlebar > div {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding-left: 10px;
+}
+
+.tabsum-current-crew-titlebar > div i {
+    color: #1575aa;
+}
+
+.tabsum-current-crew-x {
+    align-self: stretch;
+    width: 42px;
+    border: 0;
+    background: #c72b20;
+    color: #fff;
+    font-size: 17px;
+}
+
+.tabsum-current-crew-body {
+    height: calc(100% - 30px);
+    padding: 14px 24px 12px;
+    box-sizing: border-box;
+}
+
+.tabsum-current-crew-resource {
+    height: 62px;
+    display: grid;
+    grid-template-columns: 62px 1fr 180px;
+    align-items: center;
+    gap: 12px;
+}
+
+.tabsum-current-crew-resource > i {
+    color: #b91828;
+    font-size: 39px;
+    text-align: center;
+}
+
+.tabsum-current-crew-resource > strong {
+    font-size: 29px;
+    letter-spacing: 0;
+}
+
+.tabsum-current-crew-close {
+    height: 64px;
+    border: 2px solid #222;
+    background: #1682bd;
+    color: #fff;
+    font-size: 24px;
+}
+
+.tabsum-current-crew-list {
+    min-height: 120px;
+    margin-top: 6px;
+    padding: 8px 10px;
+    border: 1px solid #aaa;
+    background: #d8d8d6;
+    box-sizing: border-box;
+    font-size: 20px;
+    line-height: 1.42;
+}
+
+.tabsum-current-crew-list > div {
+    display: grid;
+    grid-template-columns: 148px minmax(0, 1fr);
+}
+
+.tabsum-current-crew-list span {
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.tabsum-current-crew-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 42px;
+    margin-top: 15px;
+}
+
+.tabsum-driver-choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #111;
+    cursor: pointer;
+    font-size: 23px;
+}
+
+.tabsum-driver-choice span {
+    display: grid;
+    width: 112px;
+    height: 58px;
+    place-items: center;
+    border: 2px solid #555;
+    background: #e5e5e5;
+    font-size: 17px;
+}
+
+.tabsum-driver-choice span.is-selected {
+    background: #ffe500;
+}
+
+.tabsum-current-crew-ip {
+    margin-top: 13px;
+    font: 700 25px Georgia, serif;
+}
+
+@media (max-width: 1100px), (max-height: 700px) {
+    .tabsum-current-crew-dialog {
+        width: 78%;
+        min-width: 0;
+        height: 74%;
+        min-height: 0;
+    }
+
+    .tabsum-current-crew-body {
+        padding: 12px 18px;
+    }
+
+    .tabsum-current-crew-resource {
+        height: 56px;
+        grid-template-columns: 50px 1fr 145px;
+    }
+
+    .tabsum-current-crew-resource > strong {
+        font-size: 24px;
+    }
+
+    .tabsum-current-crew-close {
+        height: 50px;
+        font-size: 20px;
+    }
+
+    .tabsum-current-crew-list {
+        min-height: 112px;
+        font-size: 17px;
+    }
+
+    .tabsum-current-crew-footer {
+        margin-top: 12px;
+    }
+
+    .tabsum-driver-choice {
+        font-size: 19px;
+    }
+
+    .tabsum-driver-choice span {
+        height: 50px;
+    }
+}
+
+.tabsum-sitrem-statusbar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 25px;
+    display: grid;
+    grid-template-columns: 170px 1fr 110px;
+    align-items: center;
+    border-top: 1px solid #11527b;
+    background: #176898;
+    color: #fff;
+    font-size: 11px;
+}
+
+.tabsum-sitrem-statusbar > div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.tabsum-sitrem-progress {
+    justify-self: stretch;
+    height: 4px;
+    margin: 0 20px;
+    background: transparent;
+}
+
+.tabsum-sitrem-progress span {
+    display: none;
+    width: 86%;
+    height: 100%;
+    background: #e3f1f5;
+}
+
+@media (max-width: 1100px), (max-height: 720px) {
+    .tabsum-lock-time { font-size: 43px; }
+    .tabsum-lock-date { font-size: 16px; }
+    .tabsum-avatar { width: 96px; height: 96px; font-size: 54px; }
+    .tabsum-login-name { font-size: 21px; margin: 8px 0 10px; }
+    .tabsum-start-menu { height: 280px; }
+    .tabsum-sitrem-main-logo { height: 125px; }
+    #tabsum-sitrem-form label { font-size: 17px; }
+    #tabsum-sitrem-form input { height: 34px; font-size: 16px; }
+    #tabsum-sitrem-form button { width: 130px; height: 34px; margin-top: 0; font-size: 19px; }
+    .tabsum-sitrem-release-note { font-size: 12px; }
+    .tabsum-sitrem-version { font-size: 13px; }
+}
+
+@media (max-width: 1500px), (max-height: 850px) {
+    .tabsum-sitrem-nav button {
+        min-width: 88px;
+        padding: 0 7px;
+    }
+
+    .tabsum-mobile-workspace {
+        grid-template-rows: 33px minmax(0, 1fr) 95px;
+    }
+
+    .tabsum-mobile-incident-header nav button {
+        width: 84px;
+        padding: 0 5px;
+        font-size: 14px;
+    }
+
+    .tabsum-mobile-incident-number {
+        gap: 10px;
+        font-size: 16px;
+    }
+
+    .tabsum-mobile-incident-form {
+        min-width: 650px;
+        grid-template-rows: 17px 25px repeat(6, 17px) 9px 17px 17px repeat(3, 17px);
+        grid-auto-rows: 17px;
+        gap: 2px 6px;
+        padding: 4px 7px 3px;
+    }
+
+    .tabsum-mobile-field {
+        grid-template-columns: 120px minmax(0, 1fr);
+        gap: 4px;
+    }
+
+    .tabsum-mobile-half {
+        grid-template-columns: 74px minmax(0, 1fr);
+    }
+
+    .tabsum-mobile-third {
+        grid-template-columns: 52px minmax(0, 1fr);
+    }
+
+    .tabsum-mobile-street-type-field {
+        grid-column: 1 / span 14;
+        grid-template-columns: 72px minmax(0, 300px);
+    }
+
+    .tabsum-mobile-street-name-field {
+        grid-column: 1 / span 24;
+        grid-template-columns: 72px minmax(0, 1fr);
+    }
+
+    .tabsum-mobile-number-type-field,
+    .tabsum-mobile-stair-field {
+        grid-template-columns: 52px 88px;
+    }
+
+    .tabsum-mobile-street-number-field,
+    .tabsum-mobile-floor-field {
+        grid-template-columns: 58px 62px;
+        margin-left: -8px;
+    }
+
+    .tabsum-mobile-block-field,
+    .tabsum-mobile-door-field {
+        grid-template-columns: 52px 92px;
+    }
+
+    .tabsum-mobile-hospital-proposed { grid-template-columns: 185px minmax(0, 1fr); }
+    .tabsum-mobile-hospital-destination { grid-template-columns: 140px minmax(0, 1fr); }
+    .tabsum-mobile-hospital-door { grid-template-columns: 125px minmax(0, 1fr); }
+
+    .tabsum-mobile-field label {
+        font-size: 11px;
+    }
+
+    .tabsum-mobile-field input,
+    .tabsum-mobile-field textarea,
+    .tabsum-mobile-field select,
+    .tabsum-mobile-destination-detail {
+        height: 17px;
+        padding: 0 3px;
+        font-size: 11px;
+    }
+
+    .tabsum-mobile-consultation-field textarea {
+        height: 23px;
+    }
+
+    .tabsum-mobile-observations {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 11px minmax(0, 1fr);
+    }
+
+    .tabsum-mobile-observations textarea {
+        height: 100%;
+    }
+
+    .tabsum-mobile-copy-hospital {
+        height: 17px;
+        font-size: 10px;
+    }
+
+    .tabsum-mobile-send-scu {
+        height: auto;
+        font-size: 10px;
+    }
+
+    .tabsum-mobile-statebar {
+        grid-template-columns: repeat(4, 100px) 212px 100px;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 4px;
+        padding: 4px 6px;
+    }
+
+    .tabsum-mobile-state-key {
+        width: 100px;
+        height: 72px;
+        grid-template-rows: 50px 19px;
+    }
+
+    .tabsum-mobile-state-key button,
+    .tabsum-mobile-state-key output {
+        font-size: 12px;
+    }
+
+    .tabsum-mobile-state-key output {
+        height: 19px;
+    }
+
+    .tabsum-mobile-final-choice {
+        width: 212px;
+        grid-template-columns: 28px minmax(0, 1fr);
+        gap: 4px;
+    }
+
+    .tabsum-mobile-final-choice button {
+        height: 28px;
+    }
+
+    .tabsum-mobile-final-choice select {
+        margin-top: 0;
+        font-size: 12px;
+    }
+
+    .tabsum-mobile-list-page {
+        grid-template-columns: minmax(0, 1fr) 92px;
+        gap: 8px;
+        padding-left: 12px;
+    }
+
+    .tabsum-mobile-list-main {
+        grid-template-rows: 20px minmax(80px, 1fr) 34px 14px 45px;
+        gap: 3px;
+    }
+
+    .tabsum-mobile-list-main h2 { font-size: 11px; }
+    .tabsum-mobile-list-main h3 { font-size: 9px; }
+
+    .tabsum-mobile-table {
+        min-width: 590px;
+        font-size: 9px;
+    }
+
+    .tabsum-mobile-table th,
+    .tabsum-mobile-table td {
+        height: 16px;
+        padding: 1px 3px;
+    }
+
+    .tabsum-mobile-table thead th {
+        height: 18px;
+        font-size: 9px;
+    }
+
+    .tabsum-mobile-list-summary img {
+        width: 280px;
+        height: 36px;
+        margin-right: 10px;
+    }
+
+    .tabsum-mobile-legend {
+        gap: 8px;
+        height: 27px;
+        font-size: 9px;
+    }
+
+    .tabsum-mobile-legend i {
+        width: 13px;
+        height: 13px;
+    }
+
+    .tabsum-mobile-list-actions {
+        grid-template-rows: 48px 45px 55px minmax(0, 1fr);
+        gap: 5px;
+        padding-top: 27px;
+    }
+
+    .tabsum-mobile-affected-page {
+        grid-template-columns: minmax(0, 1fr) 122px;
+        gap: 7px;
+        padding-left: 9px;
+        padding-right: 7px;
+    }
+
+    .tabsum-mobile-affected-name {
+        grid-template-columns: 55px minmax(115px, 1fr) 30px 105px 130px;
+    }
+
+    .tabsum-mobile-affected-surname {
+        grid-template-columns: 55px minmax(0, 52%);
+    }
+
+    .tabsum-mobile-affected-form {
+        grid-auto-rows: 24px;
+        gap: 3px;
+    }
+
+    .tabsum-mobile-affected-form label,
+    .tabsum-mobile-rmd > span {
+        font-size: 11px;
+    }
+
+    .tabsum-mobile-affected-form input,
+    .tabsum-mobile-affected-form select,
+    .tabsum-mobile-rmd textarea {
+        height: 20px;
+        font-size: 10px;
+    }
+
+    .tabsum-mobile-affected-name strong {
+        height: 28px;
+        font-size: 9px;
+    }
+
+    .tabsum-mobile-rmd textarea {
+        height: 72px;
+    }
+
+    .tabsum-mobile-affected-actions {
+        grid-template-rows: 20px 40px 40px minmax(12px, 1fr) repeat(2, 40px);
+        gap: 4px;
+    }
+
+    .tabsum-mobile-affected-demographics {
+        grid-template-columns: 42px 52px 62px minmax(76px, 1fr) 35px minmax(70px, 1fr) 79px 78px;
+        gap: 4px;
+    }
+
+    .tabsum-mobile-affected-actions button {
+        grid-template-columns: 28px minmax(0, 1fr);
+        padding: 0 4px;
+        font-size: 11px;
+    }
+
+    .tabsum-mobile-affected-actions button:first-child {
+        grid-template-columns: 20px minmax(0, 1fr);
+        font-size: 10px;
+    }
+
+    .tabsum-mobile-affected-actions button:first-child i {
+        font-size: 14px;
+    }
+
+    .tabsum-exit-dialog {
+        width: 64%;
+        height: 44%;
+        min-height: 200px;
+    }
+
+    .tabsum-exit-titlebar {
+        height: 34px;
+        padding-left: 10px;
+        font-size: 11px;
+    }
+
+    .tabsum-exit-title-close {
+        width: 30px;
+        height: 28px;
+        margin-right: 3px;
+        font-size: 16px;
+    }
+
+    .tabsum-exit-content {
+        height: calc(100% - 34px);
+        padding: 6px 22px 10px;
+    }
+
+    .tabsum-exit-content p {
+        font-size: clamp(18px, 1.8vw, 24px);
+    }
+
+    .tabsum-exit-actions {
+        gap: 36px;
+    }
+
+    .tabsum-exit-actions button {
+        width: 135px;
+        height: 70px;
+        gap: 15px;
+        font-size: 20px;
+    }
+
+    .tabsum-exit-actions i {
+        font-size: 34px;
+    }
+}
+
+@media (max-width: 620px) {
+    .tabsum-exit-dialog {
+        width: 80%;
+        height: 72%;
+        min-height: 300px;
+    }
+
+    .tabsum-exit-content {
+        grid-template-rows: minmax(70px, 1fr) auto;
+    }
+
+    .tabsum-exit-actions {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .tabsum-exit-actions button {
+        width: min(210px, 86%);
+        height: 70px;
+    }
+}
+
+#tabsum-root .tabsum-mobile-workspace select {
+    border: 1px solid #777 !important;
+    border-radius: 0 !important;
+}
+
+#tabsum-root .tabsum-mobile-workspace input:focus,
+#tabsum-root .tabsum-mobile-workspace input:focus-visible,
+#tabsum-root .tabsum-mobile-workspace textarea:focus,
+#tabsum-root .tabsum-mobile-workspace textarea:focus-visible,
+#tabsum-root .tabsum-mobile-workspace select:focus,
+#tabsum-root .tabsum-mobile-workspace select:focus-visible {
+    outline: 0 !important;
+    box-shadow: none !important;
+}

@@ -1,0 +1,181 @@
+
+                        <header class="tas-main-titlebar">
+                            <div class="tas-main-title">
+                                <img src="img/logo112.png" alt="112">
+                                <strong>TAS&trade; Terminal de Agencias - [Gesti&oacute;n de Incidentes]</strong>
+                            </div>
+                            <div class="tas-window-controls">
+                                <button type="button" onclick="window.minimizarTas()" title="Minimizar">&minus;</button>
+                                <button type="button" onclick="window.maximizarTas()" title="Maximizar">&#9633;</button>
+                                <button type="button" class="tas-window-close" onclick="window.cerrarTas()" title="Cerrar">&times;</button>
+                            </div>
+                        </header>
+                        <!-- PANTALLA DE LOGIN DEL T.A.S. -->
+    <div id="tas-login-screen" class="absolute inset-0 z-[999] bg-[#cbd5e1] flex flex-col items-center justify-center transition-opacity duration-300">
+        <div class="bg-white p-6 border-4 border-slate-700 shadow-2xl rounded-xl w-[450px] flex flex-col items-center">
+            <img src="img/logo112.png" class="h-16 mb-4" onerror="this.style.display='none'">
+            <h2 class="text-2xl font-black text-slate-800 uppercase tracking-widest mb-1">TERMINAL T.A.S.</h2>
+            <p class="text-xs text-slate-500 font-bold mb-6 tracking-widest uppercase">Seleccione su Agencia Operativa</p>
+            
+            <div class="grid grid-cols-2 gap-2 w-full">
+                <button onclick="window.seleccionarAgenciaTAS('SALA 112')" class="col-span-2 bg-slate-800 border border-slate-900 text-white font-black py-3 shadow-sm hover:bg-slate-700 active:scale-95 text-xs transition-transform tracking-widest">SALA 112</button>
+
+                
+                <button onclick="window.seleccionarAgenciaTAS('SUMMA EMER')" class="bg-white border border-gray-500 text-black font-black py-3 shadow-sm hover:bg-gray-100 active:scale-95 text-xs transition-transform">SUMMA EMER</button>
+                <button onclick="window.seleccionarAgenciaTAS('SUMMA URG')" class="bg-white border border-gray-500 text-black font-black py-3 shadow-sm hover:bg-gray-100 active:scale-95 text-xs transition-transform">SUMMA URG</button>
+                
+                <button onclick="window.seleccionarAgenciaTAS('SAMUR')" class="bg-[#ffe599] border border-gray-500 text-black font-black py-3 shadow-sm hover:brightness-110 active:scale-95 text-xs transition-transform">SAMUR</button>
+                
+                <button onclick="window.seleccionarAgenciaTAS('BOMB MADRID')" class="bg-[#e06666] border border-gray-500 text-black font-black py-3 shadow-sm hover:brightness-110 active:scale-95 text-xs transition-transform">BOMB MADRID</button>
+                <button onclick="window.seleccionarAgenciaTAS('BOMBEROS C.M')" class="bg-[#cc0000] border border-gray-500 text-white font-black py-3 shadow-sm hover:brightness-110 active:scale-95 text-xs transition-transform">BOMBEROS C.M</button>
+            </div>
+        </div>
+    </div>
+                        <div id="tas-left-sidebar" class="w-56 bg-[#d4d4d4] border-y-[2px] border-l-[2px] border-slate-400 flex flex-col z-10 shrink-0 shadow-2xl">
+                            <div class="bg-[#111827] p-3 text-center border-b-4 border-red-800 shadow-md">
+                                <h2 class="text-white font-black text-sm tracking-widest uppercase">TAS</h2>
+                                <span id="operator-time-display-tas-left" class="mt-2 inline-block font-mono text-xs font-bold text-green-400 bg-black px-2 py-0.5 border border-gray-600">00:00:00</span>
+                            </div>
+                            <div class="p-1.5 border-b-2 border-gray-500">
+                                <p class="text-[9px] font-black text-slate-700 uppercase tracking-widest mb-1 border-b border-gray-400 pb-0.5 pl-1"><i class="fa-solid fa-tty mr-1"></i> Centralita Telefónica</p>
+                                <div class="space-y-1 mb-1.5">
+                                    <button onclick="window.seleccionarLinea(1)" id="tas-btn-linea-1" class="w-full border shadow-sm py-1.5 text-[10px] font-bold flex justify-between px-2 items-center transition-all ring-2 ring-transparent bg-white border-gray-400 text-gray-800"><span class="flex items-center gap-1.5"><i class="fa-solid fa-phone text-gray-400"></i> LÍNEA 1</span><span class="text-green-600 text-[8px] px-1 border border-green-300 bg-green-50">LIBRE</span></button>
+                                    <button onclick="window.seleccionarLinea(2)" id="tas-btn-linea-2" class="w-full border shadow-sm py-1.5 text-[10px] font-bold flex justify-between px-2 items-center transition-all ring-2 ring-transparent bg-white border-gray-400 text-gray-800"><span class="flex items-center gap-1.5"><i class="fa-solid fa-phone text-gray-400"></i> LÍNEA 2</span><span class="text-green-600 text-[8px] px-1 border border-green-300 bg-green-50">LIBRE</span></button>
+                                    <button onclick="window.seleccionarLinea(3)" id="tas-btn-linea-3" class="w-full border shadow-sm py-1.5 text-[10px] font-bold flex justify-between px-2 items-center transition-all ring-2 ring-transparent bg-white border-gray-400 text-gray-800"><span class="flex items-center gap-1.5"><i class="fa-solid fa-phone text-gray-400"></i> LÍNEA 3</span><span class="text-green-600 text-[8px] px-1 border border-green-300 bg-green-50">LIBRE</span></button>
+                                </div>
+                                <div class="grid grid-cols-3 gap-1">
+                                    <button onclick="window.toggleEspera()" id="tas-btn-espera" class="bg-gray-200 hover:bg-yellow-100 border border-gray-400 text-gray-700 text-[8px] font-black py-1.5 shadow-sm transition-colors flex flex-col items-center justify-center opacity-50 cursor-not-allowed" disabled><i class="fa-solid fa-pause mb-0.5"></i> ESPERA</button>
+                                    <button onclick="window.transferirLinea()" id="tas-btn-transferir" class="bg-gray-200 border border-gray-400 text-gray-700 text-[8px] font-black py-1.5 shadow-sm flex flex-col items-center justify-center opacity-50 cursor-not-allowed" disabled><i class="fa-solid fa-arrow-right-arrow-left mb-0.5"></i> TRANSF.</button>
+                                    <button onclick="window.conferenciaLineas23()" id="tas-btn-conferencia" class="bg-gray-200 border border-gray-400 text-gray-700 text-[8px] font-black py-1.5 shadow-sm flex flex-col items-center justify-center opacity-50 cursor-not-allowed" disabled><i class="fa-solid fa-users mb-0.5"></i> CONF.</button>
+                                </div>
+                                <div class="grid grid-cols-3 gap-1 mt-1.5 border-t border-gray-400 pt-1.5">
+                                    <button onclick="window.tasAnswerPendingCall()" class="bg-green-600 hover:bg-green-500 border border-green-800 text-white text-[8px] font-black py-1.5 shadow-sm flex flex-col items-center justify-center"><i class="fa-solid fa-phone mb-0.5"></i> COGER</button>
+                                    <button onclick="window.tasResumeCurrentLine()" class="bg-yellow-500 hover:bg-yellow-400 border border-yellow-700 text-white text-[8px] font-black py-1.5 shadow-sm flex flex-col items-center justify-center"><i class="fa-solid fa-phone-volume mb-0.5"></i> RETOMAR</button>
+                                    <button onclick="window.tasHangCurrentLine()" class="bg-red-700 hover:bg-red-600 border border-red-950 text-white text-[8px] font-black py-1.5 shadow-sm flex flex-col items-center justify-center"><i class="fa-solid fa-phone-slash mb-0.5"></i> COLGAR</button>
+                                </div>
+                                <button onclick="window.resetSonidosTablet()" class="mt-1.5 w-full bg-slate-700 hover:bg-slate-600 border border-slate-900 text-white text-[8px] font-black py-1.5 shadow-sm flex items-center justify-center gap-1 uppercase tracking-wide" title="Resetear todos los sonidos de esta tablet"><i class="fa-solid fa-rotate-right"></i> RESET SONIDOS</button>
+                            </div>
+                            <div class="p-1.5 bg-[#d4d4d4] shrink-0 border-b-2 border-gray-500">
+                                <p class="text-[9px] font-black text-slate-700 uppercase tracking-widest mb-1.5 border-b border-gray-400 pb-0.5 pl-1">Despacho / Intercom</p>
+                                <div class="grid grid-cols-2 gap-1">
+                                    <button onclick="window.llamarIntercom('SUMMA EMER')" class="btn-intercom bg-white border border-gray-500 text-black text-[9px] font-black py-2 shadow-sm hover:brightness-110 active:shadow-inner">SUMMA EMER</button>
+                                    <button onclick="window.llamarIntercom('SUMMA URG')" class="btn-intercom bg-white border border-gray-500 text-black text-[9px] font-black py-2 shadow-sm hover:brightness-110 active:shadow-inner">SUMMA URG</button>
+                                    <button onclick="window.llamarIntercom('SAMUR')" class="btn-intercom bg-[#ffe599] border border-gray-500 text-black text-[9px] font-black py-2 shadow-sm hover:brightness-110 active:shadow-inner">SAMUR</button>
+                                    <button onclick="window.llamarIntercom('BOMB MADRID')" class="btn-intercom bg-[#e06666] border border-gray-500 text-black text-[9px] font-black py-2 shadow-sm hover:brightness-110 active:shadow-inner">BOMB MAD</button>
+                                    <button onclick="window.llamarIntercom('BOMBEROS C.M')" class="btn-intercom bg-[#cc0000] border border-gray-500 text-white text-[9px] font-black py-2 shadow-sm hover:brightness-110 active:shadow-inner">BOMB C.M</button>
+                                    <button onclick="window.llamarIntercom('JEFE DE SALA')" class="btn-intercom bg-red-700 text-white border border-red-900 text-[9px] font-black py-2 shadow-sm hover:brightness-110 active:shadow-inner">JEFE SALA</button>
+                                </div>
+                            </div>
+                            <div class="flex-1 border-t border-gray-300 pt-1 flex flex-col overflow-hidden">
+                                <p class="text-[9px] font-black text-red-700 uppercase tracking-widest mb-1 pb-0.5 pl-2"><i class="fa-solid fa-headset mr-1"></i> Operativa TAS</p>
+                                <div id="tas-incoming-calls" class="mx-1 mb-1 flex-1 bg-white border border-gray-400 overflow-y-auto p-2 text-[10px] text-slate-500 custom-scrollbar shadow-inner">
+                                    Selecciona una ficha en el TAS para trabajar sobre el aviso.
+                                </div>
+                            </div>
+                        </div>
+                        <div id="tas-main-panel" class="flex-1 flex flex-col overflow-hidden font-sans border-[2px] border-slate-400 rounded shadow-2xl">
+                            <div class="bg-[#cc0000] text-white flex items-center p-2 gap-4 shadow-md z-10 border-b-4 border-red-900 shrink-0">
+    <img src="img/logo112.png" alt="112 Madrid" class="h-10 bg-white p-1 rounded-sm shadow" onerror="this.style.display='none'">
+    <h1 class="text-2xl font-bold tracking-widest uppercase ml-4" style="font-family: 'Arial', sans-serif;">TERMINAL T.A.S.</h1>
+    <div class="ml-auto flex items-center gap-2 border-l border-red-800/50 pl-4">
+        <span class="text-xs font-bold uppercase bg-red-800 px-3 py-1.5 rounded shadow-inner border border-red-950" id="tas-agency-name">AGENCIA OPERATIVA</span>
+        <button onclick="window.volverASigeDesdeTAS()" class="bg-[#d4d0c8] hover:bg-white border border-black text-black px-3 py-1.5 rounded text-[10px] font-black shadow-inner transition-colors uppercase tracking-widest flex items-center gap-1.5" title="Volver al acceso SIGE">
+            <i class="fa-solid fa-arrow-left"></i> SIGE
+        </button>
+        <button onclick="window.cerrarSesionTAS()" class="bg-slate-900 hover:bg-slate-800 border border-black text-white px-3 py-1.5 rounded text-[10px] font-black shadow-inner transition-colors uppercase tracking-widest flex items-center gap-1.5" title="Cerrar Sesión">
+            <i class="fa-solid fa-power-off text-red-500"></i> SALIR
+        </button>
+    </div>
+</div>
+                            <div class="flex-1 flex flex-col p-2 gap-2 bg-[#d7d7d7] overflow-hidden">
+                                <div class="flex items-end justify-between shrink-0">
+                                    <div class="flex border border-gray-500 border-b-0 bg-[#bdbdbd] text-[10px] font-bold uppercase">
+                                        <button id="tas-tab-en-curso" onclick="window.tasSetListMode('curso')" class="px-4 py-1 border-r border-gray-500 bg-white text-red-700">EN CURSO <span id="tas-count-curso">(0)</span></button>
+                                        <button id="tas-tab-todos" onclick="window.tasSetListMode('todos')" class="px-4 py-1 bg-[#d4d0c8] text-slate-800">TODOS <span id="tas-count-todos">(0)</span></button>
+                                    </div>
+                                    <span class="text-[9px] font-black text-red-800 uppercase tracking-widest">FICHAS TAS</span>
+                                </div>
+                                <div class="h-[13rem] bg-white border border-gray-500 overflow-y-auto custom-scrollbar shadow-sm shrink-0">
+                                    <table class="w-full text-left border-collapse text-[10px]"><thead class="bg-gray-300 border-b border-gray-500 text-gray-700 uppercase sticky top-0 z-10 shadow-sm"><tr><th class="border-r border-gray-500 p-1 font-bold w-16 text-center">EXPED.</th><th class="border-r border-gray-500 p-1 font-bold w-12 text-center">PR</th><th class="border-r border-gray-500 p-1 font-bold w-32 text-center">ESTADO</th><th class="border-r border-gray-500 p-1 font-bold">TIPIFICACIÓN</th><th class="border-r border-gray-500 p-1 font-bold">DIRECCIÓN</th><th class="border-r border-gray-500 p-1 font-bold w-24 text-center">MUNICIPIO</th><th class="border-r border-gray-500 p-1 font-bold w-28 text-center">FECHA/HORA</th></tr></thead><tbody id="tas-table-body" class="text-gray-800"></tbody></table>
+                                </div>
+                                <div id="tas-detail-view" class="flex-1 min-h-0 bg-[#cfcfcf] border border-gray-500 flex flex-col opacity-50 pointer-events-none transition-opacity shadow-sm">
+                                    <div class="flex flex-1 min-h-0 overflow-hidden">
+                                        <div class="w-[62.5%] flex flex-col border-r border-gray-500 min-w-0">
+                                            <div id="tas-top-zone" class="h-[25%] min-h-[82px] flex border-b border-gray-500 overflow-hidden">
+                                                <div id="tas-left-pane" class="flex-1 bg-white flex flex-col">
+                                                    <div class="flex bg-[#d4d0c8] border-b border-gray-500 text-[10px] font-bold uppercase">
+                                                        <button id="tas-detail-tab-incidente" onclick="window.tasSetDetailTab('incidente')" class="flex-1 py-1 border-r border-gray-500 bg-white text-blue-900">INCIDENTE <span id="tas-view-id" class="font-black">---</span></button>
+                                                        <button id="tas-detail-tab-mapa" onclick="window.tasSetDetailTab('mapa')" class="w-20 py-1 bg-[#d4d0c8] text-slate-800">MAPA</button>
+                                                    </div>
+                                                    <div id="tas-incident-pane" class="flex-1 p-1.5 text-[11px] uppercase leading-tight overflow-hidden">
+                                                        <div class="grid grid-cols-[52px_1fr] border border-gray-600 h-full bg-white">
+                                                            <div id="tas-view-prio" class="border-r border-gray-600 flex items-center justify-center text-2xl text-black">---</div>
+                                                            <div class="flex flex-col min-w-0">
+                                                                <div id="tas-view-tipo" class="px-3 py-1.5 text-black font-bold truncate border-b border-gray-600"></div>
+                                                                <div id="tas-view-ubi" class="px-3 py-1.5 text-black leading-tight overflow-y-auto custom-scrollbar"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div id="tas-map-pane" class="hidden flex-1 relative bg-[#0fa8d2]">
+                                                        <div id="tas-map-container" class="absolute inset-0"></div>
+                                                        <div id="tas-map-empty" class="absolute inset-0 hidden items-center justify-center text-[10px] font-bold uppercase text-slate-800 bg-white/70">Sin ubicación SIGE</div>
+                                                    </div>
+                                                    <span id="tas-view-notas" class="hidden"></span>
+                                                    <span id="tas-view-id-origen" class="hidden">N/A</span>
+                                                </div>
+                                            </div>
+                                            <div id="tas-comments-pane" class="flex-1 min-h-0 bg-white overflow-auto custom-scrollbar">
+                                                <table class="w-full border-collapse text-[10px] text-left sige-comments-table">
+                                                    <colgroup>
+                                                        <col class="tas-comments-col-logo">
+                                                        <col class="tas-comments-col-agency">
+                                                        <col class="tas-comments-col-time">
+                                                        <col class="tas-comments-col-operator">
+                                                        <col class="tas-comments-col-message">
+                                                        <col class="tas-comments-col-call">
+                                                        <col class="tas-comments-col-flag">
+                                                        <col class="tas-comments-col-flag">
+                                                        <col class="tas-comments-col-flag">
+                                                        <col class="tas-comments-col-flag">
+                                                        <col class="tas-comments-col-type">
+                                                    </colgroup>
+                                                    <thead class="sticky top-0 z-10">
+                                                        <tr><th></th><th>Agencia</th><th>Tiempo</th><th>Operador</th><th>Comunicación</th><th>Código llamada</th><th>ANI</th><th>An</th><th>Pu</th><th>E</th><th>Tipo</th></tr>
+                                                    </thead>
+                                                    <tbody id="tas-comments-body"></tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                        <div class="w-[37.5%] flex flex-col min-w-[315px] bg-white">
+                                            <div class="h-[25%] min-h-[82px] border-b border-gray-500 p-2 text-[11px] uppercase text-black">
+                                                <div class="grid grid-cols-[100px_1fr] gap-y-2">
+                                                    <span class="text-black">Nº EXPEDIENTE:</span><span id="tas-panel-expediente" class="text-black">---</span>
+                                                    <span class="text-black">OPERADOR:</span><span id="tas-panel-operador" class="text-black">---</span>
+                                                    <span class="text-black">ESTADO INCIDENTE:</span><span id="tas-panel-estado" class="text-black">---</span>
+                                                </div>
+                                                <div class="mt-2 grid grid-cols-2 gap-1">
+                                                    <button type="button" onclick="window.tasOpenAddAgencyModal()" class="bg-[#d4d0c8] hover:bg-white border border-gray-700 text-black text-[9px] font-bold px-1.5 py-1 uppercase">+ ANADIR AGENCIAS</button>
+                                                    <button type="button" onclick="window.tasOpenCallInfoModal()" class="bg-[#d4d0c8] hover:bg-white border border-gray-700 text-black text-[9px] font-bold px-1.5 py-1 uppercase">INFORMAC. LLAMADA</button>
+                                                </div>
+                                            </div>
+                                            <div class="flex-1 min-h-0 overflow-auto custom-scrollbar">
+                                                <table class="w-full table-fixed text-left border-collapse text-[10px]"><colgroup><col class="w-8"><col><col style="width:15.5rem"><col class="w-20"></colgroup><thead class="bg-[#b5c2d3] border-b border-gray-500 text-slate-800 uppercase sticky top-0 shadow-sm"><tr><th class="border-r border-gray-500 p-1"></th><th class="border-r border-gray-500 p-1">AGENCIA</th><th class="border-r border-gray-500 p-1 text-center">ESTADO AGENCIA</th><th class="p-1 text-center">CAMBIO</th></tr></thead><tbody id="tas-view-states" class="text-gray-800 bg-[#eef1f6]"></tbody></table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div id="tas-action-bar" class="shrink-0 bg-[#bfc7d2] border-t border-gray-500 p-1 flex items-center gap-1">
+                                        <select id="tas-mi-agencia" class="bg-white border border-gray-500 text-[10px] p-1 outline-none cursor-pointer font-bold text-black w-36 shadow-sm"></select>
+                                        <select id="tas-estado-select" class="hidden"><option value="Pendiente de asignacion de recurso">Pendiente de asignacion</option><option value="Asignado">Asignado</option><option value="Envio recurso">Envio recurso</option><option value="Recurso en lugar">Recurso en lugar</option><option value="No envio recurso">No envio recurso</option><option value="No aceptado">No aceptado</option><option value="Finalizado">Finalizado</option></select>
+                                        <input type="text" id="tas-new-comment" onkeydown="if(event.key === 'Enter'){event.preventDefault();window.enviarComentarioTAS();}" class="flex-1 p-1 text-[10px] outline-none bg-white border border-gray-500 shadow-sm text-slate-900 placeholder-slate-500 font-medium" placeholder="Comentario o recurso asignado...">
+                                        <button onclick="window.tasCambiarEstadoRapido('Pendiente de asignacion de recurso')" class="bg-[#5b6b32] text-white px-3 py-1 text-[10px] font-black border border-lime-950">PEND. ASIGNAC.</button>
+                                        <button onclick="window.tasCambiarEstadoRapido('Envio recurso')" class="bg-[#0066cc] text-white px-3 py-1 text-[10px] font-black border border-blue-950">ENVIO RECURSO</button>
+                                        <button onclick="window.tasCambiarEstadoRapido('Recurso en lugar')" class="bg-[#2f8f2f] text-white px-3 py-1 text-[10px] font-black border border-green-950">RECURSO EN LUGAR</button>
+                                        <button onclick="window.tasCambiarEstadoRapido('No envio recurso')" class="bg-[#555] text-white px-3 py-1 text-[10px] font-black border border-black">NO ENVIO RECURSO</button>
+                                        <button onclick="window.tasCambiarEstadoRapido('No aceptado')" class="bg-[#8a5a00] text-white px-3 py-1 text-[10px] font-black border border-yellow-950">NO ACEPTADO</button>
+                                        <button onclick="window.tasCambiarEstadoRapido('Finalizado')" class="bg-[#9b0000] text-white px-3 py-1 text-[10px] font-black border border-red-950">FINALIZADO</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    
+

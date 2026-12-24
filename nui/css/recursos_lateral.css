@@ -1,0 +1,781 @@
+#recursos-side-tab {
+    position: absolute;
+    right: 0;
+    top: 82px;
+    z-index: 80;
+    width: 24px;
+    height: 132px;
+    border: 2px solid #39485f;
+    border-right: 0;
+    background: #7898bf;
+    color: #ffffff;
+    font: 700 11px Arial, sans-serif;
+    writing-mode: vertical-rl;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#recursos-side-panel {
+    position: absolute;
+    top: 28px;
+    right: 0;
+    bottom: 0;
+    z-index: 79;
+    width: 352px;
+    transform: translateX(100%);
+    transition: transform 120ms linear;
+    border-left: 4px solid #39485f;
+    background: #f7f7f4;
+    color: #243148;
+    font-family: Arial, Verdana, sans-serif;
+    box-shadow: -6px 0 14px rgba(0, 0, 0, 0.25);
+}
+
+#recursos-side-panel.open {
+    transform: translateX(0);
+}
+
+.rl-titlebar {
+    height: 34px;
+    background: #7898bf;
+    border-bottom: 4px solid #39485f;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    font: 700 15px Arial, sans-serif;
+}
+
+.rl-titlebar button {
+    width: 22px;
+    height: 22px;
+    border: 2px solid #39485f;
+    background: #d8e2ed;
+    color: #263449;
+    font: 700 14px Arial, sans-serif;
+    line-height: 14px;
+}
+
+.rl-body {
+    height: calc(100% - 34px);
+    overflow-y: auto;
+    padding: 8px 7px 12px;
+    background: #ffffff;
+}
+
+.rl-resource {
+    border: 3px solid #39485f;
+    margin-bottom: 7px;
+    background: #ffffff;
+}
+
+.rl-resource-head {
+    height: 38px;
+    border-bottom: 3px solid #39485f;
+    background: #7898bf;
+    color: #ffffff;
+    display: grid;
+    grid-template-columns: 28px 1fr 38px;
+    align-items: center;
+    gap: 4px;
+    padding: 0 6px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.rl-arrow {
+    font-size: 23px;
+    line-height: 1;
+}
+
+.rl-resource-name {
+    font: 700 20px Arial, sans-serif;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rl-sds-btn,
+.rl-mini-btn {
+    border: 3px solid #39485f;
+    background: #edf3f8;
+    color: #ef2d2d;
+    height: 30px;
+    min-width: 30px;
+    font: 700 12px Arial, sans-serif;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.rl-mini-btn:disabled {
+    opacity: 0.35;
+    color: #555;
+}
+
+.rl-components {
+    padding: 8px 6px 9px;
+}
+
+.rl-component {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 30px 30px 30px;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    color: #263449;
+}
+
+.rl-component-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    font: 400 16px/17px Arial, sans-serif;
+}
+
+.rl-issi-btn:hover::after {
+    content: attr(data-issi);
+    position: absolute;
+    right: 0;
+    top: 32px;
+    z-index: 200;
+    min-width: max-content;
+    max-width: 190px;
+    padding: 4px 7px;
+    border: 1px solid #222;
+    background: #111827;
+    color: #ffffff;
+    font: 700 11px Arial, sans-serif;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.rl-empty {
+    border: 1px solid #999;
+    background: #f4f1d0;
+    color: #222;
+    padding: 8px;
+    font: 700 12px Arial, sans-serif;
+}
+
+#recursos-phone-popup {
+    position: fixed;
+    inset: 0;
+    z-index: 1000003;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.68);
+    font-family: Arial, sans-serif;
+}
+
+#recursos-phone-popup.hidden {
+    display: none;
+}
+
+#recursos-phone-popup.rl-call-active {
+    align-items: flex-start;
+    padding-top: 22px;
+    background: transparent;
+    pointer-events: none;
+}
+
+#recursos-phone-popup.rl-call-active .rl-call-box {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    column-gap: 18px;
+    row-gap: 3px;
+    width: min(460px, calc(100vw - 32px));
+    padding: 13px 14px 13px 32px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 8px;
+    color: #ffffff;
+    background: rgba(8, 13, 22, 0.94);
+    pointer-events: auto;
+    box-shadow: 0 18px 55px rgba(0, 0, 0, 0.48);
+    animation: rl-call-slide-in 240ms cubic-bezier(.2, .9, .2, 1);
+}
+
+#recursos-phone-popup.rl-call-active .rl-call-box::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 12px;
+    width: 9px;
+    border-radius: 5px;
+    background: #3ddc97;
+    box-shadow: 0 0 18px rgba(61, 220, 151, 0.36);
+}
+
+#recursos-phone-popup.rl-call-active .rl-call-title {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 0;
+    background: transparent;
+    color: #ffffff;
+    font-size: 16px;
+    line-height: 1.2;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#recursos-phone-popup.rl-call-active .rl-call-sub {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 0;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 12px;
+    text-align: left;
+}
+
+#recursos-phone-popup.rl-call-active .rl-call-state {
+    color: #3ddc97;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0;
+}
+
+#recursos-phone-popup.rl-call-active #recursos-phone-duration {
+    color: #ffffff;
+    font: 800 14px/1 Consolas, monospace;
+}
+
+#recursos-phone-popup.rl-call-active .rl-call-sub small {
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 11px;
+}
+
+#recursos-phone-popup.rl-call-active .rl-call-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    align-items: center;
+    padding: 0;
+}
+
+#recursos-phone-popup.rl-call-active .rl-call-actions button:last-child {
+    width: 72px;
+    height: 32px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    background: #991b1b;
+    font-size: 10px;
+}
+
+@keyframes rl-call-slide-in {
+    from { opacity: 0; transform: translateY(-24px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.rl-call-box {
+    width: 300px;
+    border: 3px solid #111827;
+    background: #d7d7d7;
+    color: #111;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+}
+
+.rl-call-title {
+    background: #0f172a;
+    color: #fff;
+    font: 800 22px Arial, sans-serif;
+    text-align: center;
+    padding: 14px 10px 10px;
+}
+
+.rl-call-sub {
+    padding: 12px;
+    text-align: center;
+    font: 700 13px Arial, sans-serif;
+    line-height: 1.45;
+}
+
+.rl-call-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 10px;
+}
+
+.rl-call-actions button {
+    border: 2px solid #111;
+    background: #f3f4f6;
+    color: #111;
+    height: 34px;
+    font: 800 12px Arial, sans-serif;
+}
+
+.rl-call-actions button:first-child {
+    background: #15803d;
+    color: #fff;
+}
+
+.rl-call-actions button:last-child {
+    background: #991b1b;
+    color: #fff;
+}
+.rl-compose {
+    display: grid;
+    grid-template-columns: 1fr 58px;
+    gap: 5px;
+    margin-bottom: 7px;
+}
+
+.rl-compose input {
+    height: 26px;
+    border: 2px solid #39485f;
+    background: #ffffff;
+    color: #111827;
+    padding: 0 6px;
+    font: 700 12px Arial, sans-serif;
+}
+
+.rl-compose button {
+    height: 26px;
+    border: 2px solid #39485f;
+    background: #7898bf;
+    color: #ffffff;
+    font: 800 10px Arial, sans-serif;
+}
+
+#tablet-centro-call-controls {
+    z-index: 1250;
+}
+
+#intercom-incoming-call,
+#intercom-active-call {
+    z-index: 60000 !important;
+}
+
+#tablet-call-centro-btn[disabled] {
+    cursor: default;
+    opacity: 0.86;
+}
+
+#tablet-call-centro-btn {
+    min-width: 132px;
+}
+
+.rl-centro-menu {
+    position: absolute;
+    top: calc(100% + 9px);
+    left: 50%;
+    width: 304px;
+    transform: translateX(-50%);
+    overflow: hidden;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    background: #111827;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52);
+    color: #f8fafc;
+}
+
+.rl-centro-menu::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    transform: translateX(-50%) rotate(45deg);
+    border-top: 1px solid #475569;
+    border-left: 1px solid #475569;
+    background: #172033;
+}
+
+.rl-centro-menu-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38px;
+    padding: 0 12px;
+    border-bottom: 1px solid #334155;
+    background: #172033;
+    font: 900 10px/1 Arial, sans-serif;
+    letter-spacing: 0.08em;
+}
+
+.rl-centro-menu-head small {
+    color: #94a3b8;
+    font: 700 9px/1 Arial, sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.rl-centro-menu > button {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) 22px;
+    align-items: center;
+    width: 100%;
+    min-height: 43px;
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 1px solid #293548;
+    background: #111827;
+    color: #e5e7eb;
+    text-align: left;
+    cursor: pointer;
+}
+
+.rl-centro-menu > button:last-child {
+    border-bottom: 0;
+}
+
+.rl-centro-menu > button:hover,
+.rl-centro-menu > button:focus-visible {
+    outline: 0;
+    background: #1f3b35;
+    color: #ffffff;
+}
+
+.rl-centro-menu > button > i:first-child {
+    color: #6ee7b7;
+    font-size: 14px;
+}
+
+.rl-centro-menu > button > span {
+    overflow: hidden;
+    font: 800 11px/1.2 Arial, sans-serif;
+    letter-spacing: 0.015em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rl-centro-row-call {
+    color: #64748b;
+    font-size: 11px;
+    text-align: right;
+}
+
+.rl-centro-menu > button:hover .rl-centro-row-call {
+    color: #34d399;
+}
+
+@media (max-width: 900px) {
+    .rl-centro-menu {
+        left: 0;
+        width: min(304px, 80vw);
+        transform: none;
+    }
+
+    .rl-centro-menu::before {
+        left: 36px;
+    }
+}
+
+/* Resource calls stay out of the game view and never need mouse capture. */
+#recursos-phone-popup,
+#recursos-phone-popup.rl-call-active {
+    position: fixed;
+    inset: 20px 20px auto auto;
+    z-index: 1000003;
+    display: block;
+    width: min(430px, calc(100vw - 32px));
+    padding: 0;
+    background: transparent;
+    font-family: Arial, sans-serif;
+    pointer-events: none;
+}
+
+#recursos-phone-popup.hidden {
+    display: none;
+}
+
+#recursos-phone-popup .rl-call-box,
+#recursos-phone-popup.rl-call-active .rl-call-box {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-top: 5px solid #10b981;
+    border-radius: 8px;
+    background: rgba(8, 13, 22, 0.96);
+    color: #ffffff;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.5);
+    pointer-events: auto;
+    animation: rl-call-corner-in 180ms ease-out;
+}
+
+#recursos-phone-popup.rl-call-active .rl-call-box {
+    border-top-color: #2563eb;
+}
+
+#recursos-phone-popup .rl-call-box::before,
+#recursos-phone-popup.rl-call-active .rl-call-box::before {
+    display: none;
+    content: none;
+}
+
+#recursos-phone-popup .rl-call-head {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 33px;
+    padding: 0 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.55);
+}
+
+#recursos-phone-popup .rl-call-mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #34d399;
+    font: 900 10px/1 Arial, sans-serif;
+    letter-spacing: 0.08em;
+}
+
+#recursos-phone-popup.rl-call-active .rl-call-mode {
+    color: #3b82f6;
+}
+
+#recursos-phone-popup .rl-call-network {
+    padding: 3px 7px;
+    border: 1px solid #334155;
+    border-radius: 4px;
+    background: #1e293b;
+    color: #94a3b8;
+    font: 700 9px/1 Consolas, monospace;
+    letter-spacing: 0.07em;
+}
+
+#recursos-phone-popup .rl-call-title,
+#recursos-phone-popup.rl-call-active .rl-call-title {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: end;
+    min-width: 0;
+    padding: 13px 14px 3px;
+    overflow: hidden;
+    background: transparent;
+    color: #ffffff;
+    font: 900 15px/1.2 Arial, sans-serif;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#recursos-phone-popup .rl-call-sub,
+#recursos-phone-popup.rl-call-active .rl-call-sub {
+    grid-column: 1;
+    grid-row: 3;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 4px 14px 13px;
+    color: #aeb8c8;
+    font: 700 10px/1.3 Arial, sans-serif;
+    text-align: left;
+    white-space: nowrap;
+}
+
+#recursos-phone-popup .rl-call-sub strong {
+    color: #ffffff;
+    font-weight: 900;
+}
+
+#recursos-phone-popup .rl-call-actions,
+#recursos-phone-popup.rl-call-active .rl-call-actions {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    display: grid;
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: 6px;
+    width: 132px;
+    padding: 10px 12px 10px 0;
+}
+
+#recursos-phone-popup .rl-call-actions button,
+#recursos-phone-popup.rl-call-active .rl-call-actions button,
+#recursos-phone-popup.rl-call-active .rl-call-actions button:last-child {
+    width: 100%;
+    height: 31px;
+    padding: 0 7px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 5px;
+    color: #ffffff;
+    font: 900 9px/1 Arial, sans-serif;
+    letter-spacing: 0.02em;
+}
+
+#recursos-phone-popup .rl-call-actions button:first-child {
+    background: #047857;
+}
+
+#recursos-phone-popup .rl-call-actions button:last-child,
+#recursos-phone-popup.rl-call-active .rl-call-actions button:last-child {
+    background: #991b1b;
+}
+
+#recursos-phone-popup.rl-call-active .rl-call-actions {
+    width: 158px;
+}
+
+#recursos-phone-popup.rl-call-active .rl-call-state {
+    color: #60a5fa;
+}
+
+#recursos-phone-popup.rl-call-active #recursos-phone-duration {
+    color: #ffffff;
+    font: 800 13px/1 Consolas, monospace;
+}
+
+@keyframes rl-call-corner-in {
+    from { opacity: 0; transform: translateX(18px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@media (max-width: 600px) {
+    #recursos-phone-popup,
+    #recursos-phone-popup.rl-call-active {
+        inset: 12px 12px auto auto;
+        width: calc(100vw - 24px);
+    }
+}
+
+/* Incoming ANI calls use a compact iPhone-inspired banner and never capture game focus. */
+#recursos-phone-popup .rl-call-avatar {
+    display: none;
+}
+
+#recursos-phone-popup.rl-call-incoming {
+    inset: 14px auto auto 50%;
+    width: min(610px, calc(100vw - 28px));
+    transform: translateX(-50%);
+}
+
+#recursos-phone-popup.rl-call-incoming .rl-call-box {
+    grid-template-columns: 74px minmax(0, 1fr) 142px;
+    grid-template-rows: 27px 43px 29px;
+    min-height: 101px;
+    border: 1px solid rgba(255, 255, 255, .24);
+    border-top: 0;
+    border-radius: 22px;
+    background: rgba(20, 23, 27, .96);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .42);
+}
+
+#recursos-phone-popup.rl-call-incoming .rl-call-head {
+    min-height: 27px;
+    padding: 0 14px;
+    background: rgba(0, 0, 0, .35);
+}
+
+#recursos-phone-popup.rl-call-incoming .rl-call-mode {
+    color: #d5d9df;
+    font-size: 9px;
+}
+
+#recursos-phone-popup.rl-call-incoming .rl-call-network {
+    border: 0;
+    background: transparent;
+    color: #aeb6c2;
+}
+
+#recursos-phone-popup.rl-call-incoming .rl-call-avatar {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+    display: flex;
+    align-self: center;
+    justify-self: center;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 50px;
+    border: 2px solid rgba(255, 255, 255, .75);
+    border-radius: 50%;
+    background: #e6a9c3;
+    color: #222;
+    font-size: 22px;
+}
+
+#recursos-phone-popup.rl-call-incoming .rl-call-title {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    padding: 7px 7px 2px 0;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+#recursos-phone-popup.rl-call-incoming .rl-call-sub {
+    grid-column: 2;
+    grid-row: 3;
+    padding: 1px 7px 8px 0;
+    color: #c8ced7;
+    font-size: 10px;
+}
+
+#recursos-phone-popup.rl-call-incoming .rl-call-actions {
+    grid-column: 3;
+    grid-row: 2 / span 2;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 13px;
+    width: 142px;
+    padding: 0 15px 0 0;
+}
+
+#recursos-phone-popup.rl-call-incoming .rl-call-actions button,
+#recursos-phone-popup.rl-call-incoming .rl-call-actions button:last-child {
+    width: 49px;
+    height: 49px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    font-size: 19px;
+}
+
+#recursos-phone-popup.rl-call-incoming .rl-call-actions button:first-child {
+    order: 2;
+    background: #22c55e;
+}
+
+#recursos-phone-popup.rl-call-incoming .rl-call-actions button:last-child {
+    order: 1;
+    background: #ef4444;
+}
+
+@media (max-width: 650px) {
+    #recursos-phone-popup.rl-call-incoming {
+        inset: 10px auto auto 50%;
+        width: calc(100vw - 20px);
+    }
+
+    #recursos-phone-popup.rl-call-incoming .rl-call-box {
+        grid-template-columns: 60px minmax(0, 1fr) 118px;
+    }
+
+    #recursos-phone-popup.rl-call-incoming .rl-call-title {
+        font-size: 16px;
+    }
+
+    #recursos-phone-popup.rl-call-incoming .rl-call-actions {
+        width: 118px;
+        gap: 8px;
+        padding-right: 10px;
+    }
+}

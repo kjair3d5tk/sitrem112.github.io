@@ -1,0 +1,659 @@
+.samur-app {
+    height: 100%;
+    width: 100%;
+    background: #f3f4f6;
+    color: #111827;
+    font-family: Arial, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.samur-header {
+    height: 58px;
+    min-height: 58px;
+    background: #050505;
+    color: #fff;
+    border-bottom: 4px solid #e8d656;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+}
+
+.samur-brand {
+    height: 42px;
+    min-width: 220px;
+    display: flex;
+    align-items: center;
+}
+
+.samur-brand img {
+    height: 36px;
+    max-width: 310px;
+    object-fit: contain;
+}
+
+.samur-brand span {
+    color: #fff;
+    font-size: 25px;
+    font-weight: 900;
+    letter-spacing: .08em;
+}
+
+.samur-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.samur-header-actions button,
+.samur-command {
+    height: 31px;
+    border: 1px solid #0f172a;
+    background: #111827;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 0 12px;
+    cursor: pointer;
+}
+
+.samur-header-actions button.active,
+.samur-command.primary {
+    background: #e8d656;
+    color: #111;
+}
+
+.samur-command.danger {
+    background: #8b1d1d;
+}
+
+.samur-login-actions {
+    display: grid;
+    grid-template-columns: 1fr 110px;
+    gap: 8px;
+}
+
+.samur-main {
+    min-height: 0;
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+}
+
+.samur-login {
+    margin: 28px auto;
+    width: min(760px, calc(100% - 40px));
+    background: #fff;
+    border: 1px solid #9ca3af;
+    box-shadow: 0 8px 30px rgba(0,0,0,.12);
+    align-self: flex-start;
+}
+
+.samur-panel-title {
+    height: 34px;
+    background: #111827;
+    color: #e8d656;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.samur-form {
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.samur-operativity-status {
+    margin: 12px 16px 0;
+    border: 1px solid #9ca3af;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.samur-operativity-status strong {
+    display: block;
+    text-transform: uppercase;
+    font-weight: 900;
+}
+
+.samur-operativity-status span {
+    color: #374151;
+}
+
+.samur-operativity-status.ok {
+    background: #dcfce7;
+    border-color: #16a34a;
+}
+
+.samur-operativity-status.assigned {
+    background: #dbeafe;
+    border-color: #2563eb;
+}
+
+.samur-operativity-status.assigned strong {
+    color: #1d4ed8;
+}
+
+.samur-operativity-status.warn {
+    background: #fef9c3;
+    border-color: #ca8a04;
+}
+
+.samur-operativity-status.error {
+    background: #fee2e2;
+    border-color: #dc2626;
+}
+
+.samur-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.samur-field.full {
+    grid-column: 1 / -1;
+}
+
+.samur-field label {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #374151;
+}
+
+.samur-app input,
+.samur-app select,
+.samur-app textarea {
+    border: 1px solid #9ca3af;
+    background: #fff;
+    color: #111827;
+    font-size: 12px;
+    min-height: 28px;
+    padding: 5px 7px;
+    border-radius: 0;
+    outline: none;
+}
+
+.samur-app textarea {
+    min-height: 84px;
+    resize: vertical;
+}
+
+.samur-app input:disabled,
+.samur-app select:disabled,
+.samur-app textarea:disabled {
+    background: #e5e7eb;
+    color: #555;
+}
+
+.samur-muted {
+    color: #6b7280;
+    font-size: 11px;
+}
+
+.samur-reports-layout {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    overflow: hidden;
+}
+
+.samur-sidebar {
+    border-right: 1px solid #9ca3af;
+    background: #e5e7eb;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.samur-session {
+    padding: 9px;
+    border-bottom: 1px solid #9ca3af;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.samur-report-list {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.samur-report-item {
+    border-bottom: 1px solid #b6bcc5;
+    background: #f9fafb;
+    padding: 8px;
+    cursor: pointer;
+    font-size: 11px;
+}
+
+.samur-report-item.active {
+    background: #fff7bf;
+    box-shadow: inset 4px 0 #e8d656;
+}
+
+.samur-report-item strong {
+    display: block;
+    font-size: 12px;
+}
+
+.samur-editor {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.samur-editor-toolbar {
+    min-height: 40px;
+    background: #d1d5db;
+    border-bottom: 1px solid #9ca3af;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 9px;
+    overflow-x: auto;
+}
+
+.samur-phase-tabs {
+    min-height: 34px;
+    display: flex;
+    gap: 3px;
+    padding: 4px 6px 0;
+    background: #eceff3;
+    border-bottom: 1px solid #9ca3af;
+    overflow-x: auto;
+}
+
+.samur-phase-tabs button {
+    min-width: max-content;
+    height: 29px;
+    border: 1px solid #9ca3af;
+    border-bottom: none;
+    background: #dfe3e8;
+    color: #111;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 0 9px;
+    cursor: pointer;
+}
+
+.samur-phase-tabs button.active {
+    background: #fff;
+    color: #111;
+}
+
+.samur-phase-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    background: #fff;
+    padding: 12px;
+}
+
+.samur-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(120px, 1fr));
+    gap: 8px;
+}
+
+.samur-grid.two {
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
+}
+
+.samur-section {
+    border: 1px solid #9ca3af;
+    background: #fff;
+    margin-bottom: 10px;
+}
+
+.samur-section h3 {
+    margin: 0;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    padding: 0 9px;
+    background: #111827;
+    color: #fff;
+    font-size: 11px;
+    text-transform: uppercase;
+}
+
+.samur-section-content {
+    padding: 9px;
+}
+
+.samur-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+}
+
+.samur-table th,
+.samur-table td {
+    border: 1px solid #9ca3af;
+    padding: 3px 5px;
+    height: 25px;
+    vertical-align: middle;
+}
+
+.samur-table th {
+    background: #111827;
+    color: #fff;
+    font-weight: 800;
+    text-align: left;
+}
+
+.samur-table td input,
+.samur-table td select {
+    width: 100%;
+    min-height: 22px;
+    padding: 2px 4px;
+    font-size: 11px;
+}
+
+.samur-check-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(120px, 1fr));
+    gap: 5px 10px;
+}
+
+.samur-check-grid label {
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.samur-empty {
+    padding: 20px;
+    text-align: center;
+    color: #6b7280;
+    font-size: 12px;
+}
+
+.samur-lock {
+    background: #7f1d1d;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 6px 9px;
+    border: 1px solid #450a0a;
+}
+
+.samur-document {
+    background: #fff;
+    color: #111;
+    border: 1px solid #9ca3af;
+    padding: 14px;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.samur-report-header {
+    min-height: 72px;
+    background: #fff;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    align-items: stretch;
+    margin-bottom: 10px;
+    padding: 0 10px;
+    overflow: hidden;
+}
+
+.samur-report-header img {
+    width: 100%;
+    height: 72px;
+    object-fit: contain;
+    background: #fff;
+}
+
+.samur-report-header img.samur-img-error {
+    background: #fee2e2;
+    outline: 2px solid #dc2626;
+}
+
+.samur-report-header-left {
+    object-position: left center;
+}
+
+.samur-report-header-right {
+    object-position: right center;
+}
+
+.samur-document h2 {
+    margin: 0 0 10px;
+    font-size: 18px;
+}
+
+.samur-notice {
+    position: absolute;
+    right: 22px;
+    bottom: 22px;
+    z-index: 50;
+    background: #111827;
+    color: #fff;
+    border: 2px solid #e8d656;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.samur-notice.error {
+    border-color: #dc2626;
+}
+
+.samur-notice.success {
+    border-color: #16a34a;
+}
+
+.samur-code-button,
+.samur-pupil-button {
+    width: 100%;
+    min-height: 28px;
+    border: 1px solid #9ca3af;
+    background: #fff;
+    color: #111827;
+    font-size: 12px;
+    text-align: left;
+    padding: 5px 7px;
+    cursor: pointer;
+}
+
+.samur-pathology-field {
+    display: grid;
+    gap: 6px;
+}
+
+.samur-pathology-chips,
+.samur-pathology-selected {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 28px;
+    border: 1px solid #d1d5db;
+    background: #fff;
+    padding: 4px;
+}
+
+.samur-pathology-chips em {
+    color: #6b7280;
+    font-size: 11px;
+    padding: 3px;
+}
+
+.samur-pathology-selected {
+    margin-bottom: 8px;
+    background: #eef2ff;
+}
+
+.samur-pathology-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    border: 1px solid #9ca3af;
+    background: #f9fafb;
+    color: #111827;
+    padding: 3px 6px;
+    font-size: 11px;
+    line-height: 14px;
+    cursor: pointer;
+}
+
+.samur-pathology-chip span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.samur-pathology-chip b {
+    color: #991b1b;
+    font-size: 12px;
+}
+
+.samur-pupil-button {
+    text-align: center;
+    font-weight: 800;
+    min-height: 22px;
+    padding: 2px 4px;
+    font-size: 11px;
+}
+
+.samur-floating-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(0, 0, 0, .45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: Arial, Verdana, sans-serif;
+}
+
+.samur-floating-box {
+    width: min(680px, calc(100vw - 60px));
+    max-height: min(720px, calc(100vh - 70px));
+    background: #f3f4f6;
+    border: 2px solid #111827;
+    box-shadow: 0 14px 42px rgba(0,0,0,.35);
+    display: flex;
+    flex-direction: column;
+}
+
+.samur-floating-title {
+    height: 32px;
+    background: #111827;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.samur-floating-title button {
+    border: 1px solid #fff;
+    background: #991b1b;
+    color: #fff;
+    height: 22px;
+    min-width: 28px;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+.samur-floating-content {
+    padding: 10px;
+    overflow: auto;
+}
+
+.samur-code-search {
+    width: 100%;
+    margin-bottom: 8px;
+}
+
+.samur-code-results {
+    display: grid;
+    gap: 4px;
+    max-height: 520px;
+    overflow-y: auto;
+}
+
+.samur-code-result {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) 150px;
+    gap: 8px;
+    align-items: center;
+    border: 1px solid #9ca3af;
+    background: #fff;
+    color: #111827;
+    padding: 5px 7px;
+    text-align: left;
+    cursor: pointer;
+    font-size: 11px;
+}
+
+.samur-code-result:hover {
+    background: #fff7bf;
+}
+
+.samur-code-result span {
+    font-weight: 900;
+}
+
+.samur-code-result small {
+    color: #6b7280;
+}
+
+.samur-pupil-mini {
+    display: grid;
+    gap: 8px;
+}
+
+.samur-mini-label {
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.samur-mini-options {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+}
+
+.samur-mini-options.wide {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.samur-mini-options label {
+    min-height: 34px;
+    border: 1px solid #111827;
+    background: #fff;
+    color: #111827;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.samur-mini-options label:hover {
+    background: #e8d656;
+}

@@ -1,0 +1,116 @@
+<header class="mdt-desktop-titlebar cbcm-main-titlebar">
+    <div class="mdt-desktop-title cbcm-main-title">
+        <img src="img/sitremcecop/parchecbcm.png" alt="CBCM">
+        <strong id="cbcm-window-title">SITREM-CBCM - [Control de acceso]</strong>
+    </div>
+    <div class="mdt-desktop-window-controls">
+        <button type="button" onclick="window.sitremCbcmMinimize()" title="Minimizar">&minus;</button>
+        <button type="button" data-mdt-window-maximize data-mdt-window-app="cecop" aria-pressed="false" onclick="window.sitremCbcmToggleMaximize(this)" title="Maximizar">&#9633;</button>
+        <button type="button" class="mdt-desktop-window-close" onclick="window.sitremCbcmClose()" title="Cerrar">&times;</button>
+    </div>
+</header>
+
+<div class="cbcm-window-body">
+    <section id="cbcm-login-screen" class="cbcm-screen cbcm-login-screen">
+        <div class="cbcm-login-dialog">
+            <div class="cbcm-login-caption">
+                <span>Control de acceso</span>
+                <small>SITREM-CBCM</small>
+            </div>
+            <div class="cbcm-login-heading">
+                <img src="img/sitremcecop/parchecbcm.png" alt="Cuerpo de Bomberos de la Comunidad de Madrid">
+                <div>
+                    <h2>SITREM-CBCM</h2>
+                    <p>Sistema Integral de Tratamiento de Emergencias</p>
+                </div>
+            </div>
+            <form id="cbcm-login-form" autocomplete="off">
+                <fieldset>
+                    <legend>Identificaci&oacute;n profesional</legend>
+                    <label for="cbcm-login-plate">N&ordm; de placa</label>
+                    <input id="cbcm-login-plate" type="text" value="CONSULTANDO..." readonly tabindex="-1">
+                    <label for="cbcm-login-name">Usuario</label>
+                    <input id="cbcm-login-name" type="text" value="" readonly tabindex="-1">
+                </fieldset>
+                <div id="cbcm-login-error" class="cbcm-login-error" role="alert"></div>
+                <div class="cbcm-login-actions">
+                    <button type="button" onclick="window.sitremCbcmClose()">Cancelar</button>
+                    <button id="cbcm-login-submit" type="submit" disabled>Iniciar sesi&oacute;n</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section id="cbcm-launcher-screen" class="cbcm-screen cbcm-launcher-screen hidden">
+        <div class="cbcm-launcher-window">
+            <div class="cbcm-launcher-titlebar">
+                <span><img src="img/sitremcecop/parchecbcm.png" alt=""> Selector de m&oacute;dulos SITREM</span>
+                <button type="button" onclick="window.sitremCbcmLogout()" title="Cerrar sesi&oacute;n">&times;</button>
+            </div>
+            <div class="cbcm-launcher-content">
+                <div class="cbcm-launcher-copy">
+                    <span class="cbcm-launcher-kicker">PLATAFORMA OPERATIVA CBCM</span>
+                    <h2>Seleccione el m&oacute;dulo de trabajo</h2>
+                    <p id="cbcm-session-summary">Sesi&oacute;n sin identificar</p>
+                    <div class="cbcm-module-actions">
+                        <button id="cbcm-module-cecop" type="button" onclick="window.sitremCbcmOpenModule('cecop')">
+                            <i class="fa-solid fa-tower-broadcast"></i>
+                            <span><strong>SITREM CECOP</strong><small id="cbcm-module-cecop-note">Coordinaci&oacute;n y gesti&oacute;n activa de intervenciones</small></span>
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                        <button type="button" onclick="window.sitremCbcmOpenModule('parques')">
+                            <i class="fa-solid fa-warehouse"></i>
+                            <span><strong>SITREM PARQUES</strong><small>Acceso al entorno operativo de parques</small></span>
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="cbcm-launcher-brand">
+                    <img src="img/sitremcecop/parchecbcm.png" alt="Cuerpo de Bomberos de la Comunidad de Madrid">
+                </div>
+            </div>
+            <footer class="cbcm-launcher-footer">
+                <span id="cbcm-launcher-clock">--/--/---- --:--:--</span>
+                <button type="button" onclick="window.sitremCbcmLogout()"><i class="fa-solid fa-right-from-bracket"></i> Cerrar sesi&oacute;n</button>
+            </footer>
+        </div>
+    </section>
+
+    <section id="cbcm-cecop-module" class="cbcm-module-screen hidden">
+        <div class="cbcm-module-window cbcm-cecop-window">
+            <div class="cbcm-module-window-titlebar">
+                <span><img src="img/sitremcecop/parchecbcm.png" alt=""> SITREM CECOP - Gesti&oacute;n de intervenciones</span>
+                <div class="cbcm-module-window-controls">
+                    <button type="button" onclick="window.sitremCbcmShowLauncher()" title="Cerrar m&oacute;dulo">&times;</button>
+                </div>
+            </div>
+            <div class="cbcm-module-window-body"></div>
+        </div>
+    </section>
+
+    <section id="cbcm-parques-module" class="cbcm-module-screen cbcm-parques-screen hidden">
+        <div class="cbcm-module-window cbcm-parques-window">
+            <div class="cbcm-module-window-titlebar">
+                <span><img src="img/sitremcecop/parchecbcm.png" alt=""> SITREM PARQUES - Gesti&oacute;n operativa</span>
+                <div class="cbcm-module-window-controls">
+                    <button type="button" onclick="window.sitremCbcmShowLauncher()" title="Cerrar m&oacute;dulo">&times;</button>
+                </div>
+            </div>
+            <div class="cbcm-module-window-body">
+                <div class="cbcm-module-toolbar">
+                    <button type="button" onclick="window.sitremCbcmShowLauncher()"><i class="fa-solid fa-arrow-left"></i> M&oacute;dulos</button>
+                    <strong>SITREM PARQUES</strong>
+                    <span id="cbcm-parques-user"></span>
+                </div>
+                <div class="cbcm-parques-workspace">
+                    <img src="img/sitremcecop/parchecbcm.png" alt="CBCM">
+                    <div>
+                        <span>M&Oacute;DULO OPERATIVO</span>
+                        <h2>SITREM PARQUES</h2>
+                        <p>Entorno preparado para incorporar la gesti&oacute;n de parques sin modificar SITREM CECOP.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>

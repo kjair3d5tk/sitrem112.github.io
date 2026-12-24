@@ -1,0 +1,157 @@
+/* GEMMA-GIS */
+.gemma-window { display: flex; flex-direction: column; background: #c0c0c0; color: #000; font-family: Tahoma, Verdana, Arial, sans-serif; padding: 0; overflow: hidden; }
+.gemma-titlebar { flex: 0 0 31px; }
+.gemma-title { flex: 1 1 auto; }
+.gemma-title-session-actions { height: 100%; display: flex; align-items: center; }
+.gemma-login-title-btn, .gemma-logout-title-btn { height: 19px; margin: 0 5px 0 0; padding: 0 8px; background: #d4d0c8; color: #000; border-top: 1px solid #fff; border-left: 1px solid #fff; border-right: 1px solid #404040; border-bottom: 1px solid #404040; font-size: 9px; font-weight: 700; }
+.gemma-logout-title-btn { color: #5b0000; }
+.gemma-menu-bar { height: 24px; display: flex; align-items: center; gap: 24px; padding: 0 12px; border-bottom: 1px solid #b5c0c5; background: #f3f5f6; color: #111; white-space: nowrap; font-size: 11px; }
+.gemma-menu-bar span, .gemma-menu-bar button { flex: 0 0 auto; }
+.gemma-menu-bar button { height: 22px; padding: 0; border: 0; outline: 0; background: transparent; color: #111; font: inherit; cursor: pointer; }
+.gemma-menu-bar button:hover { text-decoration: underline; }
+.gemma-menu-entry { position: relative; flex: 0 0 auto; height: 22px; display: flex; align-items: center; }
+.gemma-file-menu { position: absolute; z-index: 2400; top: 21px; left: -5px; min-width: 154px; padding: 2px; border: 1px solid #606060; background: #f3f3f3; box-shadow: 1px 1px 0 #fff inset, 2px 2px 0 rgba(0, 0, 0, .24); }
+.gemma-file-menu.hidden { display: none; }
+.gemma-file-menu button { display: block; width: 100%; height: 24px; padding: 0 18px 0 8px; text-align: left; white-space: nowrap; }
+.gemma-file-menu button:hover { background: #0a64ad; color: #fff; text-decoration: none; }
+.gemma-login-screen { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; background: #000; overflow: hidden; }
+.gemma-login-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gemma-login-screen button { position: absolute; right: 22px; top: 22px; z-index: 2; background: #d4d0c8; color: #000; border-top: 2px solid #fff; border-left: 2px solid #fff; border-right: 2px solid #404040; border-bottom: 2px solid #404040; padding: 6px 12px; font: 700 11px Tahoma, Verdana, Arial, sans-serif; }
+.gemma-body { flex: 1 1 auto; min-height: 0; display: flex; background: #b7b7b7; border-top: 1px solid #fff; }
+.gemma-left { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; padding: 4px; gap: 4px; }
+.gemma-map-wrap { position: relative; flex: 1; min-height: 0; border-top: 2px solid #808080; border-left: 2px solid #808080; border-right: 2px solid #fff; border-bottom: 2px solid #fff; background: #0f766e; }
+#gemma-map { width: 100%; height: 100%; background: #78a6a1; }
+.gemma-map-toolbar { position: absolute; top: 6px; left: 6px; z-index: 500; display: flex; gap: 3px; }
+.gemma-map-toolbar button, .gemma-detail-panel button, .gemma-detail-panel select { background: #d4d0c8; border-top: 2px solid #fff; border-left: 2px solid #fff; border-right: 2px solid #404040; border-bottom: 2px solid #404040; color: #000; font-size: 10px; font-weight: 700; padding: 2px 6px; }
+.gemma-detail-panel { position: absolute; top: 32px; left: 6px; z-index: 520; width: 260px; background: #d4d0c8; border-top: 2px solid #fff; border-left: 2px solid #fff; border-right: 2px solid #404040; border-bottom: 2px solid #404040; padding: 6px; font-size: 10px; line-height: 1.25; box-shadow: 3px 3px 0 rgba(0,0,0,0.25); }
+.gemma-detail-title { background: #0b63c7; color: #fff; margin: -6px -6px 6px; padding: 3px 5px; font-size: 11px; font-weight: 700; }
+.gemma-detail-row { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dotted #808080; padding: 2px 0; }
+.gemma-detail-actions { display: flex; margin-top: 7px; }
+.gemma-detail-panel .gemma-open-incident-form { width: 100%; min-height: 30px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.gemma-reubicar-help { margin-top: 5px; background: #001f4d; color: #fff; border: 1px solid #000; padding: 3px 4px; font-size: 10px; font-weight: 700; }
+.gemma-avisos { height: 168px; background: #003b20; border-top: 2px solid #021b0d; border-left: 2px solid #021b0d; border-right: 2px solid #4b8466; border-bottom: 2px solid #4b8466; overflow-y: auto; }
+.gemma-avisos table, .gemma-resources table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.gemma-avisos th, .gemma-avisos td { border: 1px solid #8aa58f; color: #111; background: #fff; font-family: "Courier New", monospace; font-size: 10px; line-height: 14px; padding: 1px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gemma-avisos th { background: #064225; color: #ffffb8; font-weight: 700; }
+.gemma-avisos th:nth-child(1), .gemma-avisos td:nth-child(1) { width: 40px; max-width: 40px; text-align: center; }
+.gemma-avisos th:nth-child(2), .gemma-avisos td:nth-child(2) { width: 128px; }
+.gemma-avisos th:nth-child(3), .gemma-avisos td:nth-child(3) { width: 148px; text-align: center; }
+.gemma-avisos th:nth-child(4), .gemma-avisos td:nth-child(4) { width: 100px; }
+.gemma-avisos th:nth-child(5), .gemma-avisos td:nth-child(5) { width: 300px; }
+.gemma-avisos th:nth-child(6), .gemma-avisos td:nth-child(6) { width: 118px; }
+.gemma-avisos th:nth-child(7), .gemma-avisos td:nth-child(7) { width: 130px; }
+.gemma-avisos th:nth-child(8), .gemma-avisos td:nth-child(8) { width: 230px; }
+.gemma-avisos td.gemma-incident-link { color: #0645ad; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.gemma-avisos tr.selected td { background: #ffee6a; color: #001b0d; }
+.gemma-resources { box-sizing: border-box; flex: 0 0 clamp(350px, 23vw, 380px); width: clamp(350px, 23vw, 380px); min-width: 350px; max-width: 380px; height: 100%; min-height: 0; align-self: stretch; overflow: hidden; background: #d4d0c8; border-left: 1px solid #000; display: flex; flex-direction: column; contain: layout size; }
+.gemma-resource-head { position: relative; flex: 0 0 22px; height: 22px; background: #173d75; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: flex-end; padding: 0 2px; border-bottom: 1px solid #000; }
+.gemma-resource-head > button { height: 17px; padding: 0 4px; background: #d4d0c8; color: #000; border-top: 1px solid #fff; border-left: 1px solid #fff; border-right: 1px solid #404040; border-bottom: 1px solid #404040; font: 700 9px Tahoma, Verdana, Arial, sans-serif; }
+.gemma-resource-filter-menu { position: absolute; z-index: 700; top: 21px; right: 1px; width: 210px; padding: 5px; background: #d4d0c8; color: #000; border-top: 2px solid #fff; border-left: 2px solid #fff; border-right: 2px solid #404040; border-bottom: 2px solid #404040; box-shadow: 2px 2px 0 rgba(0,0,0,.3); }
+.gemma-resource-filter-menu.hidden { display: none; }
+.gemma-resource-filter-menu strong { display: block; margin-bottom: 4px; padding: 2px 3px; background: #173d75; color: #fff; font-size: 9px; }
+.gemma-resource-filter-menu label { display: flex; align-items: center; gap: 4px; min-height: 18px; font-size: 9px; white-space: nowrap; cursor: pointer; }
+.gemma-resource-filter-menu input { width: 13px; height: 13px; margin: 0; }
+.gemma-resource-filter-menu .gemma-resource-guard-filter { margin-top: 4px; padding-top: 4px; border-top: 1px solid #777; font-weight: 700; }
+.gemma-resource-filter-menu > div { display: flex; gap: 3px; margin-top: 5px; }
+.gemma-resource-filter-menu > div button { flex: 1; min-width: 0; height: 21px; padding: 0 2px; background: #d4d0c8; color: #000; border-top: 1px solid #fff; border-left: 1px solid #fff; border-right: 1px solid #404040; border-bottom: 1px solid #404040; font: 700 8px Tahoma, Verdana, Arial, sans-serif; }
+.gemma-resource-table-wrap { box-sizing: border-box; flex: 1 1 0; height: 0; min-height: 0; overflow-x: hidden; overflow-y: scroll; scrollbar-gutter: stable; }
+.gemma-resource-table-wrap > table { width: 100%; table-layout: fixed; }
+.gemma-resources th, .gemma-resources td { box-sizing: border-box; border: 1px solid #383838; font-family: Arial, Verdana, sans-serif; font-size: 10px; line-height: 28px; height: 29px; padding: 0 1px; text-align: center; white-space: nowrap; overflow: hidden; }
+.gemma-resources th { height: 23px; background: #a8a8a8; color: #000; font-size: 10px; line-height: 22px; font-weight: 700; }
+.gemma-resources tr { cursor: pointer; }
+.gemma-resources tr.selected td { box-shadow: inset 0 2px #0b63c7, inset 0 -2px #0b63c7; }
+.gemma-resources tr.no-gps td { background-image: none; }
+.gemma-resources th:nth-child(1), .gemma-resources td:nth-child(1) { width: 9%; }
+.gemma-resources th:nth-child(2), .gemma-resources td:nth-child(2) { width: 40%; }
+.gemma-resources th:nth-child(n+3):nth-child(-n+7), .gemma-resources td:nth-child(n+3):nth-child(-n+7) { width: 9%; }
+.gemma-resources th:nth-child(8), .gemma-resources td:nth-child(8) { width: 6%; }
+.gemma-resources td.gemma-prio-guardia { background: #84df39; color: #003300; font-weight: 700; }
+.gemma-resources td.gemma-prio-no-disponible { background: #a7a7a7; color: #222; font-weight: 700; }
+.gemma-resources td.gemma-prio-asignada { background: #fff; color: #111; font-weight: 700; }
+.gemma-resources td.gemma-prio-cancelada { background: #d71915; color: #fff; font-weight: 700; }
+.gemma-resources td[class*="gemma-prio-"] { padding: 0; }
+.gemma-resources td[class*="gemma-prio-"] > button { width: 100%; height: 28px; border: 0; background: transparent; color: inherit; font: 700 13px/28px Arial, Verdana, sans-serif; cursor: pointer; }
+.gemma-resources td.gemma-indicativo { background: #f3f3f0; color: #ff9932 !important; font-size: 18px; font-weight: 700; font-family: Arial, Verdana, sans-serif; letter-spacing: 0; text-align: center; }
+.gemma-resources tr:nth-child(even) td.gemma-indicativo { color: #ff9932 !important; }
+.gemma-key-cell { padding: 0 !important; }
+.gemma-key-cell button, .gemma-info-cell button { display: flex; width: 100%; height: 28px; align-items: center; justify-content: center; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font-size: 12px; line-height: 28px; cursor: pointer; }
+.gemma-key-cell:not(.is-active) button { opacity: 1; filter: none; }
+.gemma-key-cell.is-active { box-shadow: none; }
+.gemma-key-c1 { background: #69d89e; color: #c53a0d; }
+.gemma-key-c2 { background: #efeee7; color: #eca900; }
+.gemma-key-c3 { background: #fff; color: #111; }
+.gemma-key-c4 { background: #fff; color: #004d72; }
+.gemma-key-c4.has-tablet-session { background: #90ee90; }
+.gemma-key-c6 { background: #102568; color: #fff; }
+.gemma-incident-count-cell { background: #102568; color: #fff; }
+.gemma-key-c2 button { opacity: 1 !important; filter: none !important; }
+.gemma-key-image { display: block; max-width: 24px; max-height: 20px; object-fit: contain; pointer-events: none; }
+.gemma-key-light-image { width: 13px; height: 21px; }
+.gemma-key-engine-image { width: 24px; height: 18px; }
+.gemma-key-laptop-image { width: 24px; height: 18px; }
+.gemma-key-zero { display: inline-flex; align-items: center; justify-content: center; min-width: 14px; color: #fff; font: 700 14px/1 Georgia, "Times New Roman", serif; }
+.gemma-info-cell { padding: 0 !important; background: #e6e6e1; color: #333; }
+.gemma-info-cell button { font-family: Georgia, "Times New Roman", serif; font-size: 13px; font-style: italic; }
+.gemma-resource-timeline-row { cursor: default !important; }
+.gemma-resource-timeline-row > td { height: auto !important; padding: 2px 3px 3px !important; background: #d4d0c8; line-height: normal !important; white-space: normal !important; overflow: visible !important; }
+.gemma-resource-timeline { border: 1px solid #636363; background: #b9b9b9; }
+.gemma-resource-times { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: #606060; }
+.gemma-resource-times span { min-width: 0; padding: 2px 1px; background: #dde9e4; color: #111; font: 700 9px/14px "Courier New", monospace; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.gemma-resource-times span:nth-child(3) { background: #ffc4ad; }
+.gemma-resource-times span:nth-child(4) { background: #efb25e; }
+.gemma-resource-times span:nth-child(5) { background: #e3cde8; }
+.gemma-resource-assignment { display: grid; grid-template-columns: minmax(0, 1fr) 58px 44px; gap: 1px; margin-top: 1px; background: #606060; }
+.gemma-resource-assignment button, .gemma-resource-assignment span, .gemma-resource-assignment strong { min-width: 0; height: 20px; margin: 0; padding: 0 4px; border: 0; background: #f16a46; color: #151515; font: 700 10px/20px Arial, sans-serif; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gemma-resource-assignment button { cursor: pointer; }
+.gemma-resource-assignment span { background: #e8e8e3; text-align: center; }
+.gemma-resource-assignment strong { background: #9ddf9b; text-align: center; }
+.gemma-detail-panel.gemma-resource-sheet { box-sizing: border-box; display: flex; flex-direction: column; width: clamp(390px, 29vw, 440px); height: calc(100% - 40px); max-height: 860px; min-height: 520px; padding: 3px; overflow-x: hidden; overflow-y: auto; background: #064125; border: 2px solid #242424; box-shadow: 4px 4px 0 rgba(0,0,0,.32); font: 10px/1.15 Tahoma, Verdana, Arial, sans-serif; scrollbar-color: #a9a9a2 #e4e4df; }
+.gemma-resource-sheet .gemma-resource-sheet-title { position: sticky; top: -3px; z-index: 2; display: grid; grid-template-columns: 1fr 24px; align-items: center; min-height: 24px; margin: -3px -3px 2px; padding-left: 28px; border-bottom: 1px solid #183e25; background: #073d24; color: #fff; font: 700 13px/23px Georgia, "Times New Roman", serif; text-align: center; }
+.gemma-resource-sheet .gemma-resource-sheet-title button { box-sizing: border-box; width: 21px; height: 19px; margin: 0 2px 0 0; padding: 0; border: 1px solid #d8d8d8; background: #d4d0c8; color: #111; font: 700 12px/16px Arial, sans-serif; }
+.gemma-resource-sheet-content { display: flex; flex: 1 0 auto; flex-direction: column; gap: 2px; min-height: min-content; background: #0a4a2b; }
+.gemma-sheet-section { border: 1px solid #4b594d; background: #cfcec8; color: #111; }
+.gemma-sheet-section-title { min-height: 17px; padding: 0 5px; border-bottom: 1px solid #6d7b6e; background: #7fae82; color: #09260f; font: 700 11px/16px Tahoma, Verdana, Arial, sans-serif; }
+.gemma-sheet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; padding: 2px; background: #8a8a84; }
+.gemma-sheet-field { box-sizing: border-box; min-width: 0; min-height: 19px; padding: 2px 4px; border-top: 1px solid #7a7a76; border-left: 1px solid #7a7a76; border-right: 1px solid #f7f7f3; border-bottom: 1px solid #f7f7f3; background: #e3e2dd; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gemma-sheet-field.full { grid-column: 1 / -1; }
+.gemma-sheet-field b { font-weight: 700; }
+.gemma-sheet-status-line { padding: 2px 5px; border-bottom: 1px solid #8f8f8a; background: #dddcd7; font-size: 11px; }
+.gemma-sheet-status-controls { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 3px; padding: 3px; }
+.gemma-detail-panel.gemma-resource-sheet .gemma-sheet-status-controls select,
+.gemma-detail-panel.gemma-resource-sheet .gemma-sheet-status-controls button { box-sizing: border-box; width: 100%; min-width: 0; height: 23px; padding: 1px 4px; font-size: 10px; }
+.gemma-sheet-relay { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 2px; }
+.gemma-sheet-relay .gemma-sheet-field { min-height: 20px; }
+.gemma-sheet-relay button { grid-column: 2; justify-self: stretch; min-height: 22px; }
+.gemma-sheet-relay button:disabled { color: #6f6f6f; }
+.gemma-sheet-report { min-height: 22px; margin: 2px; padding: 3px 4px; border: 1px inset #eee; background: #e7e6e1; color: #111; }
+.gemma-sheet-crew { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 1px; padding: 2px; background: #8a8a84; }
+.gemma-sheet-crew b, .gemma-sheet-crew span { min-height: 18px; padding: 1px 4px; background: #e3e2dd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gemma-sheet-intervention-controls { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 3px; padding: 3px; }
+.gemma-sheet-intervention-controls select, .gemma-sheet-intervention-controls button { box-sizing: border-box; min-width: 0; height: 22px; }
+.gemma-sheet-intervention-controls #gemma-resource-final-fields { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 2px; }
+.gemma-sheet-intervention-controls #gemma-resource-final-fields.hidden { display: none; }
+.gemma-sheet-state-button { grid-column: auto; }
+.gemma-resource-sheet-spacer { flex: 1 0 28px; min-height: 28px; background: #064125; }
+.gemma-resource-refresh { align-self: center; min-width: 150px; min-height: 30px; margin: 10px auto 5px; }
+@media (max-width: 1050px) {
+    .gemma-resources { flex-basis: 350px; width: 350px; min-width: 350px; }
+    .gemma-detail-panel.gemma-resource-sheet { width: min(410px, calc(100% - 12px)); }
+}
+.gemma-st-verde { background: #a7f3a1; color: #052e08; }
+.gemma-st-amarillo { background: #fff064; color: #3f3300; }
+.gemma-st-rojo { background: #f87171; color: #400000; }
+.gemma-st-gris { background: #9ca3af; color: #111827; }
+.gemma-st-blanco { background: #fff; color: #000; }
+.gemma-marker-incident { position: relative; width: 32px; height: 42px; transform: scale(var(--gemma-marker-scale, 1)); transform-origin: 50% 100%; white-space: nowrap; pointer-events: auto; }
+.gemma-marker-incident .gemma-incident-label { position: absolute; left: 50%; bottom: 45px; transform: translateX(-50%); color: var(--gemma-incident-label-color, #4d205c); font: 700 17px/19px "Times New Roman", Times, serif; letter-spacing: 0; text-align: center; background: transparent; }
+.gemma-marker-incident .gemma-incident-pin { box-sizing: border-box; position: absolute; left: 2px; top: 8px; width: 28px; height: 28px; transform: rotate(-45deg); border: 2px solid var(--gemma-incident-pin-border); border-radius: 50% 50% 50% 0; background: var(--gemma-incident-pin-fill); box-shadow: 1px 1px 1px rgba(0,0,0,0.4); }
+.gemma-marker-incident .gemma-incident-target { box-sizing: border-box; position: absolute; left: 6px; top: 6px; width: 12px; height: 12px; border: 2px solid var(--gemma-incident-pin-border); border-radius: 50%; background: var(--gemma-incident-pin-center); }
+.gemma-marker-incident .gemma-incident-target::after { content: ""; position: absolute; left: 3px; top: 3px; width: 2px; height: 2px; border-radius: 50%; background: var(--gemma-incident-pin-border); }
+.gemma-inc-blue { --gemma-incident-pin-fill: #4b91d1; --gemma-incident-pin-border: #19558b; --gemma-incident-pin-center: #c4e1fa; }
+.gemma-inc-yellow { --gemma-incident-pin-fill: #f4c928; --gemma-incident-pin-border: #9b7200; --gemma-incident-pin-center: #fff2a3; }
+.gemma-inc-grey { --gemma-incident-pin-fill: #9b9b9b; --gemma-incident-pin-border: #555; --gemma-incident-pin-center: #e1e1e1; }
+.gemma-marker-resource { position: relative; width: 72px; height: 44px; transform: scale(var(--gemma-marker-scale, 1)); transform-origin: 50% 100%; white-space: nowrap; font-family: Tahoma, Verdana, Arial, sans-serif; text-align: center; pointer-events: auto; }
+.gemma-marker-resource .pin { box-sizing: border-box; position: absolute; left: 32px; bottom: -4px; width: 8px; height: 8px; background: #ff1f1f; border: 1px solid #fff; box-shadow: 0 0 0 1px #111; }
+.gemma-marker-resource img { position: absolute; left: 24px; bottom: 12px; width: 24px; height: 24px; object-fit: contain; display: block; filter: drop-shadow(1px 1px 0 #000); }
+.gemma-marker-resource .label { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, calc(100% + 5px)); background: #f8f8f8; border: 1px solid #111; color: #ff9932; font-size: 9px; line-height: 11px; font-weight: 700; padding: 0 3px; box-shadow: 1px 1px 0 rgba(0,0,0,0.45); }
+.gemma-empty { text-align: center; padding: 8px; color: #003a1a; background: #bfe6ca; font-weight: 700; }

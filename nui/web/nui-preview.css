@@ -1,0 +1,20 @@
+body.mdt-browser-program #tablet-container:not(.hidden) {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: none !important;
+    max-height: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+body.mdt-browser-program #tablet-container:not(.mdt-standalone-app) #mdt-app-sidebar,
+body.mdt-browser-program #mdt-tablet-statusbar {
+    display: none !important;
+}
+body.mdt-browser-program #tablet-container:has(#tab-app-manager:not(.hidden)) #mdt-app-header {
+    display: none !important;
+}
+body.mdt-browser-program #tablet-container #content {
+    min-width: 0;
+    min-height: 0;
+}

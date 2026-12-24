@@ -1,0 +1,3066 @@
+.sitrem-summa-app {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #d8eef5;
+    color: #090909;
+    font-family: Arial, sans-serif;
+}
+
+.sitrem-summa-access-window {
+    width: min(760px, 92%);
+    margin: auto;
+    border: 1px solid #3790ae;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(0, 54, 77, 0.25);
+}
+
+.sitrem-summa-access-titlebar {
+    height: 30px;
+    display: grid;
+    grid-template-columns: 1fr 30px;
+    align-items: center;
+    border-bottom: 1px solid #6aa7bc;
+    background: #89cee8;
+    color: #111;
+    font-size: 14px;
+    text-align: center;
+}
+
+.sitrem-summa-access-titlebar button {
+    width: 22px;
+    height: 22px;
+    justify-self: center;
+    border: 0;
+    background: #df5b5b;
+    color: #fff;
+    font-size: 11px;
+}
+
+.sitrem-summa-access-body {
+    padding: 8px 12px 14px;
+}
+
+.sitrem-summa-access-body h1 {
+    margin: 0 0 8px;
+    font-size: 23px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.sitrem-summa-access-layout {
+    display: grid;
+    grid-template-columns: 125px minmax(0, 1fr);
+    gap: 12px;
+}
+
+.sitrem-summa-access-art {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+}
+
+.sitrem-summa-hex {
+    position: relative;
+    height: 150px;
+    display: grid;
+    place-items: center;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background: #c9dee3;
+    color: #fff;
+}
+
+.sitrem-summa-hex > i {
+    font-size: 39px;
+}
+
+.sitrem-summa-drops {
+    position: absolute;
+    left: 8px;
+    bottom: 26px;
+    color: #fff;
+    font-size: 13px;
+    line-height: 9px;
+}
+
+.sitrem-summa-person > i {
+    align-self: end;
+    margin-bottom: 23px;
+    font-size: 82px;
+}
+
+.sitrem-summa-access-main {
+    position: relative;
+    min-width: 0;
+}
+
+.sitrem-summa-access-logo {
+    width: 100%;
+    height: 120px;
+    object-fit: contain;
+    object-position: left center;
+}
+
+.sitrem-summa-access-prompt {
+    margin: -2px 0 10px 220px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+#sitrem-summa-login-form {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    grid-template-rows: auto 22px 34px;
+    gap: 8px 12px;
+}
+
+.sitrem-summa-credentials,
+.sitrem-summa-profile-box {
+    margin: 0;
+    padding: 16px 22px;
+    border: 1px solid #999;
+    min-width: 0;
+}
+
+.sitrem-summa-credentials {
+    grid-row: 1 / 3;
+}
+
+.sitrem-summa-credentials label {
+    display: block;
+    margin: 0 0 5px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.sitrem-summa-credentials input {
+    width: 100%;
+    height: 24px;
+    margin: 0 0 13px;
+    padding: 2px 5px;
+    border: 1px solid #777;
+    background: #fff;
+    box-sizing: border-box;
+    color: #111;
+}
+
+.sitrem-summa-profile-box {
+    grid-column: 2;
+    padding-top: 23px;
+}
+
+.sitrem-summa-profile-box legend {
+    padding: 0 5px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.sitrem-summa-profile-box select {
+    width: 100%;
+    height: 28px;
+    border: 1px solid #888;
+    background: #fff;
+    color: #111;
+    font-size: 12px;
+}
+
+.sitrem-summa-login-error {
+    min-height: 18px;
+    color: #a41212;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sitrem-summa-login-actions {
+    grid-column: 1 / 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.sitrem-summa-login-actions button {
+    min-width: 92px;
+    height: 29px;
+    border: 1px solid #777;
+    background: #efefef;
+    color: #111;
+    font-weight: 700;
+}
+
+.sitrem-summa-login-actions button:disabled {
+    color: #999;
+}
+
+.sitrem-summa-login-actions .sitrem-summa-cancel {
+    margin-left: auto;
+}
+
+.sitrem-summa-workspace {
+    position: relative;
+    width: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #7d9fae;
+    background: #e8edf0;
+    color: #111;
+    font-family: Tahoma, Arial, sans-serif;
+    font-size: 12px;
+}
+
+.sitrem-main-titlebar {
+    flex: 0 0 31px;
+}
+
+.sitrem-main-title {
+    flex: 1 1 auto;
+}
+
+.sitrem-menu-bar {
+    flex: 0 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 0 12px;
+    border-bottom: 1px solid #b5c0c5;
+    background: #f3f5f6;
+    white-space: nowrap;
+}
+
+.sitrem-file-menu {
+    position: relative;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+}
+
+.sitrem-file-menu > button {
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+.sitrem-menu-dropdown {
+    position: absolute;
+    top: 100%;
+    left: -6px;
+    z-index: 22000;
+    width: 190px;
+    padding: 3px;
+    border: 1px solid #7e888c;
+    background: #f4f5f5;
+    box-shadow: 3px 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.sitrem-menu-dropdown.hidden { display: none; }
+.sitrem-menu-dropdown button {
+    width: 100%;
+    height: 27px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #111;
+    font: inherit;
+    text-align: left;
+}
+.sitrem-menu-dropdown button:hover { background: #197db1; color: #fff; }
+
+.sitrem-menu-submenu {
+    position: relative;
+}
+
+.sitrem-menu-submenu > button {
+    justify-content: space-between;
+}
+
+.sitrem-menu-submenu-dropdown {
+    top: -4px;
+    left: calc(100% - 1px);
+    width: 150px;
+}
+
+.sitrem-command-strip {
+    position: relative;
+    flex: 0 0 78px;
+    display: grid;
+    grid-template-columns: minmax(360px, 1fr) 95px minmax(330px, 420px);
+    align-items: stretch;
+    border-bottom: 1px solid #9aa6ab;
+    background: linear-gradient(#f7f8f8, #dfe3e4);
+}
+
+.sitrem-command-icons {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 8px;
+    background: linear-gradient(#f7f8f8, #dfe3e4);
+}
+
+.sitrem-command-icons button {
+    position: relative;
+    width: 39px;
+    height: 39px;
+    border: 1px solid #9da7aa;
+    background: linear-gradient(#fff, #cfd5d7);
+    color: #6f7b80;
+    font-size: 18px;
+    box-shadow: inset 0 0 0 1px #fff;
+}
+
+.sitrem-command-icons button.has-incoming-call {
+    border-color: #8f0d0d;
+    background: #cf1f1f;
+    color: #fff;
+    box-shadow: inset 0 0 0 1px #ff8484;
+    animation: sitrem-incoming-call-blink 0.8s steps(1, end) infinite;
+}
+
+.sitrem-incoming-calls-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #fff;
+    border-radius: 9px;
+    background: #a40000;
+    color: #fff;
+    font: 700 10px Tahoma, Arial, sans-serif;
+    line-height: 1;
+    box-sizing: border-box;
+}
+
+.sitrem-incoming-calls-badge.hidden { display: none; }
+
+@keyframes sitrem-incoming-call-blink {
+    0%, 48% { background: #cf1f1f; color: #fff; }
+    49%, 100% { background: #fff; color: #b30000; }
+}
+
+.sitrem-incoming-calls-panel {
+    position: absolute;
+    z-index: 80;
+    top: 51px;
+    left: 82px;
+    width: 390px;
+    max-height: 300px;
+    display: grid;
+    grid-template-rows: 30px minmax(64px, 1fr);
+    border: 1px solid #536b77;
+    background: #dfe3e4;
+    box-shadow: 3px 4px 10px rgba(0, 0, 0, 0.28);
+    color: #111;
+}
+
+.sitrem-incoming-calls-panel.hidden { display: none; }
+
+.sitrem-incoming-calls-panel > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 9px;
+    border-bottom: 1px solid #9ba7ac;
+    background: #4b879f;
+    color: #fff;
+    font: 700 12px Tahoma, Arial, sans-serif;
+}
+
+.sitrem-incoming-calls-panel > header span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.sitrem-incoming-calls-panel > header button {
+    width: 29px;
+    height: 29px;
+    border: 0;
+    border-left: 1px solid #37697e;
+    border-radius: 0;
+    background: #d64b45;
+    color: #fff;
+    font: 700 18px Arial, sans-serif;
+}
+
+.sitrem-incoming-calls-list {
+    min-height: 64px;
+    max-height: 270px;
+    overflow-y: auto;
+    padding: 6px;
+    background: #eef0f1;
+}
+
+.sitrem-incoming-calls-empty {
+    margin: 19px 0;
+    color: #626b6f;
+    font: 11px Tahoma, Arial, sans-serif;
+    text-align: center;
+}
+
+.sitrem-incoming-call-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px 9px;
+    margin-bottom: 5px;
+    padding: 7px;
+    border: 1px solid #89969c;
+    border-left: 4px solid #bd1717;
+    background: #fff;
+}
+
+.sitrem-incoming-call-row:last-child { margin-bottom: 0; }
+
+.sitrem-incoming-call-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.sitrem-incoming-call-copy strong {
+    overflow: hidden;
+    color: #111;
+    font: 700 12px Tahoma, Arial, sans-serif;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sitrem-incoming-call-copy small {
+    overflow: hidden;
+    color: #4a555a;
+    font: 10px Tahoma, Arial, sans-serif;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sitrem-incoming-call-copy time {
+    color: #6b7377;
+    font: 10px Consolas, monospace;
+}
+
+.sitrem-incoming-call-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.sitrem-incoming-call-actions button {
+    width: 31px;
+    height: 30px;
+    border-radius: 0;
+    color: #fff;
+    font-size: 12px;
+}
+
+.sitrem-incoming-call-answer { border: 1px solid #1e672c; background: #318640; }
+.sitrem-incoming-call-reject { border: 1px solid #861717; background: #c12c27; }
+.sitrem-incoming-call-actions button:disabled { opacity: 0.55; }
+
+@media (prefers-reduced-motion: reduce) {
+    .sitrem-command-icons button.has-incoming-call { animation: none; }
+}
+
+.sitrem-command-icons .sitrem-ptt {
+    width: 84px;
+    margin-left: 18px;
+    font-size: 11px;
+}
+
+.sitrem-command-icons .sitrem-ptt.is-transmitting {
+    border-color: #8d0000;
+    background: #d71915;
+    color: #fff;
+    box-shadow: inset 0 0 0 1px #ff6b66;
+}
+
+.sitrem-radio-monitor {
+    align-self: center;
+    height: 58px;
+    display: flex;
+    flex-direction: column;
+    padding: 3px 2px 3px 7px;
+    border: 1px inset #b5b5b5;
+    background: #f1f2ea;
+    color: #65a82f;
+    font-size: 9px;
+    overflow-x: hidden;
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+}
+
+.sitrem-radio-monitor button {
+    flex: 0 0 13px;
+    width: 100%;
+    min-height: 13px;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: #65a82f;
+    font: inherit;
+    line-height: 13px;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.sitrem-radio-monitor button:hover {
+    background: #e0e6d7;
+}
+
+.sitrem-radio-monitor button.is-unavailable {
+    color: #929a96;
+    cursor: not-allowed;
+}
+
+.sitrem-radio-monitor button.is-unavailable:hover {
+    background: transparent;
+}
+
+.sitrem-radio-monitor button.is-selected {
+    background: #65a82f;
+    color: #fff;
+}
+
+.sitrem-radio-monitor::-webkit-scrollbar {
+    width: 10px;
+}
+
+.sitrem-radio-monitor::-webkit-scrollbar-track {
+    background: #d9ddda;
+    border-left: 1px solid #adb4b1;
+}
+
+.sitrem-radio-monitor::-webkit-scrollbar-thumb {
+    background: #aeb7b3;
+    border: 1px solid #7f8985;
+}
+
+.sitrem-operator-panel {
+    display: grid;
+    grid-template-columns: 43px 1fr 31px;
+    gap: 5px;
+    align-items: center;
+    padding: 5px 5px 5px 8px;
+    border-left: 1px solid #aeb9bd;
+}
+
+.sitrem-calendar {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    height: 58px;
+    border: 1px solid #7e8587;
+    background: #d51f20;
+    color: #fff;
+    text-align: center;
+}
+
+.sitrem-calendar b,
+.sitrem-calendar span {
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.sitrem-calendar span {
+    border-top: 1px solid #fff;
+}
+
+.sitrem-operator-data {
+    min-width: 0;
+}
+
+.sitrem-operator-data > strong {
+    display: block;
+    height: 25px;
+    padding: 4px 6px;
+    border: 1px solid #b1b1b1;
+    background: #fff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+.sitrem-operator-data > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr 58px;
+    margin-top: 3px;
+}
+
+.sitrem-operator-data label {
+    display: flex;
+    flex-direction: column;
+    color: #313131;
+    font-size: 8px;
+}
+
+.sitrem-operator-data label b {
+    min-width: 0;
+    padding: 2px 3px;
+    border: 1px solid #b0b0b0;
+    background: #fff;
+    font-size: 10px;
+    font-weight: 400;
+}
+
+#sitrem-summa-logout {
+    width: 28px;
+    height: 28px;
+    border: 1px solid #8a4a40;
+    background: #b95c4e;
+    color: #fff;
+}
+
+.sitrem-view-tabs {
+    flex: 0 0 31px;
+    display: flex;
+    align-items: end;
+    padding-left: 4px;
+    border-bottom: 1px solid #8d999e;
+    background: #e8ecee;
+}
+
+.sitrem-view-tabs button {
+    height: 30px;
+    min-width: 220px;
+    padding: 0 12px;
+    border: 1px solid #a4adaf;
+    border-bottom: 0;
+    background: #e3e7e9;
+    color: #222;
+    font-size: 12px;
+}
+
+.sitrem-view-tabs button.active {
+    background: #fff;
+}
+
+.sitrem-action-bar {
+    flex: 0 0 50px;
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid #b4bdc0;
+    background: #fafafa;
+}
+
+.sitrem-action-bar button {
+    min-width: 130px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 9px;
+    border: 0;
+    border-right: 1px solid #c6ccce;
+    background: #fff;
+    color: #303030;
+    font-size: 11px;
+}
+
+.sitrem-action-bar button i {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #e949a5;
+    color: #fff;
+    font-size: 17px;
+}
+
+.sitrem-action-bar .sitrem-new-incident i { background: #20a84a; }
+.sitrem-action-bar .sitrem-action-follow i { background: #e949a5; }
+.sitrem-action-bar .sitrem-action-filter i { background: #ed1f42; }
+.sitrem-action-bar .sitrem-action-refresh i { background: #f28a1d; }
+.sitrem-action-bar .sitrem-action-refresh.loading i { animation: sitrem-spin 0.7s linear infinite; }
+.sitrem-action-bar small { margin: auto 10px; color: #68767c; }
+
+.sitrem-incident-search {
+    width: 240px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    align-self: center;
+    gap: 6px;
+    margin-left: auto;
+    padding: 0 7px;
+    border: 1px solid #8e989c;
+    background: #fff;
+    color: #3d4b50;
+    box-sizing: border-box;
+}
+
+.sitrem-incident-search input {
+    min-width: 0;
+    flex: 1 1 auto;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #111;
+    font: 12px Tahoma, Arial, sans-serif;
+}
+
+@keyframes sitrem-spin { to { transform: rotate(360deg); } }
+
+.sitrem-list-view {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.sitrem-list-view.hidden,
+.sitrem-call-view.hidden,
+.sitrem-dispatch-view.hidden,
+.sitrem-archive-view.hidden {
+    display: none !important;
+}
+
+.sitrem-archive-view {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #eceff0;
+}
+
+.sitrem-archive-toolbar {
+    flex: 0 0 38px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-bottom: 1px solid #9aa6ab;
+    background: linear-gradient(#f8f9f9, #dfe4e6);
+}
+
+.sitrem-archive-toolbar button {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid #8e989c;
+    border-radius: 0;
+    background: linear-gradient(#fff, #dfe4e6);
+    color: #111;
+}
+.sitrem-archive-toolbar span { margin-left: 8px; font-weight: 700; }
+.sitrem-archive-toolbar .sitrem-incident-search { margin-left: auto; }
+.sitrem-archive-view .sitrem-list-section { flex: 1 1 auto; }
+.sitrem-archive-table-wrap { background: #9f9f9f; }
+
+.sitrem-archive-table {
+    width: max(100%, 1540px);
+    border-collapse: collapse;
+    table-layout: fixed;
+    background: #fff;
+    color: #111;
+    font: 11px Tahoma, Arial, sans-serif;
+}
+
+.sitrem-archive-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.sitrem-archive-table th,
+.sitrem-archive-table td {
+    height: 24px;
+    padding: 2px 5px;
+    border-right: 1px solid #cbd0d2;
+    border-bottom: 1px solid #d8dcde;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+.sitrem-archive-table th { background: linear-gradient(#fafafa, #dfe4e6); font-weight: 400; }
+.sitrem-archive-table tbody tr { cursor: pointer; }
+.sitrem-archive-table tbody tr:nth-child(even) { background: #f5f7f7; }
+.sitrem-archive-table tbody tr:hover { background: #d9eefb; }
+.sitrem-archive-table th:nth-child(1) { width: 22px; }
+.sitrem-archive-table th:nth-child(2) { width: 115px; }
+.sitrem-archive-table th:nth-child(3) { width: 78px; }
+.sitrem-archive-table th:nth-child(4) { width: 65px; }
+.sitrem-archive-table th:nth-child(5) { width: 230px; }
+.sitrem-archive-table th:nth-child(6) { width: 120px; }
+.sitrem-archive-table th:nth-child(7) { width: 310px; }
+.sitrem-archive-table th:nth-child(8),
+.sitrem-archive-table th:nth-child(9),
+.sitrem-archive-table th:nth-child(10) { width: 78px; }
+.sitrem-archive-table th:nth-child(11) { width: 150px; }
+
+.sitrem-archive-pagination {
+    flex: 0 0 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    border-top: 1px solid #9aa6ab;
+    background: #f5f6f6;
+    color: #1f2a30;
+    font: 12px Tahoma, Arial, sans-serif;
+}
+
+.sitrem-archive-pagination button {
+    min-width: 88px;
+    height: 27px;
+    border: 1px solid #8e989c;
+    border-radius: 0;
+    background: linear-gradient(#fff, #dfe4e6);
+    color: #111;
+}
+
+.sitrem-archive-pagination button:disabled { opacity: 0.45; }
+
+.sitrem-list-section {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #aaa;
+}
+
+.sitrem-list-section > header {
+    flex: 0 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 5px;
+    background: #2fbd3a;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.sitrem-list-section > header b {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 700;
+}
+
+.sitrem-list-section > header em {
+    min-width: 35px;
+    padding: 1px 6px;
+    background: #fff;
+    color: #2d9f35;
+    font-style: normal;
+    text-align: center;
+}
+
+.sitrem-unassigned-section {
+    flex: 0 0 172px;
+    border-bottom: 5px solid #e2e6e8;
+}
+
+.sitrem-unassigned-list {
+    flex: 1;
+}
+
+.sitrem-incidents-section,
+.sitrem-finalized-section {
+    flex: 1 1 0;
+    min-height: 110px;
+}
+
+.sitrem-incidents-section {
+    border-bottom: 5px solid #e2e6e8;
+}
+
+.sitrem-table-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow: scroll;
+    scrollbar-gutter: stable;
+    background: #fff;
+}
+
+.sitrem-incidents-table,
+.sitrem-calls-table {
+    width: max(100%, 1320px);
+    border-collapse: collapse;
+    table-layout: fixed;
+    background: #fff;
+    color: #111;
+    font-size: 11px;
+}
+
+.sitrem-incidents-table thead,
+.sitrem-calls-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.sitrem-incidents-table th,
+.sitrem-incidents-table td,
+.sitrem-calls-table th,
+.sitrem-calls-table td {
+    height: 24px;
+    padding: 2px 5px;
+    border-right: 1px solid #cbd0d2;
+    border-bottom: 1px solid #d8dcde;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+.sitrem-incidents-table th,
+.sitrem-calls-table th {
+    background: linear-gradient(#fafafa, #dfe4e6);
+    color: #222;
+    font-weight: 400;
+    text-align: left;
+}
+
+.sitrem-incidents-table tbody tr:nth-child(even) { background: #f5f7f7; }
+.sitrem-incidents-table tbody tr:hover { background: #d9eefb; }
+.sitrem-calls-table tbody tr:nth-child(even) { background: #f5f7f7; }
+.sitrem-calls-table tbody tr:hover { background: #d9eefb; }
+.sitrem-incidents-table th:nth-child(1) { width: 22px; }
+.sitrem-incidents-table th:nth-child(2) { width: 100px; }
+.sitrem-incidents-table th:nth-child(3) { width: 52px; }
+.sitrem-incidents-table th:nth-child(4) { width: 84px; }
+.sitrem-incidents-table th:nth-child(5) { width: 170px; }
+.sitrem-incidents-table th:nth-child(6) { width: 25px; text-align: center; }
+.sitrem-incidents-table th:nth-child(7) { width: 190px; }
+.sitrem-incidents-table th:nth-child(8) { width: 92px; }
+.sitrem-incidents-table th:nth-child(9) { width: 190px; }
+.sitrem-incidents-table th:nth-child(10) { width: 58px; }
+.sitrem-incidents-table th:nth-child(11) { width: 68px; }
+.sitrem-incidents-table th:nth-child(12) { width: 80px; }
+.sitrem-calls-table { width: max(100%, 1120px); }
+.sitrem-calls-table th:nth-child(1) { width: 22px; }
+.sitrem-calls-table th:nth-child(2) { width: 100px; }
+.sitrem-calls-table th:nth-child(3) { width: 65px; }
+.sitrem-calls-table th:nth-child(4) { width: 90px; }
+.sitrem-calls-table th:nth-child(5) { width: 190px; }
+.sitrem-calls-table th:nth-child(6) { width: 92px; }
+.sitrem-calls-table th:nth-child(7) { width: 205px; }
+.sitrem-calls-table th:nth-child(8) { width: 58px; }
+.sitrem-calls-table th:nth-child(9) { width: 80px; }
+.sitrem-row-arrow { text-align: center; }
+.sitrem-priority { text-align: center; font-weight: 700; }
+.sitrem-empty-row td { height: 60px; text-align: center; color: #69767b; }
+
+.sitrem-call-view {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    background: #eceff0;
+    color: #151515;
+}
+
+.sitrem-readonly-banner {
+    flex: 0 0 27px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-bottom: 1px solid #8a6a12;
+    background: #f4df42;
+    color: #111;
+    font-weight: 700;
+}
+.sitrem-readonly-banner.hidden { display: none; }
+.sitrem-call-view.sitrem-readonly input:disabled,
+.sitrem-call-view.sitrem-readonly select:disabled,
+.sitrem-call-view.sitrem-readonly textarea:disabled {
+    opacity: 1;
+    background: #f4f5f5;
+    color: #111;
+    -webkit-text-fill-color: #111;
+}
+.sitrem-call-view.sitrem-readonly button:disabled { opacity: 0.55; }
+
+.sitrem-close-incident-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 22500;
+    display: grid;
+    place-items: center;
+    background: rgba(24, 38, 45, 0.32);
+}
+.sitrem-close-incident-modal.hidden { display: none; }
+.sitrem-close-incident-window {
+    width: min(470px, calc(100% - 40px));
+    border: 2px solid #12699d;
+    background: #eef1f2;
+    box-shadow: 4px 5px 14px rgba(0, 0, 0, 0.45);
+}
+.sitrem-close-incident-window > header {
+    height: 34px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    background: linear-gradient(#1685c1, #075a91);
+    color: #fff;
+}
+.sitrem-close-incident-window p { margin: 0; padding: 24px 20px; background: #fff; line-height: 1.45; }
+.sitrem-close-incident-window footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px; border-top: 1px solid #aab4b8; }
+.sitrem-close-incident-window footer button { min-width: 110px; height: 30px; border: 1px solid #6f787c; border-radius: 0; background: linear-gradient(#fff, #d9dfe1); }
+.sitrem-close-incident-window footer button.primary { background: #b72b2b; color: #fff; }
+
+.sitrem-call-view button,
+.sitrem-call-view input,
+.sitrem-call-view select,
+.sitrem-call-view textarea {
+    border: 1px solid #8d969a;
+    border-radius: 0;
+    background: #fff;
+    color: #111;
+    font: inherit;
+    box-sizing: border-box;
+}
+
+.sitrem-call-view input,
+.sitrem-call-view select {
+    height: 25px;
+    min-width: 0;
+    padding: 2px 5px;
+}
+
+.sitrem-call-view input[readonly] {
+    background: #f5f7f7;
+}
+
+.sitrem-call-actions {
+    flex: 0 0 54px;
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid #adb7bb;
+    background: #fafafa;
+}
+
+.sitrem-call-actions button {
+    min-width: 118px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 9px;
+    border: 0;
+    border-right: 1px solid #c6ccce;
+    background: #fafafa;
+    font-size: 11px;
+}
+
+.sitrem-call-actions button:disabled { color: #999; }
+.sitrem-call-actions i {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #25bcae;
+    color: #fff;
+    font-size: 17px;
+}
+.sitrem-call-actions button:first-child i { background: #f28b25; }
+.sitrem-call-actions button:nth-child(4) i { background: #f0c329; }
+.sitrem-call-actions button:nth-child(5) i { background: #65a9dd; }
+.sitrem-call-actions button:nth-child(6) i { background: #65a9dd; }
+.sitrem-call-actions button:last-child i { background: #22b75a; }
+
+.sitrem-call-summary {
+    flex: 0 0 112px;
+    min-width: 1360px;
+    padding: 5px 8px;
+    border-bottom: 1px solid #8f999d;
+    background: #eef1f2;
+}
+
+.sitrem-call-summary-row {
+    display: grid;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+}
+
+.sitrem-call-summary-primary { grid-template-columns: 1.35fr 1.05fr 1.05fr .72fr 1fr 1.15fr; }
+.sitrem-call-summary-secondary { grid-template-columns: minmax(600px, 2.15fr) minmax(600px, 1.85fr); }
+.sitrem-call-summary label,
+.sitrem-call-location label {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.sitrem-call-observations textarea {
+    height: 34px;
+    padding: 3px 5px;
+    resize: none;
+}
+
+.sitrem-call-metadata {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+}
+
+.sitrem-call-metadata label {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.sitrem-call-view .sitrem-state-field { background: #fff; font-weight: 700; }
+.sitrem-call-view .sitrem-state-field.sitrem-state-activation,
+.sitrem-calls-table td.sitrem-state-activation {
+    background: #f4df42;
+    color: #111;
+    font-weight: 700;
+}
+.sitrem-call-view .sitrem-state-field.sitrem-state-pending,
+.sitrem-calls-table td.sitrem-state-pending {
+    background: #fff;
+    color: #111;
+}
+.sitrem-medical-tip-stack { display: grid; grid-template-rows: 1fr 1fr; gap: 3px; }
+.sitrem-call-view .sitrem-medical-field {
+    background-color: #09551f !important;
+    color: #fff !important;
+    -webkit-text-fill-color: #fff;
+    opacity: 1;
+    font-weight: 700;
+}
+.sitrem-call-summary-primary .sitrem-medical-tip { grid-template-columns: 52px minmax(0, 1fr); }
+.sitrem-call-summary-primary .sitrem-medical-tip input { width: 100%; }
+
+.sitrem-call-classification-tabs,
+.sitrem-call-location-tabs,
+.sitrem-resource-tabs {
+    flex: 0 0 27px;
+    display: flex;
+    border-bottom: 1px solid #8f999d;
+    background: #e4e8e9;
+}
+
+.sitrem-call-classification-tabs button,
+.sitrem-call-location-tabs button,
+.sitrem-resource-tabs button {
+    min-width: 285px;
+    border: 0;
+    border-right: 1px solid #9aa4a8;
+    background: linear-gradient(#fafafa, #d8dddf);
+}
+
+.sitrem-call-classification-tabs button.active,
+.sitrem-call-location-tabs button.active,
+.sitrem-resource-tabs button.active { background: #fff; }
+
+.sitrem-call-classification {
+    flex: 0 0 154px;
+    min-width: 1360px;
+    display: grid;
+    grid-template-columns: 320px minmax(650px, 1fr);
+    grid-template-rows: 27px 1fr;
+    gap: 4px 10px;
+    padding: 4px 8px;
+    border-bottom: 1px solid #8f999d;
+}
+
+.sitrem-call-classification > label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+}
+
+.sitrem-call-classification > label:nth-child(2) { grid-template-columns: auto minmax(0, 1fr); }
+
+.sitrem-classification-panel.hidden {
+    display: none;
+}
+
+.sitrem-call-medical-classification,
+.sitrem-call-final-classification {
+    flex: 0 0 112px;
+    min-width: 1360px;
+    padding: 9px 12px;
+    border-bottom: 1px solid #8f999d;
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.sitrem-medical-classification-row {
+    display: grid;
+    grid-template-columns: minmax(500px, 900px) 145px 92px 132px;
+    align-items: center;
+    gap: 12px;
+}
+
+.sitrem-medical-classification-row label,
+.sitrem-medical-resolution-row label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.sitrem-autocomplete-field {
+    min-width: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24px;
+}
+
+.sitrem-autocomplete-field > input {
+    min-width: 0;
+    width: 100%;
+    border-right: 0 !important;
+}
+
+.sitrem-autocomplete-field > button {
+    width: 24px;
+    min-width: 24px;
+    height: 100%;
+    padding: 0;
+    border: 1px solid #748087;
+    background: linear-gradient(#fff, #d9dfe1);
+    color: #111;
+}
+
+.sitrem-autocomplete-menu {
+    position: fixed;
+    z-index: 30000;
+    max-height: 310px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border: 1px solid #4d5960;
+    background: #fff;
+    box-shadow: 2px 3px 7px rgba(0, 0, 0, 0.35);
+    color: #111;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+}
+
+.sitrem-autocomplete-menu.hidden { display: none; }
+
+.sitrem-autocomplete-letter {
+    position: sticky;
+    top: 0;
+    padding: 3px 8px;
+    border-bottom: 1px solid #a9b4b9;
+    background: #d9e8ee;
+    color: #1c4f68;
+    font-weight: 700;
+}
+
+.sitrem-autocomplete-option {
+    padding: 5px 8px;
+    border-bottom: 1px solid #e0e4e6;
+    cursor: pointer;
+    white-space: normal;
+    line-height: 1.2;
+}
+
+.sitrem-autocomplete-option:hover,
+.sitrem-autocomplete-option.active {
+    background: #0876ad;
+    color: #fff;
+}
+
+.sitrem-autocomplete-empty {
+    padding: 8px;
+    color: #555;
+    font-style: italic;
+}
+
+.sitrem-manual-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 21000;
+    display: grid;
+    place-items: center;
+    background: rgba(18, 31, 38, 0.36);
+}
+
+.sitrem-manual-modal.hidden { display: none; }
+
+.sitrem-manual-window {
+    width: min(760px, calc(100% - 48px));
+    border: 2px solid #166a9d;
+    background: #e9edef;
+    box-shadow: 4px 5px 14px rgba(0, 0, 0, 0.45);
+    color: #111;
+}
+
+.sitrem-manual-window > header {
+    height: 34px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    background: linear-gradient(#1685c1, #075a91);
+    color: #fff;
+}
+
+.sitrem-manual-window > header strong { font-size: 14px; }
+
+.sitrem-manual-window > header button {
+    width: 36px;
+    height: 34px;
+    margin-left: auto;
+    border: 0;
+    background: #c92d2d;
+    color: #fff;
+    font-size: 20px;
+}
+
+.sitrem-manual-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    padding: 18px;
+}
+
+.sitrem-manual-form label {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.sitrem-manual-form label.wide { grid-column: 1 / -1; }
+
+.sitrem-manual-form input,
+.sitrem-manual-form select,
+.sitrem-manual-form textarea {
+    min-width: 0;
+    width: 100%;
+    border: 1px solid #758087;
+    background: #fff;
+    color: #111;
+    font: 13px Arial, sans-serif;
+}
+
+.sitrem-manual-form input,
+.sitrem-manual-form select { height: 27px; padding: 2px 5px; }
+.sitrem-manual-form textarea { min-height: 76px; padding: 5px; resize: vertical; }
+
+.sitrem-manual-window > footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    padding: 10px 18px;
+    border-top: 1px solid #b4bec2;
+    background: #dde3e6;
+}
+
+.sitrem-manual-window > footer button {
+    min-width: 120px;
+    height: 31px;
+    border: 1px solid #68747a;
+    background: linear-gradient(#fff, #d8dfe2);
+    color: #111;
+    font-weight: 700;
+}
+
+.sitrem-manual-window > footer button.primary {
+    border-color: #16743a;
+    background: #239b4d;
+    color: #fff;
+}
+
+.sitrem-medical-priority-label {
+    grid-template-columns: auto 48px !important;
+}
+
+.sitrem-call-view #sitrem-medical-priority {
+    width: 48px;
+    min-width: 48px;
+    padding: 1px 5px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.sitrem-call-view #sitrem-medical-priority.priority-0 { background: #d71920; color: #fff; }
+.sitrem-call-view #sitrem-medical-priority.priority-1 { background: #f4df42; color: #111; }
+.sitrem-call-view #sitrem-medical-priority.priority-2,
+.sitrem-call-view #sitrem-medical-priority.priority-3 { background: #168b31; color: #fff; }
+
+.sitrem-copy-classification,
+.sitrem-resource-proposal-button {
+    height: 25px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 2px 8px;
+    background: linear-gradient(#fff, #d9dfe1) !important;
+}
+
+.sitrem-medical-resolution-row {
+    width: min(1180px, 88%);
+    margin-top: 7px;
+}
+
+.sitrem-medical-resolution-row label {
+    grid-template-columns: 83px minmax(0, 1fr);
+}
+
+.sitrem-call-view #sitrem-medical-resolution {
+    height: 48px;
+    min-height: 48px;
+    padding: 4px 6px;
+    resize: none;
+    background: #fff;
+    color: #111;
+}
+
+.sitrem-final-proposals-wrap {
+    width: 100%;
+    height: 92px;
+    overflow: auto;
+    border: 1px solid #8f999d;
+    background: #a9a9a9;
+}
+
+.sitrem-final-proposals-table,
+.sitrem-proposals-table,
+.sitrem-operator-notes-table,
+.sitrem-notes-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    background: #fff;
+    color: #111;
+    font-size: 11px;
+}
+
+.sitrem-final-proposals-table th,
+.sitrem-final-proposals-table td,
+.sitrem-proposals-table th,
+.sitrem-proposals-table td,
+.sitrem-operator-notes-table th,
+.sitrem-operator-notes-table td,
+.sitrem-notes-table th,
+.sitrem-notes-table td {
+    height: 23px;
+    padding: 2px 5px;
+    border-right: 1px solid #b8b8b8;
+    border-bottom: 1px solid #c8c8c8;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sitrem-final-proposals-table th,
+.sitrem-proposals-table th,
+.sitrem-operator-notes-table th,
+.sitrem-notes-table th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: linear-gradient(#f7f7f7, #dedede);
+    font-weight: 400;
+}
+
+.sitrem-final-proposals-table th:first-child,
+.sitrem-proposals-table th:first-child,
+.sitrem-operator-notes-table th:first-child,
+.sitrem-notes-table th:first-child { width: 22px; }
+.sitrem-final-proposals-table th:nth-child(2) { width: 245px; }
+.sitrem-final-proposals-table th:nth-child(3) { width: 55px; }
+.sitrem-final-proposals-table th:nth-child(4) { width: 145px; }
+.sitrem-final-proposals-table th:nth-child(5) { width: 125px; }
+.sitrem-final-proposals-table th:nth-child(6) { width: 82px; }
+
+.sitrem-resource-proposals-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: center;
+    background: rgba(20, 32, 38, 0.24);
+}
+
+.sitrem-resource-proposals-modal.hidden { display: none; }
+
+.sitrem-resource-proposals-window {
+    width: min(1280px, 88%);
+    height: min(650px, 76%);
+    min-height: 490px;
+    border: 2px solid #0d49a0;
+    background: #e8e8e3;
+    box-shadow: 5px 7px 18px rgba(0, 0, 0, 0.35);
+}
+
+.sitrem-resource-proposals-window > header {
+    height: 36px;
+    display: flex;
+    align-items: center;
+    padding: 0 11px;
+    background: linear-gradient(#1168d4, #073e9d);
+    color: #fff;
+    font-size: 16px;
+}
+
+.sitrem-resource-proposals-content {
+    height: calc(100% - 36px);
+    display: grid;
+    grid-template-rows: minmax(260px, 1fr) 124px 45px;
+    gap: 8px;
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+.sitrem-proposals-existing,
+.sitrem-proposal-entry {
+    border: 1px solid #575757;
+    background: #efefeb;
+}
+
+.sitrem-proposals-existing {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 48px;
+    column-gap: 10px;
+    padding: 9px;
+}
+
+.sitrem-proposals-table-wrap {
+    grid-column: 1 / -1;
+    overflow: auto;
+    border: 1px solid #696969;
+    background: #9a9a9a;
+}
+
+.sitrem-proposals-table {
+    min-width: 940px;
+}
+
+.sitrem-proposals-table thead tr:first-child th {
+    background: linear-gradient(#d93646, #ae1022);
+    color: #fff;
+}
+
+.sitrem-proposals-table tbody tr.selected td {
+    background: #cb2735;
+    color: #fff;
+}
+
+.sitrem-proposals-table th:nth-child(2) { width: 210px; }
+.sitrem-proposals-table th:nth-child(3) { width: 160px; }
+.sitrem-proposals-table th:nth-child(4) { width: 165px; }
+.sitrem-proposals-table th:nth-child(5) { width: 115px; }
+
+.sitrem-proposals-existing > button,
+.sitrem-proposal-entry > button,
+.sitrem-proposals-footer button {
+    width: 112px;
+    height: 29px;
+    align-self: end;
+    border: 1px solid #777;
+    background: linear-gradient(#fff, #d8d8d3);
+    color: #111;
+}
+
+.sitrem-proposals-existing > button:disabled { color: #888; }
+
+.sitrem-proposal-entry {
+    display: grid;
+    grid-template-columns: minmax(360px, 1fr) 190px 112px;
+    grid-template-rows: 1fr 35px;
+    align-items: end;
+    gap: 5px 70px;
+    padding: 10px 14px;
+}
+
+.sitrem-proposal-entry label {
+    display: grid;
+    grid-template-rows: 20px 29px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.sitrem-proposal-entry select {
+    width: 100%;
+    height: 29px;
+    border: 1px solid #777;
+    background: #fff;
+    color: #111;
+}
+
+.sitrem-proposal-entry > button {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+.sitrem-proposals-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: end;
+}
+
+.sitrem-operator-notes-wrap {
+    grid-column: 1 / -1;
+    height: 115px;
+    overflow: auto;
+    border: 1px solid #8f999d;
+    background: #a9a9a9;
+}
+
+.sitrem-operator-notes-table th:nth-child(3),
+.sitrem-notes-table th:nth-child(3) { width: 150px; }
+
+.sitrem-operator-notes-table th:nth-child(4),
+.sitrem-notes-table th:nth-child(4) { width: 70px; }
+
+.sitrem-notes-modal { z-index: 90; }
+
+.sitrem-assigned-resource-context {
+    position: absolute;
+    z-index: 119;
+    min-width: 156px;
+    padding: 3px;
+    border: 1px solid #63747d;
+    border-radius: 2px;
+    background: #f4f6f7;
+    box-shadow: 3px 5px 12px rgba(0, 0, 0, 0.35);
+}
+
+.sitrem-assigned-resource-context.hidden { display: none; }
+
+.sitrem-assigned-resource-context button {
+    width: 100%;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #111;
+    font: 13px Tahoma, Arial, sans-serif;
+    text-align: left;
+}
+
+.sitrem-assigned-resource-context button:not(:disabled):hover,
+.sitrem-assigned-resource-context button:not(:disabled):focus-visible {
+    outline: 0;
+    background: #287db4;
+    color: #fff;
+}
+
+.sitrem-assigned-resource-context button:disabled {
+    color: #899298;
+    cursor: default;
+}
+
+.sitrem-resource-finalization-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 120;
+    display: grid;
+    place-items: center;
+    background: rgba(18, 29, 35, 0.34);
+}
+
+.sitrem-resource-finalization-modal.hidden { display: none; }
+
+.sitrem-resource-finalization-window {
+    width: min(900px, calc(100% - 56px));
+    border: 2px solid #0c4ca8;
+    border-radius: 3px;
+    background: #e9ecec;
+    box-shadow: 5px 8px 22px rgba(0, 0, 0, 0.42);
+    color: #111;
+    font: 14px Arial, sans-serif;
+}
+
+.sitrem-resource-finalization-window > header {
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 12px;
+    background: #0759bd;
+    color: #fff;
+    box-sizing: border-box;
+}
+
+.sitrem-resource-finalization-window > header span {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 18px;
+}
+
+.sitrem-resource-finalization-window > header button {
+    width: 42px;
+    height: 100%;
+    border: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 0;
+    background: #c74338;
+    color: #fff;
+    font-size: 22px;
+}
+
+.sitrem-resource-finalization-window > header button:hover { background: #ad3028; }
+
+.sitrem-resource-finalization-section {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    border-top: 1px solid #f9c075;
+    border-bottom: 1px solid #a86200;
+    background: #df7d00;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    box-sizing: border-box;
+}
+
+.sitrem-resource-finalization-content {
+    display: grid;
+    gap: 22px;
+    padding: 26px 38px 24px;
+    background: #f2f3f3;
+}
+
+.sitrem-resource-finalization-resource {
+    display: grid;
+    grid-template-columns: 170px minmax(150px, auto) 1fr;
+    align-items: center;
+    gap: 12px;
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid #9ba5a9;
+    background: #fff;
+}
+
+.sitrem-resource-finalization-resource span { color: #555; font-size: 12px; }
+.sitrem-resource-finalization-resource strong { font-size: 18px; }
+.sitrem-resource-finalization-resource small { color: #555; text-align: right; }
+
+.sitrem-resource-state-controls {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+}
+
+.sitrem-resource-state-controls > span {
+    padding: 8px 12px;
+    background: #df7d00;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.sitrem-resource-state-controls > div {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.sitrem-resource-state-controls button {
+    min-width: 0;
+    height: 54px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    column-gap: 6px;
+    padding: 5px 7px;
+    border: 1px solid #68777d;
+    border-radius: 0;
+    background: #fff;
+    color: #111;
+    font: 12px Arial, sans-serif;
+}
+
+.sitrem-resource-state-controls button b {
+    grid-row: 1 / span 2;
+    color: #07517d;
+    font-size: 15px;
+}
+
+.sitrem-resource-state-controls button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sitrem-resource-state-controls button small {
+    color: #555;
+    font-size: 11px;
+}
+
+.sitrem-resource-state-controls button.is-active {
+    background: #90ee90;
+}
+
+.sitrem-resource-state-controls button:disabled:not(.is-active) {
+    opacity: 0.55;
+}
+
+.sitrem-resource-finalization-content > label {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+}
+
+.sitrem-resource-finalization-content > label > span {
+    padding: 8px 12px;
+    background: #df7d00;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.sitrem-resource-finalization-content select {
+    width: 100%;
+    height: 38px;
+    padding: 4px 10px;
+    border: 1px solid #66767d;
+    border-radius: 0;
+    background: #fff;
+    color: #111;
+    font: 16px Arial, sans-serif;
+}
+
+.sitrem-resource-finalization-window > footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 18px;
+    padding: 14px 38px 18px;
+    border-top: 1px solid #aeb7ba;
+    background: #e9ecec;
+}
+
+.sitrem-resource-finalization-window > footer button {
+    min-width: 150px;
+    height: 38px;
+    border: 1px solid #6e7a80;
+    border-radius: 0;
+    background: #f7f8f8;
+    color: #111;
+    font: 14px Arial, sans-serif;
+}
+
+.sitrem-resource-finalization-window > footer button.primary {
+    border-color: #155c94;
+    background: #2686bd;
+    color: #fff;
+}
+
+.sitrem-resource-finalization-window > footer button:disabled { opacity: 0.55; }
+
+@media (max-width: 900px) {
+    .sitrem-resource-finalization-content { padding: 20px; }
+    .sitrem-resource-finalization-content > label { grid-template-columns: 190px minmax(0, 1fr); }
+    .sitrem-resource-finalization-window > footer { padding-right: 20px; }
+}
+
+.sitrem-notes-window {
+    width: min(980px, 74%);
+    height: min(570px, 67%);
+    min-height: 430px;
+}
+
+.sitrem-notes-content {
+    height: calc(100% - 36px);
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) 104px;
+    gap: 8px;
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+.sitrem-notes-existing,
+.sitrem-note-entry {
+    border: 1px solid #575757;
+    background: #efefeb;
+}
+
+.sitrem-notes-existing { padding: 9px; }
+
+.sitrem-notes-table-wrap {
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    border: 1px solid #696969;
+    background: #9a9a9a;
+    box-sizing: border-box;
+}
+
+.sitrem-notes-table { min-width: 760px; }
+
+.sitrem-notes-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: linear-gradient(#f5a900, #de8e00);
+    color: #111;
+}
+
+.sitrem-note-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 10px;
+    padding: 9px;
+}
+
+.sitrem-note-entry textarea {
+    width: 100%;
+    height: 100%;
+    min-height: 70px;
+    padding: 5px 7px;
+    resize: none;
+    border: 1px solid #777;
+    border-radius: 0;
+    background: #fff;
+    color: #111;
+    box-sizing: border-box;
+}
+
+.sitrem-note-actions {
+    display: flex;
+    align-items: end;
+    justify-content: flex-end;
+    gap: 7px;
+}
+
+.sitrem-note-actions button {
+    min-width: 98px;
+    height: 30px;
+    border: 1px solid #777;
+    border-radius: 0;
+    background: linear-gradient(#fff, #d8d8d3);
+    color: #111;
+}
+
+.sitrem-note-actions button:disabled { color: #888; }
+
+.sitrem-call-notes-table,
+.sitrem-resource-table-wrap {
+    overflow: scroll;
+    scrollbar-gutter: stable;
+    background: #fff;
+}
+
+.sitrem-call-notes-table {
+    grid-column: 1 / -1;
+    height: 73px;
+    margin-top: 0;
+}
+
+.sitrem-call-notes-table table,
+.sitrem-resource-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.sitrem-call-notes-table th,
+.sitrem-call-notes-table td,
+.sitrem-resource-table th,
+.sitrem-resource-table td {
+    height: 21px;
+    padding: 2px 5px;
+    border-right: 1px solid #adb5b8;
+    border-bottom: 1px solid #c6ccce;
+    font-weight: 400;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.sitrem-call-notes-table th:first-child { width: 18px; }
+.sitrem-call-notes-table th:nth-child(3) { width: 130px; }
+.sitrem-call-notes-table th:nth-child(4) { width: 70px; }
+
+.sitrem-call-location-tabs button { min-width: 300px; }
+.sitrem-call-location {
+    flex: 0 0 126px;
+    min-width: 1360px;
+    padding: 5px 8px;
+    border-bottom: 1px solid #8f999d;
+}
+
+.sitrem-location-row {
+    display: grid;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 5px;
+}
+.sitrem-location-row-one { grid-template-columns: 1.2fr 2fr 74px 1.2fr; }
+.sitrem-location-row-two { grid-template-columns: 1fr 2.4fr 1fr .55fr .55fr .55fr .55fr .55fr; }
+.sitrem-location-row-three { grid-template-columns: 1fr 1.3fr 1.3fr 2.5fr; }
+.sitrem-location-row-four { grid-template-columns: 1.6fr 1.2fr 100px 100px 92px 94px; }
+.sitrem-location-row button { height: 25px; padding: 2px 7px; }
+
+#sitrem-call-street-name {
+    background: #90ee90 !important;
+}
+
+.sitrem-resource-tools {
+    flex: 0 0 31px;
+    min-width: 1360px;
+    display: flex;
+    border-bottom: 1px solid #aeb7ba;
+}
+.sitrem-resource-tools button {
+    min-width: 83px;
+    border: 0;
+    border-right: 1px solid #abb4b7;
+    background: linear-gradient(#fff, #d9dfe1);
+}
+.sitrem-resource-tools .sitrem-follow-button {
+    width: 128px;
+    margin-left: auto;
+    background: #f0a024;
+    font-weight: 700;
+}
+
+.sitrem-resource-tabs button { min-width: 260px; }
+.sitrem-resource-table-wrap {
+    flex: 1 1 auto;
+    min-height: 30px;
+    background: #a7a7a7;
+}
+
+.sitrem-association-modal { z-index: 95; }
+
+.sitrem-association-window {
+    width: min(1120px, 90%);
+    height: min(610px, 78%);
+    min-height: 470px;
+}
+
+.sitrem-association-content {
+    height: calc(100% - 36px);
+    display: grid;
+    grid-template-rows: 42px minmax(0, 1fr) 58px;
+    gap: 8px;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.sitrem-association-search {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 34px;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+}
+
+.sitrem-association-search input,
+.sitrem-association-search button,
+.sitrem-association-footer select,
+.sitrem-association-footer button {
+    height: 30px;
+    border: 1px solid #777;
+    border-radius: 0;
+    background: #fff;
+    color: #111;
+    font: 12px Tahoma, Arial, sans-serif;
+    box-sizing: border-box;
+}
+
+.sitrem-association-search input { padding: 3px 7px; }
+.sitrem-association-search button,
+.sitrem-association-footer button { background: linear-gradient(#fff, #d8d8d3); }
+
+.sitrem-association-table-wrap {
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid #696969;
+    background: #9a9a9a;
+}
+
+.sitrem-association-table {
+    width: 100%;
+    min-width: 930px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    background: #fff;
+    color: #111;
+    font: 11px Tahoma, Arial, sans-serif;
+}
+
+.sitrem-association-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.sitrem-association-table th,
+.sitrem-association-table td {
+    height: 25px;
+    padding: 2px 5px;
+    border-right: 1px solid #b8b8b8;
+    border-bottom: 1px solid #c8c8c8;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sitrem-association-table th { background: linear-gradient(#f7f7f7, #dedede); font-weight: 400; }
+.sitrem-association-table th:first-child { width: 22px; }
+.sitrem-association-table th:nth-child(2) { width: 145px; }
+.sitrem-association-table th:nth-child(3) { width: 330px; }
+.sitrem-association-table th:nth-child(5) { width: 190px; }
+.sitrem-association-table tbody tr { cursor: pointer; }
+.sitrem-association-table tbody tr:hover td { background: #d9eefb; }
+.sitrem-association-table tbody tr.selected td { background: #0a64ad; color: #fff; }
+
+.sitrem-association-footer {
+    display: grid;
+    grid-template-columns: minmax(340px, 1fr) minmax(180px, 1fr) 112px 112px;
+    align-items: end;
+    gap: 8px;
+}
+
+.sitrem-association-footer label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 7px;
+    font-weight: 700;
+}
+
+.sitrem-association-footer select { width: 100%; }
+.sitrem-association-footer button { min-width: 0; }
+.sitrem-association-footer button:disabled { color: #888; }
+.sitrem-association-footer > span { align-self: center; color: #8c1616; font-weight: 700; }
+#sitrem-assigned-resources-view::-webkit-scrollbar,
+#sitrem-incident-patients-view::-webkit-scrollbar {
+    height: 7px;
+}
+#sitrem-assigned-resources-view::-webkit-scrollbar-track,
+#sitrem-incident-patients-view::-webkit-scrollbar-track {
+    background: #d2d2d2;
+}
+#sitrem-assigned-resources-view::-webkit-scrollbar-thumb,
+#sitrem-incident-patients-view::-webkit-scrollbar-thumb {
+    background: #858585;
+    border: 1px solid #d2d2d2;
+}
+.sitrem-resource-table { min-width: 1750px; font-size: 11px; }
+.sitrem-resource-table th:first-child { width: 20px; }
+.sitrem-resource-table th { width: 88px; }
+.sitrem-resource-table thead { background: #f1f2f2; }
+.sitrem-resource-table tbody td { height: 32px; background: #a7a7a7; }
+.sitrem-resource-table tbody tr[data-callsign] { cursor: pointer; }
+.sitrem-resource-table tbody tr[data-callsign]:hover td { background: #d5e9f5; }
+.sitrem-resource-table tbody tr.reserved:not(.selected) td { background: #fff0a6; }
+.sitrem-resource-table tbody tr.finished:not(.selected) td { background: #d3d7d9; color: #3d464a; }
+.sitrem-resource-table tbody tr.selected td { background: #f3a21c; color: #111; }
+
+#sitrem-assigned-resources-view .sitrem-resource-table { font-size: 10px; }
+#sitrem-assigned-resources-view .sitrem-resource-table th,
+#sitrem-assigned-resources-view .sitrem-resource-table td {
+    height: 22px;
+    padding: 1px 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#sitrem-assigned-resources-view .sitrem-resource-table {
+    min-width: 1380px;
+    table-layout: fixed;
+}
+
+#sitrem-assigned-resources-view .sitrem-resource-table th:nth-child(13),
+#sitrem-assigned-resources-view .sitrem-resource-table td:nth-child(13) {
+    width: 138px;
+    max-width: 138px;
+}
+
+#sitrem-assigned-resources-view .sitrem-resource-table th:nth-child(14),
+#sitrem-assigned-resources-view .sitrem-resource-table td:nth-child(14) { width: 64px; }
+#sitrem-assigned-resources-view .sitrem-resource-table thead,
+#sitrem-assigned-resources-view .sitrem-resource-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+}
+#sitrem-assigned-resources-view .sitrem-resource-table thead th {
+    background: linear-gradient(#fff, #dce2e4);
+    box-shadow: 0 1px 0 #9ea8ac;
+}
+
+#sitrem-assigned-resources-view .sitrem-resource-table th:nth-child(9),
+#sitrem-assigned-resources-view .sitrem-resource-table td:nth-child(9) {
+    width: 150px;
+    max-width: 150px;
+}
+
+.sitrem-resource-destination {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sitrem-patients-table-view.hidden { display: none; }
+.sitrem-patients-table { min-width: 1320px; }
+.sitrem-patients-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+}
+.sitrem-patients-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: linear-gradient(#fff, #dce2e4);
+}
+.sitrem-patients-table tbody td {
+    height: 23px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+.sitrem-patients-table th:nth-child(1) { width: 22px; }
+.sitrem-patients-table th:nth-child(2),
+.sitrem-patients-table th:nth-child(3),
+.sitrem-patients-table th:nth-child(4) { width: 150px; }
+.sitrem-patients-table th:nth-child(5) { width: 120px; }
+.sitrem-patients-table th:nth-child(6) { width: 130px; }
+.sitrem-patients-table th:nth-child(7) { width: 92px; }
+.sitrem-patients-table th:nth-child(8) { width: 92px; }
+.sitrem-patients-table th:nth-child(9) { width: auto; }
+.sitrem-patients-table tbody tr[data-patient-id] { cursor: pointer; }
+.sitrem-patients-table tbody tr[data-patient-id]:hover td { background: #d5e9f5; }
+.sitrem-patients-table tbody tr.selected td { background: #f3a21c; color: #111; }
+
+.sitrem-patients-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 95;
+    display: grid;
+    place-items: center;
+    background: rgba(15, 23, 29, 0.32);
+    backdrop-filter: blur(1px);
+}
+
+.sitrem-patients-modal.hidden { display: none; }
+
+.sitrem-contacts-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 23000;
+    display: grid;
+    place-items: center;
+    background: rgba(18, 29, 34, 0.28);
+}
+
+.sitrem-contacts-modal.hidden { display: none; }
+
+.sitrem-contacts-window {
+    width: min(570px, calc(100% - 36px));
+    max-height: calc(100% - 44px);
+    display: grid;
+    grid-template-rows: 34px minmax(0, 1fr) 25px 43px;
+    overflow: hidden;
+    border: 2px solid #185b91;
+    background: #e9ecec;
+    box-shadow: 5px 7px 18px rgba(0, 0, 0, 0.38);
+    color: #111;
+    font: 12px Tahoma, Arial, sans-serif;
+}
+
+.sitrem-contacts-window > header {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) 36px;
+    align-items: center;
+    padding-left: 8px;
+    background: linear-gradient(#1d7fc0, #10598f);
+    color: #fff;
+}
+
+.sitrem-contacts-window > header strong {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.sitrem-contacts-window > header button {
+    align-self: stretch;
+    border: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 0;
+    background: #c94d45;
+    color: #fff;
+    font: 20px/1 Arial, sans-serif;
+}
+
+.sitrem-contacts-window > header button:hover { background: #b83932; }
+
+.sitrem-contacts-table-wrap {
+    min-height: 0;
+    margin: 10px 10px 4px;
+    overflow: auto;
+    border: 1px solid #7c868a;
+    background: #fff;
+}
+
+.sitrem-contacts-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.sitrem-contacts-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 27px;
+    padding: 0 8px;
+    border-right: 1px solid #aeb6b9;
+    border-bottom: 1px solid #818b8f;
+    background: linear-gradient(#f8f9f9, #d5dadc);
+    color: #111;
+    font-weight: 400;
+    text-align: left;
+}
+
+.sitrem-contacts-table th:nth-child(1) { width: 47%; }
+.sitrem-contacts-table th:nth-child(2) { width: 25%; }
+.sitrem-contacts-table th:nth-child(3) { width: 28%; }
+
+.sitrem-contacts-table td {
+    height: 31px;
+    padding: 0 8px;
+    overflow: hidden;
+    border-right: 1px solid #c5cbcd;
+    border-bottom: 1px solid #c5cbcd;
+    background: #f7f8f8;
+    color: #111;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sitrem-contacts-table tr:nth-child(even) td { background: #edf0f1; }
+.sitrem-contacts-table tr.is-own td { background: #dcefdc; }
+.sitrem-contacts-table td:last-child { padding: 2px 5px; }
+
+.sitrem-contact-status {
+    display: inline-block;
+    min-width: 76px;
+    color: #6a7073;
+    font-weight: 700;
+}
+
+.sitrem-contact-status.is-online { color: #126225; }
+.sitrem-contact-status.is-own { color: #084d17; }
+
+.sitrem-contact-action {
+    width: 100%;
+    height: 25px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 8px;
+    border: 1px solid #858e92;
+    border-radius: 0;
+    background: linear-gradient(#fff, #dce1e3);
+    color: #111;
+    font: 11px Tahoma, Arial, sans-serif;
+}
+
+.sitrem-contact-action:hover:not(:disabled) { background: #fff; border-color: #3b7795; }
+.sitrem-contact-action.is-logout { color: #7b1713; }
+.sitrem-contact-action:disabled { color: #8b9194; background: #e2e5e6; }
+
+.sitrem-contacts-feedback {
+    min-height: 25px;
+    padding: 3px 11px 0;
+    overflow: hidden;
+    color: #7b1713;
+    box-sizing: border-box;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sitrem-contacts-feedback.success { color: #176127; }
+
+.sitrem-contacts-window > footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 6px 10px;
+    border-top: 1px solid #b6bec1;
+    background: #dfe3e4;
+    box-sizing: border-box;
+}
+
+.sitrem-contacts-window > footer button {
+    min-width: 96px;
+    height: 28px;
+    border: 1px solid #7d878b;
+    border-radius: 0;
+    background: linear-gradient(#fff, #d8dddf);
+    color: #111;
+    font: 11px Tahoma, Arial, sans-serif;
+}
+
+.sitrem-resource-calls-window {
+    width: min(690px, calc(100% - 36px));
+    height: min(550px, calc(100% - 44px));
+    grid-template-rows: 34px 47px minmax(0, 1fr) 25px 43px;
+}
+
+.sitrem-resource-call-identity {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-bottom: 1px solid #aeb7bb;
+    background: #dfe3e4;
+}
+
+.sitrem-resource-call-identity label {
+    color: #111;
+    font-weight: 700;
+}
+
+.sitrem-resource-call-identity select {
+    width: 100%;
+    height: 27px;
+    padding: 0 7px;
+    border: 1px solid #7d878b;
+    border-radius: 0;
+    outline: none;
+    background: #fff;
+    color: #111;
+    font: 12px Tahoma, Arial, sans-serif;
+}
+
+.sitrem-resource-calls-table-wrap { margin-top: 8px; }
+.sitrem-resource-calls-table th:nth-child(1) { width: 28%; }
+.sitrem-resource-calls-table th:nth-child(2) { width: 26%; }
+.sitrem-resource-calls-table th:nth-child(3) { width: 18%; text-align: center; }
+.sitrem-resource-calls-table th:nth-child(4) { width: 28%; }
+.sitrem-resource-calls-table td:nth-child(3) { text-align: center; }
+.sitrem-resource-calls-table td:first-child { color: #153f62; font-weight: 700; }
+
+.sitrem-resource-call-status {
+    color: #176127;
+    font-weight: 700;
+}
+
+.sitrem-resource-call-action {
+    width: 100%;
+    height: 25px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid #657c69;
+    border-radius: 0;
+    background: linear-gradient(#fafffa, #cfdfd1);
+    color: #113d1a;
+    font: 700 11px Tahoma, Arial, sans-serif;
+}
+
+.sitrem-resource-call-action:hover:not(:disabled) {
+    border-color: #276b35;
+    background: #f7fff8;
+}
+
+.sitrem-resource-call-action:disabled {
+    border-color: #a3aaac;
+    background: #e1e4e5;
+    color: #7b8285;
+}
+
+.sitrem-patients-window {
+    width: min(1360px, 92%);
+    height: min(520px, 66%);
+    min-height: 440px;
+    display: grid;
+    grid-template-rows: 32px 22px 38px minmax(0, 1fr);
+    border: 1px solid #4e6570;
+    background: #f3f5f6;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.75) inset;
+    font-family: Arial, sans-serif;
+}
+
+.sitrem-patients-window > header {
+    display: grid;
+    grid-template-columns: 20px auto 1fr 34px 34px 40px;
+    align-items: center;
+    gap: 3px;
+    padding-left: 7px;
+    border-bottom: 1px solid #6d9aad;
+    background: linear-gradient(#a8dcee, #78c2df);
+    color: #111;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.sitrem-patients-window > header strong { font-weight: 400; }
+.sitrem-patients-window > header > i { color: #15747c; }
+
+.sitrem-patients-window > header button {
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color: #111;
+    font-size: 14px;
+}
+
+.sitrem-patients-window > header button:hover { background: rgba(255, 255, 255, 0.42); }
+.sitrem-patients-window > header button.close { background: #d6534a; color: #fff; font-size: 18px; }
+.sitrem-patients-window > header button.close:hover { background: #c63f36; }
+
+.sitrem-patient-section-title,
+.sitrem-patient-data-title {
+    display: flex;
+    align-items: center;
+    padding: 0 7px;
+    border-bottom: 1px solid #d77f00;
+    background: linear-gradient(90deg, #ee9400, #f7ad17);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sitrem-patients-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-bottom: 1px solid #b2bec3;
+    background: linear-gradient(#fafafa, #e9edef);
+}
+
+.sitrem-patients-toolbar button {
+    min-width: 132px;
+    height: 28px;
+    padding: 0 9px;
+    overflow: hidden;
+    border: 1px solid #aeb8bd;
+    background: linear-gradient(#fff, #e7ecee);
+    color: #111;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.sitrem-patients-toolbar button i { width: 15px; color: #176a8a; }
+.sitrem-patients-toolbar button:hover:not(:disabled) { border-color: #5796ae; background: #fff; }
+.sitrem-patients-toolbar button:disabled { color: #aaa; }
+
+.sitrem-patient-empty {
+    min-height: 0;
+    background: #eef1f2;
+}
+
+.sitrem-patient-form {
+    min-height: 0;
+    display: grid;
+    grid-template-rows: 22px 58px 48px 118px 44px minmax(0, 1fr);
+    align-content: start;
+    padding: 0 12px;
+    overflow-y: auto;
+    background: #f7f8f8;
+    box-sizing: border-box;
+}
+
+.sitrem-patient-form.hidden { display: none; }
+.sitrem-patient-empty.hidden { display: none; }
+
+.sitrem-patient-data-title { margin: 0 -12px; }
+
+.sitrem-patient-row {
+    display: grid;
+    align-items: center;
+    gap: 13px;
+    min-width: 0;
+}
+
+.sitrem-patient-row-primary { grid-template-columns: 1fr 1fr 1fr 1.45fr; }
+.sitrem-patient-row-secondary { grid-template-columns: .8fr 1fr 1fr .9fr; }
+
+.sitrem-patient-row > label,
+.sitrem-patient-description {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    color: #111;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.sitrem-patient-row-secondary > label:first-child > span {
+    display: grid;
+    grid-template-columns: 52px 88px;
+    gap: 5px;
+}
+
+.sitrem-patient-row input,
+.sitrem-patient-row select,
+.sitrem-patient-description textarea {
+    min-width: 0;
+    width: 100%;
+    height: 28px;
+    border: 1px solid #8f9da4;
+    border-radius: 0;
+    background: #fff;
+    color: #111;
+    padding: 3px 7px;
+    box-sizing: border-box;
+    font: 11px Arial, sans-serif;
+}
+
+.sitrem-patient-row input:focus,
+.sitrem-patient-row select:focus,
+.sitrem-patient-description textarea:focus {
+    border-color: #2785aa;
+    outline: 1px solid rgba(39, 133, 170, 0.2);
+}
+
+.sitrem-patient-row fieldset {
+    height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    margin: 2px 0;
+    padding: 4px 8px;
+    border: 1px solid #a7b1b6;
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.sitrem-patient-row fieldset legend { padding: 0 3px; font-size: 10px; }
+.sitrem-patient-row fieldset label { display: flex; align-items: center; gap: 3px; white-space: nowrap; font-size: 10px; }
+.sitrem-patient-row fieldset input { width: 13px; height: 13px; margin: 0; }
+
+.sitrem-patient-description {
+    grid-template-columns: 108px minmax(0, 1fr);
+    align-items: start;
+    padding-top: 3px;
+}
+
+.sitrem-patient-description textarea { height: 104px; resize: none; }
+
+.sitrem-patient-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    padding-right: 2px;
+    border-top: 1px solid #d5dcdf;
+}
+
+.sitrem-patient-actions button {
+    width: 102px;
+    height: 30px;
+    border: 1px solid #7f8d93;
+    background: linear-gradient(#fff, #dedede);
+    color: #111;
+    font-size: 11px;
+}
+
+.sitrem-patient-actions button:disabled { color: #999; }
+.sitrem-patient-actions button:not(:disabled):hover { border-color: #4d7585; filter: brightness(1.04); }
+.sitrem-patient-actions button.primary { border-color: #247594; background: linear-gradient(#edfaff, #bfe4f2); color: #123f50; font-weight: 700; }
+
+.sitrem-dispatch-view {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #e8ecee;
+    color: #111;
+}
+
+.sitrem-dispatch-view.sitrem-resources-only .sitrem-dispatch-orderbar,
+.sitrem-dispatch-view.sitrem-resources-only .sitrem-dispatch-incidents {
+    display: none;
+}
+
+.sitrem-dispatch-view.sitrem-resources-only #sitrem-dispatch-available,
+.sitrem-dispatch-view.sitrem-resources-only #sitrem-dispatch-selection {
+    display: none;
+}
+
+.sitrem-dispatch-view.sitrem-resources-only .sitrem-dispatch-resources {
+    flex: 1 1 100%;
+}
+
+.sitrem-dispatch-view.sitrem-resources-only .sitrem-dispatch-resources-table tbody tr {
+    cursor: default;
+}
+
+.sitrem-dispatch-toolbar {
+    flex: 0 0 52px;
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid #8f999d;
+    background: linear-gradient(#fafafa, #dde3e5);
+}
+
+.sitrem-dispatch-toolbar button {
+    min-width: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 10px;
+    border: 0;
+    border-right: 1px solid #abb4b7;
+    border-radius: 0;
+    background: transparent;
+    color: #111;
+    font: 11px Tahoma, Arial, sans-serif;
+}
+
+.sitrem-dispatch-toolbar button i { color: #35444b; font-size: 17px; }
+.sitrem-dispatch-toolbar button:hover { background: #fff; }
+.sitrem-dispatch-toolbar button.active { background: #ffe4a3; }
+.sitrem-dispatch-toolbar button:disabled { color: #8c9599; }
+.sitrem-dispatch-toolbar .sitrem-dispatch-primary { background: #edf7ed; font-weight: 700; }
+.sitrem-dispatch-toolbar .sitrem-dispatch-primary i { color: #228c37; }
+.sitrem-dispatch-selection {
+    min-width: 0;
+    margin: auto 12px auto auto;
+    overflow: hidden;
+    color: #294c5c;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sitrem-dispatch-resources,
+.sitrem-dispatch-incidents {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #999;
+}
+
+.sitrem-dispatch-resources { flex: 1 1 54%; }
+.sitrem-dispatch-incidents { flex: 1 1 46%; }
+
+.sitrem-dispatch-resources > header,
+.sitrem-dispatch-incidents > header {
+    flex: 0 0 21px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 6px;
+    border-top: 1px solid #bd7612;
+    border-bottom: 1px solid #a96508;
+    background: #f0a020;
+    color: #111;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sitrem-dispatch-resources > header span,
+.sitrem-dispatch-incidents > header span {
+    min-width: 42px;
+    padding: 1px 6px;
+    background: #fff;
+    text-align: center;
+}
+
+.sitrem-dispatch-table-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: scroll;
+    scrollbar-gutter: stable;
+    background: #9f9f9f;
+}
+
+.sitrem-dispatch-resources-table,
+.sitrem-dispatch-incidents-table {
+    width: max(100%, 1800px);
+    border-collapse: collapse;
+    table-layout: fixed;
+    background: #fff;
+    color: #111;
+    font: 11px Tahoma, Arial, sans-serif;
+}
+
+.sitrem-dispatch-resources-table thead,
+.sitrem-dispatch-incidents-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.sitrem-dispatch-resources-table th,
+.sitrem-dispatch-resources-table td,
+.sitrem-dispatch-incidents-table th,
+.sitrem-dispatch-incidents-table td {
+    height: 23px;
+    padding: 2px 5px;
+    border-right: 1px solid #b7bec1;
+    border-bottom: 1px solid #cdd2d4;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+.sitrem-dispatch-resources-table th,
+.sitrem-dispatch-incidents-table th {
+    background: linear-gradient(#fff, #dce2e4);
+    font-weight: 400;
+}
+
+.sitrem-dispatch-resources-table tbody tr,
+.sitrem-dispatch-incidents-table tbody tr { cursor: pointer; }
+.sitrem-dispatch-resources-table tbody tr:nth-child(even),
+.sitrem-dispatch-incidents-table tbody tr:nth-child(even) { background: #f5f6f6; }
+.sitrem-dispatch-resources-table tbody tr:hover,
+.sitrem-dispatch-incidents-table tbody tr:hover { background: #d9eef9; }
+.sitrem-dispatch-resources-table tbody tr.selected,
+.sitrem-dispatch-incidents-table tbody tr.selected { background: #f3a21c; }
+.sitrem-dispatch-resources-table tbody tr.reserved:not(.selected) { background: #fff0a6; }
+@keyframes sitrem-priority-zero-dispatch-alert {
+    0%, 49% { background: #c81729; color: #fff; }
+    50%, 100% { background: #fff0f1; color: #111; }
+}
+
+.sitrem-dispatch-incidents-table tbody tr.priority-zero-dispatch-pending,
+.sitrem-dispatch-incidents-table tbody tr.priority-zero-dispatch-pending:hover,
+.sitrem-dispatch-incidents-table tbody tr.priority-zero-dispatch-pending.selected {
+    animation: sitrem-priority-zero-dispatch-alert 0.9s steps(1, end) infinite;
+}
+.sitrem-dispatch-resources-table th:first-child,
+.sitrem-dispatch-incidents-table th:first-child { width: 23px; }
+.sitrem-dispatch-resources-table th:nth-child(2) { width: 90px; }
+.sitrem-dispatch-resources-table th:nth-child(3) { width: 125px; }
+.sitrem-dispatch-resources-table th:nth-child(4) { width: 28px; }
+.sitrem-dispatch-resources-table th:nth-child(5) { width: 92px; }
+.sitrem-dispatch-resources-table th:nth-child(n+6):nth-child(-n+12) { width: 77px; }
+.sitrem-dispatch-resources-table th:nth-child(13) { width: 170px; }
+.sitrem-dispatch-resources-table th:nth-child(14) { width: 120px; }
+.sitrem-dispatch-resources-table th:nth-child(15) { width: 280px; }
+.sitrem-dispatch-resources-table th:nth-child(16) { width: 90px; }
+.sitrem-dispatch-incidents-table th:nth-child(2) { width: 125px; }
+.sitrem-dispatch-incidents-table th:nth-child(3),
+.sitrem-dispatch-incidents-table th:nth-child(4) { width: 72px; }
+.sitrem-dispatch-incidents-table th:nth-child(5) { width: 55px; }
+.sitrem-dispatch-incidents-table th:nth-child(6) { width: 130px; }
+.sitrem-dispatch-incidents-table th:nth-child(7) { width: 30px; }
+.sitrem-dispatch-incidents-table th:nth-child(8) { width: 370px; }
+.sitrem-dispatch-incidents-table th:nth-child(9) { width: 125px; }
+.sitrem-dispatch-incidents-table th:nth-child(10) { width: 120px; }
+.sitrem-dispatch-incidents-table th:nth-child(11) { width: 110px; }
+
+.sitrem-dispatch-orderbar {
+    flex: 0 0 48px;
+    display: grid;
+    grid-template-columns: minmax(300px, 1fr) 260px 260px 220px;
+    align-items: center;
+    gap: 14px;
+    padding: 2px 8px;
+    border-top: 4px solid #f0a020;
+    border-bottom: 1px solid #939da1;
+    background: #edf0f1;
+    box-sizing: border-box;
+}
+
+.sitrem-dispatch-orderbar fieldset {
+    min-width: 0;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    margin: 0;
+    padding: 2px 12px;
+    border: 1px solid #aeb5b8;
+}
+
+.sitrem-dispatch-orderbar label { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.sitrem-dispatch-orderbar select { min-width: 130px; height: 24px; border: 1px solid #929a9e; border-radius: 0; background: #fff; }
+
+.sitrem-dispatch-filter-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 21500;
+    display: grid;
+    place-items: center;
+    background: rgba(24, 38, 45, 0.32);
+}
+
+.sitrem-dispatch-filter-modal.hidden { display: none; }
+.sitrem-dispatch-filter-window {
+    width: min(520px, calc(100% - 40px));
+    border: 2px solid #12699d;
+    background: #e8edef;
+    box-shadow: 4px 5px 14px rgba(0, 0, 0, 0.45);
+}
+.sitrem-dispatch-filter-window > header {
+    height: 34px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    background: linear-gradient(#1685c1, #075a91);
+    color: #fff;
+}
+.sitrem-dispatch-filter-window > header button {
+    width: 36px;
+    height: 34px;
+    margin-left: auto;
+    border: 0;
+    border-radius: 0;
+    background: #c92d2d;
+    color: #fff;
+    font-size: 20px;
+}
+.sitrem-dispatch-filter-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 22px;
+    padding: 20px;
+    background: #fff;
+}
+.sitrem-dispatch-filter-options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+}
+.sitrem-dispatch-filter-window > footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px; border-top: 1px solid #aab4b8; }
+.sitrem-dispatch-filter-window > footer button { min-width: 92px; height: 29px; border: 1px solid #6f787c; border-radius: 0; background: linear-gradient(#fff, #d9dfe1); }
+.sitrem-dispatch-filter-window > footer button.primary { background: #187cae; color: #fff; }
+
+.sitrem-statusbar {
+    flex: 0 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    border-top: 1px solid #d8dcde;
+    background: #fff;
+    color: transparent;
+    font-size: 9px;
+}
+
+@media (max-width: 900px), (max-height: 650px) {
+    .sitrem-summa-access-window {
+        width: 88%;
+    }
+
+    .sitrem-summa-access-body h1 {
+        font-size: 19px;
+    }
+
+    .sitrem-summa-access-layout {
+        grid-template-columns: 95px minmax(0, 1fr);
+    }
+
+    .sitrem-summa-hex {
+        height: 115px;
+    }
+
+    .sitrem-summa-person > i {
+        font-size: 62px;
+    }
+
+    .sitrem-summa-access-logo {
+        height: 88px;
+    }
+
+    .sitrem-summa-access-prompt {
+        margin-left: 205px;
+        font-size: 11px;
+    }
+
+    .sitrem-command-strip {
+        grid-template-columns: minmax(260px, 1fr) 80px minmax(300px, 360px);
+    }
+
+    .sitrem-command-icons .sitrem-ptt { margin-left: 4px; }
+}
+
+.sitrem-summa-app select,
+.sitrem-summa-app select:hover,
+.sitrem-summa-app select:focus,
+.sitrem-summa-app select:focus-visible {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+}
+
+.sitrem-call-view input:focus,
+.sitrem-call-view input:focus-visible,
+.sitrem-call-view textarea:focus,
+.sitrem-call-view textarea:focus-visible {
+    border-color: #8d969a !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+}
+
+#sitrem-call-place-type,
+#sitrem-call-place-type:hover,
+#sitrem-call-place-type:focus,
+#sitrem-call-place-type:focus-visible,
+#sitrem-call-street-type,
+#sitrem-call-street-type:hover,
+#sitrem-call-street-type:focus,
+#sitrem-call-street-type:focus-visible,
+#sitrem-call-district,
+#sitrem-call-district:hover,
+#sitrem-call-district:focus,
+#sitrem-call-district:focus-visible,
+#sitrem-call-center-type,
+#sitrem-call-center-type:hover,
+#sitrem-call-center-type:focus,
+#sitrem-call-center-type:focus-visible,
+#sitrem-call-basic-zone,
+#sitrem-call-basic-zone:hover,
+#sitrem-call-basic-zone:focus,
+#sitrem-call-basic-zone:focus-visible {
+    border: 1px solid #8d969a !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+}

@@ -1,0 +1,101 @@
+#tab-plantilla {
+    overflow: hidden;
+}
+
+.plantilla-vistas {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+}
+
+.plantilla-vista {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #0b1120;
+    z-index: 1;
+}
+
+.plantilla-vista.hidden {
+    display: none !important;
+    pointer-events: none;
+}
+
+#vista-alta-empleo .alta-grid {
+    min-height: 0;
+}
+
+.plantilla-notas-panel {
+    min-height: 420px;
+}
+
+.plantilla-notas-lista {
+    min-height: 180px;
+    max-height: 100%;
+}
+
+.plantilla-nota-item {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 0.9rem;
+    padding: 0.75rem 0.85rem;
+}
+
+.plantilla-nota-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.plantilla-nota-cat {
+    font-size: 0.62rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #67e8f9;
+}
+
+.plantilla-nota-fecha {
+    font-size: 0.62rem;
+    color: #64748b;
+}
+
+.plantilla-nota-texto {
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: #e2e8f0;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.plantilla-nota-autor {
+    margin-top: 0.45rem;
+    font-size: 0.62rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.alta-resultado-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-radius: 0.9rem;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    text-align: left;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.alta-resultado-item:hover {
+    background: rgba(34, 197, 94, 0.12);
+    border-color: rgba(74, 222, 128, 0.22);
+}

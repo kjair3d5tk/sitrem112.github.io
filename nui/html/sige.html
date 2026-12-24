@@ -1,0 +1,674 @@
+<header class="mdt-desktop-titlebar sige-main-titlebar">
+        <div class="mdt-desktop-title sige-main-title">
+            <img src="img/logo112.png" alt="112">
+            <strong>SIGE&trade; Formulario principal - [Gesti&oacute;n de Emergencias]</strong>
+        </div>
+        <div class="mdt-desktop-window-controls sige-window-controls">
+            <button type="button" onclick="window.minimizarSige()" title="Minimizar">&minus;</button>
+            <button type="button" data-mdt-window-maximize data-mdt-window-app="gestion112" aria-pressed="false" onclick="window.maximizarSige(this)" title="Maximizar">&#9633;</button>
+            <button type="button" class="mdt-desktop-window-close sige-window-close" onclick="window.cerrarSige()" title="Cerrar">&times;</button>
+        </div>
+    </header>
+
+    <div id="sige-window-body" class="sige-window-body">
+        <div id="sige-login-screen" class="sige-login-screen">
+            <section class="sige-login-dialog" aria-labelledby="sige-login-title">
+                <header class="sige-login-titlebar">
+                    <span>Control de Acceso SIGE / TAS</span>
+                    <button type="button" onclick="window.cerrarSige()" title="Cerrar">&times;</button>
+                </header>
+                <div class="sige-login-content">
+                    <div class="sige-login-brand">
+                        <img src="img/logo112.png" alt="Emergencias 112 Comunidad de Madrid">
+                        <div>
+                            <h2 id="sige-login-title">Inicio de sesi&oacute;n</h2>
+                            <p>Seleccione la aplicaci&oacute;n y el perfil operativo autorizado.</p>
+                        </div>
+                    </div>
+                    <form id="sige-login-form" autocomplete="off">
+                        <fieldset class="sige-login-identity">
+                            <legend>Identificaci&oacute;n</legend>
+                            <label for="sige-login-plate">N&ordm; de placa</label>
+                            <input id="sige-login-plate" type="text" value="CONSULTANDO..." readonly tabindex="-1">
+                            <label for="sige-login-name">Operador</label>
+                            <input id="sige-login-name" type="text" value="" readonly tabindex="-1">
+                        </fieldset>
+                        <div class="sige-login-access-stack">
+                            <fieldset class="sige-login-application-box">
+                                <legend>Aplicaci&oacute;n</legend>
+                                <select id="sige-login-application" disabled>
+                                    <option value="">COMPROBANDO ACCESOS...</option>
+                                </select>
+                            </fieldset>
+                            <fieldset class="sige-login-profile-box">
+                                <legend>Iniciar sesi&oacute;n como</legend>
+                                <select id="sige-login-profile" disabled>
+                                    <option value="">CARGANDO PERFILES...</option>
+                                </select>
+                            </fieldset>
+                            <fieldset id="sige-login-coordinator-agency-box" class="sige-login-coordinator-agency-box hidden">
+                                <legend>Identificarse como agencia</legend>
+                                <select id="sige-login-coordinator-agency-choice">
+                                    <option value="Madrid 112">Madrid 112</option>
+                                    <option value="P. NACIONAL">P. NACIONAL</option>
+                                    <option value="GUARDIA CIVIL">GUARDIA CIVIL</option>
+                                    <option value="P. MUNICIPAL MADRID">P. MUNICIPAL MADRID</option>
+                                    <option value="SUMMA 112">SUMMA 112</option>
+                                    <option value="SAMUR-PC">SAMUR-PC</option>
+                                    <option value="BOMBEROS AYTO">BOMBEROS AYTO</option>
+                                    <option value="BOMBEROS C.M">BOMBEROS C.M</option>
+                                </select>
+                            </fieldset>
+                        </div>
+                        <div id="sige-login-error" class="sige-login-error" aria-live="polite"></div>
+                        <div class="sige-login-actions">
+                            <button id="sige-login-submit" type="submit" disabled>Aceptar</button>
+                            <button type="button" onclick="window.cerrarSige()">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    
+    <div class="w-64 bg-[#d4d4d4] border-r-[3px] border-slate-500 flex flex-col h-full z-10 shrink-0">
+        
+        <div class="bg-gradient-to-b from-gray-700 to-gray-900 p-2 border-b-2 border-black text-center shadow-md">
+            <h1 class="text-white font-black text-base tracking-widest uppercase flex items-center justify-center gap-2">
+                <img src="img/logo112.png" class="h-6" onerror="this.style.display='none'"> SIGE <span class="text-red-500">112</span>
+            </h1>
+        </div>
+
+        <div class="bg-gray-800 p-2 text-center border-b border-gray-600 flex justify-between items-center px-4">
+            <div class="bg-red-600 text-white font-bold px-2 py-0.5 rounded text-[9px] animate-pulse shadow-inner border border-red-800">EN SERVICIO</div>
+            <span id="operator-time-display-seneca" class="font-mono text-sm font-bold text-green-400 bg-black px-2 py-0.5 border border-gray-600 shadow-inner">00:00:00</span>
+            
+        </div>
+
+       <div class="bg-slate-300 p-1.5 text-center border-b-2 border-gray-500">
+            <p class="text-[9px] text-slate-600 font-bold uppercase mb-0.5">Posición Actual:</p>
+            
+            <div id="status-posicion" class="bg-black text-green-500 font-mono text-[10px] py-1 border border-gray-600 font-bold uppercase tracking-wider mb-1.5">
+                NO LOGUEADO
+            </div>
+
+            <div id="sige-coordinator-agency-panel" class="hidden mb-1.5 text-left">
+                <label for="sige-coordinator-agency" class="block text-[8px] text-slate-700 font-black uppercase mb-0.5">Identificarse como agencia</label>
+                <select id="sige-coordinator-agency" onchange="window.sigeCambiarAgenciaCoordinador(this.value)" class="w-full h-6 bg-white border border-gray-600 text-[9px] font-bold text-black px-1">
+                    <option value="Madrid 112">Madrid 112</option>
+                    <option value="P. NACIONAL">P. NACIONAL</option>
+                    <option value="GUARDIA CIVIL">GUARDIA CIVIL</option>
+                    <option value="P. MUNICIPAL MADRID">P. MUNICIPAL MADRID</option>
+                    <option value="SUMMA 112">SUMMA 112</option>
+                    <option value="SAMUR-PC">SAMUR-PC</option>
+                    <option value="BOMBEROS AYTO">BOMBEROS AYTO</option>
+                    <option value="BOMBEROS C.M">BOMBEROS C.M</option>
+                </select>
+            </div>
+            
+            <button onclick="window.cerrarSesionSige()" class="w-full bg-gradient-to-b from-red-800 to-red-950 hover:from-red-700 hover:to-red-900 text-white border border-red-950 py-1.5 rounded flex items-center justify-center gap-2 text-[9px] font-black tracking-widest uppercase transition-colors shadow-sm active:scale-95">
+                <i class="fa-solid fa-power-off"></i> CERRAR SESIÓN
+            </button>
+        </div>
+
+        <div class="sige-operational-only p-1.5 border-b-2 border-gray-500 bg-[#d4d4d4]">
+            <p class="text-[9px] font-black text-slate-700 uppercase tracking-widest mb-1 border-b border-gray-400 pb-0.5 pl-1"><i class="fa-solid fa-tty mr-1"></i> Centralita Telefónica</p>
+            <div class="space-y-1 mb-1.5" id="contenedor-lineas">
+                <button onclick="window.seleccionarLinea(1)" id="btn-linea-1" class="w-full border shadow-sm py-1.5 text-[10px] font-bold flex justify-between px-2 items-center transition-all ring-2 ring-transparent bg-white border-gray-400 text-gray-800"><span class="flex items-center gap-1.5"><i class="fa-solid fa-phone text-gray-400" id="icon-linea-1"></i> LÍNEA 1</span><span id="estado-linea-1" class="text-green-600 text-[8px] px-1 border border-green-300 bg-green-50">LIBRE</span></button>
+                <button onclick="window.seleccionarLinea(2)" id="btn-linea-2" class="w-full border shadow-sm py-1.5 text-[10px] font-bold flex justify-between px-2 items-center transition-all ring-2 ring-transparent bg-white border-gray-400 text-gray-800"><span class="flex items-center gap-1.5"><i class="fa-solid fa-phone text-gray-400" id="icon-linea-2"></i> LÍNEA 2</span><span id="estado-linea-2" class="text-green-600 text-[8px] px-1 border border-green-300 bg-green-50">LIBRE</span></button>
+                <button onclick="window.seleccionarLinea(3)" id="btn-linea-3" class="w-full border shadow-sm py-1.5 text-[10px] font-bold flex justify-between px-2 items-center transition-all ring-2 ring-transparent bg-white border-gray-400 text-gray-800"><span class="flex items-center gap-1.5"><i class="fa-solid fa-phone text-gray-400" id="icon-linea-3"></i> LÍNEA 3</span><span id="estado-linea-3" class="text-green-600 text-[8px] px-1 border border-green-300 bg-green-50">LIBRE</span></button>
+            </div>
+            <div class="grid grid-cols-3 gap-1">
+                <button onclick="window.toggleEspera()" id="btn-espera" class="bg-gray-200 hover:bg-yellow-100 border border-gray-400 text-gray-700 text-[8px] font-black py-1.5 shadow-sm transition-colors flex flex-col items-center justify-center opacity-50 cursor-not-allowed" disabled><i class="fa-solid fa-pause mb-0.5"></i> ESPERA</button>
+                <button onclick="window.transferirLinea()" id="btn-transferir" class="bg-gray-200 border border-gray-400 text-gray-700 text-[8px] font-black py-1.5 shadow-sm flex flex-col items-center justify-center opacity-50 cursor-not-allowed" disabled><i class="fa-solid fa-arrow-right-arrow-left mb-0.5"></i> TRANSF.</button>
+                <button onclick="window.conferenciaLineas23()" id="btn-conferencia" class="bg-gray-200 border border-gray-400 text-gray-700 text-[8px] font-black py-1.5 shadow-sm flex flex-col items-center justify-center opacity-50 cursor-not-allowed" disabled><i class="fa-solid fa-users mb-0.5"></i> CONF.</button>
+            </div>
+
+            <div class="flex gap-1 h-[30px] mt-4 border-t border-slate-300 pt-2 w-full">
+    <input type="text" id="gest-id-origen" class="w-10 bg-slate-200 border border-slate-300 px-1 outline-none text-slate-600 text-center font-bold" readonly title="ID Alertante">
+    <button onclick="window.solicitarRetomarLlamada(true); window.iniciarLlamadaEnLinea();" class="flex-1 bg-green-500 hover:bg-green-400 text-white rounded transition-colors shadow flex items-center justify-center" title="Contestar / Retomar"><i class="fa-solid fa-phone"></i></button>
+    <button onclick="window.rellamada();" class="flex-1 bg-yellow-500 hover:bg-yellow-400 text-white rounded transition-colors shadow flex items-center justify-center" title="Rellamada"><i class="fa-solid fa-phone-flip"></i></button>
+    <button onclick="window.colgarLlamada(window.lineaActiva)" class="flex-1 bg-red-600 hover:bg-red-500 text-white rounded transition-colors shadow flex items-center justify-center" title="Colgar"><i class="fa-solid fa-phone-slash"></i></button>
+</div>
+        </div>
+
+        <div class="sige-operational-only p-1.5 bg-[#d4d4d4] shrink-0">
+            <p class="text-[9px] font-black text-slate-700 uppercase tracking-widest mb-1.5 border-b border-gray-400 pb-0.5 pl-1">Despacho / Intercom</p>
+            <div class="grid grid-cols-2 gap-1 mb-1">
+                
+                <button onclick="window.llamarIntercom('SUMMA EMER')" class="btn-intercom bg-white border border-gray-500 text-black text-[9px] font-black py-2 shadow-sm hover:brightness-110 active:shadow-inner">SUMMA EMER</button>
+                <button onclick="window.llamarIntercom('SUMMA URG')" class="btn-intercom bg-white border border-gray-500 text-black text-[9px] font-black py-2 shadow-sm hover:brightness-110 active:shadow-inner">SUMMA URG</button>
+                
+                <button onclick="window.llamarIntercom('SAMUR')" class="btn-intercom bg-[#ffe599] border border-gray-500 text-black text-[9px] font-black py-2 shadow-sm hover:brightness-110 active:shadow-inner">SAMUR</button>
+                
+                <button onclick="window.llamarIntercom('BOMB MADRID')" class="btn-intercom bg-[#e06666] border border-gray-500 text-black text-[9px] font-black py-2 shadow-sm hover:brightness-110 active:shadow-inner">BOMB MAD</button>
+                <button onclick="window.llamarIntercom('BOMBEROS C.M')" class="btn-intercom bg-[#cc0000] border border-gray-500 text-white text-[9px] font-black py-2 shadow-sm hover:brightness-110 active:shadow-inner">BOMB C.M</button>
+                <button onclick="window.llamarIntercom('JEFE DE SALA')" class="btn-intercom bg-red-700 text-white border border-red-900 text-[9px] font-black py-2 shadow-sm hover:brightness-110 active:shadow-inner">JEFE SALA</button>
+            </div>
+        </div>
+        <div id="panel-llamadas-112" class="flex-1 border-t-2 border-gray-500 pt-1 flex flex-col bg-[#e5e5e5] overflow-hidden">
+            <p class="text-[9px] font-black text-red-700 uppercase tracking-widest mb-1 pb-0.5 pl-2"><i class="fa-solid fa-phone-volume mr-1"></i> Llamadas 112 Entrantes</p>
+            <div id="incoming-calls" class="flex-1 bg-white border border-gray-400 overflow-y-auto p-1 custom-scrollbar shadow-inner relative mx-1 mb-1">
+                <div class="text-center text-slate-400 mt-6 italic font-normal text-[10px]">Líneas libres...</div>
+            </div>
+        </div>
+
+        
+
+
+    </div>
+
+    <div class="flex-1 flex flex-col bg-[#d8d8d8] relative">
+        
+        <div class="bg-[#cfcfcf] flex items-center justify-between text-[10px] font-bold border-b-2 border-slate-500 shrink-0 shadow-sm pl-2 pr-12 h-12">
+            <div class="flex items-center gap-2">
+                <button id="btn-seneca-cerrar" onclick="window.cerrarExpedienteSige()" class="sige-tool-btn w-10 h-10 mr-5 bg-[#d4d4d4] border border-black shadow-[1px_1px_0_#ffffff_inset,-1px_-1px_0_#808080_inset] hover:brightness-110 active:translate-y-px flex items-center justify-center" title="Cerrar Expediente">
+                    <span class="sige-tool-icon sige-icon-cerrar"></span>
+                </button>
+                <button id="btn-seneca-expedientes" onclick="window.abrirExpedientesSige()" class="sige-tool-btn w-10 h-10 bg-[#d4d4d4] border border-black shadow-[1px_1px_0_#ffffff_inset,-1px_-1px_0_#808080_inset] hover:brightness-110 active:translate-y-px flex items-center justify-center" title="Expedientes">
+                    <span class="sige-tool-icon sige-icon-apexp"></span>
+                </button>
+                <button id="btn-seneca-crear" onclick="window.crearExpedienteSige()" class="sige-tool-btn w-10 h-10 bg-[#d4d4d4] border border-black shadow-[1px_1px_0_#ffffff_inset,-1px_-1px_0_#808080_inset] hover:brightness-110 active:translate-y-px flex items-center justify-center" title="Crear Expediente">
+                    <span class="sige-tool-icon sige-icon-crear"></span>
+                </button>
+                <button id="btn-seneca-ajustes" onclick="window.abrirAjustesSige()" class="sige-tool-btn w-10 h-10 bg-[#d4d4d4] border border-black shadow-[1px_1px_0_#ffffff_inset,-1px_-1px_0_#808080_inset] hover:brightness-110 active:translate-y-px flex items-center justify-center" title="Ajustes">
+                    <span class="sige-tool-icon sige-icon-ajustes"></span>
+                </button>
+                <button id="btn-sige-open-tas" onclick="window.irATasDesdeSige()" class="hidden sige-tool-btn sige-open-tas-btn h-10 bg-[#d4d4d4] border border-black shadow-[1px_1px_0_#ffffff_inset,-1px_-1px_0_#808080_inset] hover:brightness-110 active:translate-y-px items-center justify-center" title="Ir a TAS">
+                    <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span>TAS</span>
+                </button>
+            </div>
+            <div class="font-mono text-[11px] text-slate-700 tracking-widest uppercase">SIGE 112</div>
+            <!--
+            <button id="btn-seneca-buscar" onclick="switchSenecaTab('buscar')" class="px-6 py-1.5 bg-slate-200 border-r border-slate-400 hover:bg-slate-100 text-slate-600 uppercase border-t-[3px] border-t-transparent">2. GESTIÓN SIGE (BUSCAR)</button>
+        </div>
+
+            -->
+        </div>
+        <div id="sige-ajustes-modal" class="hidden absolute inset-0 z-[9998] bg-black/35 flex items-center justify-center p-8">
+            <div class="sige-settings-window max-h-[88%] bg-[#d4d0c8] border-2 border-black shadow-2xl flex flex-col text-black font-sans">
+                <div class="bg-[#0b4fa3] text-white h-7 px-2 flex items-center justify-between border-b border-black">
+                    <div class="text-[12px] font-black tracking-wide">AJUSTES SIGE - ACTIVIDAD Y PERMISOS</div>
+                    <button onclick="window.cerrarAjustesSige()" class="bg-[#d4d0c8] text-black border border-white px-2 leading-none font-black">X</button>
+                </div>
+                <nav class="sige-settings-tabs" role="tablist" aria-label="Secciones de ajustes SIGE">
+                    <button id="sige-settings-tab-button-activity" type="button" class="is-active" role="tab" aria-selected="true" onclick="window.cambiarPestanaAjustesSige('activity')">ACTIVIDAD</button>
+                    <button id="sige-settings-tab-button-permissions" type="button" role="tab" aria-selected="false" onclick="window.cambiarPestanaAjustesSige('permissions')">PERMISOS</button>
+                </nav>
+                <div class="sige-settings-panels p-2 min-h-0 overflow-hidden">
+                    <section id="sige-settings-tab-activity" class="sige-settings-panel bg-white border border-black min-h-0 flex flex-col">
+                        <div class="bg-[#efefef] border-b border-black px-2 py-1 text-[11px] font-black flex items-center gap-1 flex-wrap">
+                            <span class="mr-auto">Actividad operadores</span>
+                            <select id="sige-ajustes-periodo" onchange="window.togglePeriodoSige(); window.cargarActividadSige();" class="bg-white border border-gray-600 text-[10px] h-5">
+                                <option value="week">1 semana</option>
+                                <option value="month">1 mes</option>
+                                <option value="all">Desde siempre</option>
+                                <option value="custom">Personalizada</option>
+                            </select>
+                            <input id="sige-ajustes-fecha-inicio" type="date" onchange="window.cargarActividadSige()" class="hidden bg-white border border-gray-600 text-[10px] h-5">
+                            <input id="sige-ajustes-fecha-fin" type="date" onchange="window.cargarActividadSige()" class="hidden bg-white border border-gray-600 text-[10px] h-5">
+                        </div>
+                        <div class="overflow-auto min-h-0 flex-1">
+                            <table class="w-full text-[11px] border-collapse">
+                                <thead class="sticky top-0 bg-[#cfd8e3]">
+                                    <tr>
+                                        <th class="border border-gray-500 px-1 text-left">Operador</th>
+                                        <th class="border border-gray-500 px-1">Puesto</th>
+                                        <th class="border border-gray-500 px-1">Sesiones</th>
+                                        <th class="border border-gray-500 px-1">Total</th>
+                                        <th class="border border-gray-500 px-1">Activa</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sige-ajustes-stats-body">
+                                    <tr><td colspan="5" class="border border-gray-300 px-2 py-2 text-center">SIN DATOS</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="sige-ajustes-session-detail" class="border-t border-black bg-[#f7f7f7] max-h-40 overflow-auto text-[10px]">
+                            <div class="px-2 py-1 text-gray-600">Selecciona un operador para ver sus sesiones.</div>
+                        </div>
+                    </section>
+                    <section id="sige-settings-tab-permissions" class="sige-settings-panel hidden bg-white border border-black min-h-0 flex flex-col">
+                        <div class="sige-permission-toolbar">
+                            <div>
+                                <strong>CONTROL DE ACCESOS</strong>
+                                <span>Permisos individuales por n&ordm; de placa</span>
+                            </div>
+                            <button type="button" onclick="window.nuevoPermisoSige()"><i class="fa-solid fa-plus"></i> NUEVA PLACA</button>
+                        </div>
+                        <div class="sige-permissions-workspace">
+                            <aside class="sige-permission-directory">
+                                <div class="sige-permission-block-title">PLACAS CONFIGURADAS</div>
+                                <label class="sige-permission-search" for="sige-permission-filter">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input id="sige-permission-filter" type="text" oninput="window.filtrarPermisosSige()" placeholder="Buscar placa o perfil">
+                                </label>
+                                <div class="sige-permission-list-wrap">
+                                    <table class="sige-permission-list">
+                                        <thead><tr><th>Placa</th><th>Accesos</th><th>Admin.</th></tr></thead>
+                                        <tbody id="sige-permission-list-body">
+                                            <tr><td colspan="3">CARGANDO...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </aside>
+                            <div class="sige-permission-editor">
+                                <div class="sige-permission-editor-heading">
+                                    <div>
+                                        <strong>EDITOR DE PERMISOS</strong>
+                                        <span>Selecciona los perfiles a los que puede acceder la placa.</span>
+                                    </div>
+                                    <span id="sige-permission-editor-mode">NUEVA PLACA</span>
+                                </div>
+                                <form id="sige-permission-form" class="sige-permission-form">
+                                    <div class="sige-permission-identity">
+                                        <label for="sige-permission-plate">N&ordm; DE PLACA</label>
+                                        <input id="sige-permission-plate" type="text" inputmode="numeric" maxlength="8" placeholder="0000">
+                                        <label class="sige-permission-admin"><input id="sige-permission-admin" type="checkbox"> Administrador de ajustes SIGE</label>
+                                    </div>
+                                    <div class="sige-permission-groups">
+                                        <fieldset>
+                                            <legend>PERFILES SIGE</legend>
+                                            <div class="sige-permission-group-actions">
+                                                <button type="button" onclick="window.sigeTogglePermissionGroup('sige-profile-permission', true)">MARCAR TODO</button>
+                                                <button type="button" onclick="window.sigeTogglePermissionGroup('sige-profile-permission', false)">LIMPIAR</button>
+                                            </div>
+                                            <label><input type="checkbox" name="sige-profile-permission" value="OPERADOR"> OPERADOR</label>
+                                            <label><input type="checkbox" name="sige-profile-permission" value="JEFE DE SALA"> JEFE DE SALA</label>
+                                            <label><input type="checkbox" name="sige-profile-permission" value="COORDINADOR"> COORDINADOR</label>
+                                        </fieldset>
+                                        <fieldset class="sige-tas-permission-fieldset">
+                                            <legend>PERFILES TAS</legend>
+                                            <div class="sige-permission-group-actions">
+                                                <button type="button" onclick="window.sigeTogglePermissionGroup('sige-tas-profile-permission', true)">MARCAR TODO</button>
+                                                <button type="button" onclick="window.sigeTogglePermissionGroup('sige-tas-profile-permission', false)">LIMPIAR</button>
+                                            </div>
+                                            <label><input type="checkbox" name="sige-tas-profile-permission" value="SALA 112"> SALA 112</label>
+                                            <label><input type="checkbox" name="sige-tas-profile-permission" value="SUMMA EMER"> SUMMA EMER</label>
+                                            <label><input type="checkbox" name="sige-tas-profile-permission" value="SUMMA URG"> SUMMA URG</label>
+                                            <label><input type="checkbox" name="sige-tas-profile-permission" value="SAMUR"> SAMUR</label>
+                                            <label><input type="checkbox" name="sige-tas-profile-permission" value="BOMB MADRID"> BOMB MADRID</label>
+                                            <label><input type="checkbox" name="sige-tas-profile-permission" value="BOMBEROS C.M"> BOMBEROS C.M</label>
+                                        </fieldset>
+                                    </div>
+                                    <div class="sige-permission-form-footer">
+                                        <div id="sige-permission-error" class="sige-permission-error" aria-live="polite"></div>
+                                        <div class="sige-permission-actions">
+                                            <button id="sige-permission-delete" type="button" onclick="window.eliminarPermisoSige()" disabled>ELIMINAR</button>
+                                            <button type="submit" class="is-primary">GUARDAR CAMBIOS</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+        <div id="sige-idle-screen" class="sige-idle-bg flex flex-1 relative overflow-hidden bg-[#d8d8d8] border-t border-white"></div>
+
+        <div id="seneca-area-crear" class="sige-record-form hidden flex-1 flex-col overflow-hidden p-2 gap-2 bg-[#cbd5e1]">
+            
+            <div class="sige-record-main flex gap-2 h-[54%] shrink-0">
+                
+                <div class="sige-record-left w-1/2 flex flex-col gap-2 relative z-20">
+                    
+                    <div id="wizard-tipificacion" class="sige-tipification-panel border-2 border-slate-400 bg-white relative text-slate-800">
+    
+    <div class="flex justify-between items-stretch border-b-2 border-black bg-slate-100">
+        <div id="wizard-header-title" class="p-2 font-black uppercase text-sm flex-1 flex items-center tracking-wide">
+            PULSE PARA TIPIFICAR
+        </div>
+        <div id="wizard-header-priority" class="w-56 border-l-2 border-black flex items-center justify-center bg-white transition-colors duration-300" data-priority="1">
+            <select id="wizard-priority-select" class="w-full h-full bg-white px-2 text-[10px] font-black uppercase outline-none cursor-pointer" onchange="window.sigeSeleccionarPrioridad(this.value)" aria-label="Prioridad del incidente">
+                <option value="0">P0 - EMERGENTE</option>
+                <option value="1" selected>P1 - URGENCIA NO DEMORABLE</option>
+                <option value="2">P2 - URGENCIA DEMORABLE</option>
+            </select>
+        </div>
+    </div>
+<!-- BOTÓN GLOBAL DE LIMPIEZA ABSOLUTA (SIEMPRE VISIBLE) -->
+    <div id="wizard-fase-1" class="p-3">
+        <label class="font-bold text-[11px] mb-1 uppercase block text-slate-600">Buscador con tipificación principal</label>
+        <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-2 top-2 text-slate-400 text-xs"></i>
+            <div class="relative w-full">
+    <input type="text" id="wizard-search" 
+           class="w-full border border-slate-400 p-1.5 pl-6 text-xs outline-none focus:border-blue-500 uppercase shadow-sm" 
+           placeholder="Ej: ACCIDENTE, ROBO, FUEGO..." 
+           autocomplete="off">
+    
+    <ul id="wizard-search-results" 
+        class="absolute z-[999999] w-full bg-white border border-slate-300 shadow-xl max-h-48 overflow-y-auto hidden text-[11px]">
+    </ul>
+</div>
+        </div>
+    </div>
+
+    <div id="wizard-fase-2" class="hidden flex border-t border-slate-300 min-h-[150px]">
+        <div class="w-2/3 p-2 border-r border-slate-300 bg-white" id="wizard-questions-list">
+            <p class="text-center italic text-slate-400 text-xs mt-4">Seleccione una categoría para ver las preguntas.</p>
+        </div>
+        <div class="w-1/3 p-2 flex flex-col items-center justify-center bg-slate-50 relative" id="wizard-dynamic-inputs">
+            <i class="fa-solid fa-clipboard-question text-3xl text-slate-300 mb-2"></i>
+            <span class="text-[10px] text-slate-400 text-center">Seleccione una pregunta para responder</span>
+        </div>
+    </div>
+
+    <div id="wizard-fase-3" class="hidden border-t border-slate-300 bg-white flex flex-col sige-tipification-result">
+    
+    <div class="flex flex-row border-b border-slate-300">
+        
+        <div class="w-[65%] p-3 border-r border-slate-200 bg-slate-50 sige-tipification-copy">
+            <p class="text-[10px] uppercase font-black text-slate-500 mb-1 tracking-wider">
+                <i class="fa-solid fa-circle-info mr-1"></i> INSTRUCCIONES DE ACTUACIÓN
+            </p>
+            <p id="wizard-instructions-text" class="text-[11px] text-slate-700 leading-snug"></p>
+            <div class="sige-tipification-edit-inline">
+                <button type="button" onclick="window.modificarTipificacionWizard()">Modificar tipificaci&oacute;n</button>
+                <span>Las agencias propuestas aparecen directamente en la tabla Agencias.</span>
+            </div>
+        </div>
+        
+        <div class="w-[35%] p-3 bg-slate-50 flex flex-col sige-tipification-agencies-legacy">
+            <div class="flex justify-between items-center mb-1">
+                <span class="font-black text-[10px] uppercase text-slate-600 block">ACTIVACIÓN AGENCIAS:</span>
+                <button onclick="window.abrirModificarAgencias()" class="border border-slate-400 bg-white px-2 py-0.5 text-[9px] font-bold uppercase hover:bg-slate-200 transition-colors rounded shadow-sm">
+                    Modificar
+                </button>
+            </div>
+            
+            <div id="wizard-agencies-list" class="text-[11px] font-medium flex flex-wrap gap-1 mt-1 min-h-[30px] items-center"></div>
+            
+            <div id="wizard-agencies-editor" class="hidden mt-2 p-1.5 bg-slate-200 border border-slate-300 rounded flex flex-wrap gap-1 justify-center"></div>
+        </div>
+    </div>
+
+    <div id="wizard-affected-panel" class="hidden sige-affected-count-panel">
+        <label for="wizard-affected-count">N&ordm; PERSONAS AFECTADAS</label>
+        <input id="wizard-affected-count" type="number" min="1" max="999" step="1" inputmode="numeric" placeholder="1" oninput="window.actualizarAfectadosWizard()">
+        <span>Dato obligatorio para esta tipificaci&oacute;n.</span>
+    </div>
+
+    <div class="p-2.5 bg-slate-200 flex justify-end gap-2 items-center sige-tipification-actions">
+        <button id="btn-modificar-tipificacion" onclick="window.modificarTipificacionWizard()" class="sige-tipification-old-edit border border-red-600 text-red-600 bg-white px-3 py-1.5 rounded font-black text-[10px] hover:bg-red-600 hover:text-white transition-colors uppercase tracking-wider shadow-sm">
+            Modificar Tipificación
+        </button>
+        
+        <div class="w-px h-5 bg-slate-400 mx-1"></div>
+        
+       
+        
+        <button onclick="window.mantenerExpedienteSige()" id="btn-gest-borrador" class="bg-amber-600 text-white text-[10px] font-bold px-3 py-1.5 rounded hover:bg-amber-500 transition-colors shadow uppercase">
+            <i class="fa-solid fa-thumbtack"></i><span>Mantener en SIGE</span>
+        </button>
+
+        <button onclick="window.guardarFichaSilenciosa()" id="btn-gest-guardar" class="bg-slate-600 text-white text-[10px] font-bold px-3 py-1.5 rounded hover:bg-slate-500 transition-colors shadow uppercase">
+            <i class="fa-solid fa-box-archive"></i><span>Archivar</span>
+        </button>
+        
+        <button onclick="window.enviarFichaTAS()" id="btn-gest-enviar" class="bg-blue-700 text-white font-black px-5 py-1.5 rounded shadow hover:bg-blue-600 text-[10px] uppercase tracking-wider transition-colors">
+            <i class="fa-solid fa-satellite-dish"></i><span>Emitir al TAS</span>
+        </button>
+    </div>
+</div>
+</div>
+
+                    <div id="sige-agency-state-control" class="sige-agency-state-control">
+                        <div class="sige-classic-section-title">Estado Agencia</div>
+                        <div class="sige-agency-state-selection">
+                            <span id="sige-selected-agency-name">Seleccione una agencia en la tabla de la derecha</span>
+                        </div>
+                        <div id="sige-agency-state-actions" class="sige-agency-state-actions hidden" aria-label="Estados de la agencia seleccionada">
+                            <button type="button" data-state="Envio recurso">Envio recurso</button>
+                            <button type="button" data-state="Pendiente de asignacion de recurso">Pendiente de asignacion</button>
+                            <button type="button" data-state="No envio recurso">No envio recurso</button>
+                            <button type="button" data-state="Despacho anulado">Despacho anulado</button>
+                            <button type="button" data-state="Finalizado">Finalizado</button>
+                            <button type="button" data-state="Recurso en el lugar">Recurso en el lugar</button>
+                            <button type="button" data-state="Asignado">Reiniciar estados</button>
+                        </div>
+                        <div class="sige-agency-state-history-wrap">
+                            <table class="sige-agency-state-history">
+                                <thead><tr><th>Fecha/Hora</th><th>Desde</th><th>Hasta</th><th>Operador</th></tr></thead>
+                                <tbody id="sige-agency-state-history-body">
+                                    <tr><td colspan="4">Sin cambios registrados</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sige-record-right w-1/2 flex flex-col gap-1 relative z-10">
+                    
+                    <div class="sige-expedient-data bg-white border border-slate-400 shadow-sm shrink-0">
+                        <div class="sige-expedient-titlebar">
+                            <span class="font-black text-[10px] tracking-widest text-slate-800 uppercase">DATOS DEL EXPEDIENTE</span>
+                            <span id="gest-incidente-id" class="bg-slate-800 px-2 py-0.5 rounded font-mono text-[9px] font-bold text-white border border-slate-900">CREANDO...</span>
+                        </div>
+                        <div class="sige-expedient-grid">
+                            <label>Creación</label><span id="gest-creacion-fecha">--/--/---- --:--:--</span>
+                            <label>Cambio</label><span id="sige-exp-change-time">--/--/---- --:--:--</span>
+                            <label>T. Act.</label><span id="sige-exp-active-time">00:00:00</span>
+                            <label>Estado</label>
+                            <select id="sige-exp-status" class="sige-exp-status" data-status="ACTIVO" onchange="window.sigeChangeExpedientStatus(this.value)" aria-label="Estado del expediente">
+                                <option value="ACTIVO">ACTIVO</option>
+                                <option value="SIGE">SIGE</option>
+                                <option value="TAS">TAS</option>
+                                <option value="FINALIZADO">FINALIZADO</option>
+                            </select>
+                        </div>
+                        <div class="sige-expedient-association">
+                            <label>EX Asociado</label>
+                            <button id="sige-associated-case" type="button" onclick="window.vincularIncidenteNuevo()" title="Seleccionar expediente asociado">SIN ASOCIAR</button>
+                            <button type="button" class="sige-associated-picker" onclick="window.vincularIncidenteNuevo()" title="Consultar expedientes"><i class="fa-solid fa-folder-open"></i></button>
+                            <label>Fecha Asoc.</label><span id="sige-associated-date">--/--/---- --:--:--</span>
+                        </div>
+                        <div class="sige-expedient-footer">
+                            <span>Tipificación asociada:</span><strong id="sige-associated-case-type">---</strong>
+                            <span>Operador:</span><strong id="lbl-operador-activo">---</strong>
+                        </div>
+                    </div>
+
+                    <div class="sige-agencies-table-panel flex-1 min-h-[112px] bg-white border border-slate-400 shadow-sm flex flex-col overflow-hidden">
+                        <div class="sige-classic-section-title sige-agencies-titlebar">
+                            <span>Agencias</span>
+                            <button type="button" onclick="window.abrirModificarAgencias()" title="A&ntilde;adir o quitar agencias"><i class="fa-solid fa-pen-to-square"></i> Modificar agencias</button>
+                        </div>
+                        <div class="overflow-y-auto custom-scrollbar flex-1 bg-slate-50">
+                            <table class="w-full table-fixed text-left border-collapse text-[9px] leading-none">
+    <thead class="bg-[#b5c2d3] border-b border-gray-400 text-slate-800 uppercase sticky top-0">
+        <tr>
+            <th class="border-r border-gray-400 p-0 w-6"></th>
+            <th class="border-r border-gray-400 p-0.5 font-bold text-center w-24">AGENCIA</th>
+            <th class="border-r border-gray-400 p-0.5 font-bold text-center">ESTADO</th>
+            <th class="border-r border-gray-400 p-0.5 font-bold text-center w-24">OPERADOR</th>
+            <th class="p-0.5 font-bold text-center w-14">HORA</th>
+        </tr>
+    </thead>
+    <tbody id="seneca-view-states">
+        <tr><td colspan="5" class="text-center italic text-slate-500 py-4">Esperando emisión del aviso...</td></tr>
+    </tbody>
+</table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="sige-dispatch-fields flex gap-1 h-[158px] shrink-0 relative z-[100] mt-1">
+                <div class="sige-included-calls-panel w-[29%] bg-white border border-slate-400 shadow-sm flex flex-col overflow-hidden">
+                    <div class="sige-classic-section-title">Llamadas Incluidas</div>
+                    <div class="flex-1 min-h-0 overflow-auto custom-scrollbar">
+                        <table class="sige-included-calls-table">
+                            <thead><tr><th>Fecha/Hora</th><th>ANI</th><th>Localizacion</th><th>Operador</th><th>Ap</th><th>En</th></tr></thead>
+                            <tbody id="sige-included-calls-body">
+                                <tr><td colspan="6" class="sige-included-empty">Sin llamadas incluidas</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                
+                <div class="w-[19%] bg-white border border-slate-400 shadow-sm flex flex-col p-1">
+                    <span class="text-[9px] font-black uppercase tracking-widest text-slate-700 mb-0.5 border-b border-slate-300 pb-0.5"><i class="fa-solid fa-clipboard text-yellow-600 mr-1"></i> Notas Iniciales</span>
+                    <textarea id="gest-input-comentario" onkeydown="if(event.key === 'Enter' && !event.shiftKey){event.preventDefault();window.enviarComentarioSige('gest-input-comentario');}" class="flex-1 min-h-0 border border-slate-300 bg-[#fffae6] p-1.5 text-[10px] font-bold text-slate-800 outline-none resize-none focus:border-yellow-500 shadow-inner" placeholder="Escribe el comentario y pulsa Enter para enviarlo..."></textarea>
+                </div>
+
+                <div class="w-[52%] flex gap-1">
+                    
+                    <div class="w-[32%] bg-white border border-slate-400 shadow-sm flex flex-col p-1">
+                        <div class="font-black text-[9px] uppercase tracking-widest text-slate-700 border-b border-slate-300 pb-0.5 mb-0.5"><i class="fa-solid fa-user text-blue-600 mr-1"></i> Alertante</div>
+                        <label class="text-[8px] leading-none text-slate-500 font-bold mb-0.5">TELÉFONO</label>
+                        <input type="text" id="gest-telf" class="w-full h-5 bg-slate-50 border border-slate-300 text-[10px] font-bold text-slate-800 px-1 outline-none focus:border-blue-500 shadow-inner mb-0.5" placeholder="Telf...">
+                        <label class="text-[8px] leading-none text-slate-500 font-bold mb-0.5">NOMBRE</label>
+                        <input type="text" id="gest-nombre" class="w-full h-5 bg-slate-50 border border-slate-300 text-[10px] font-bold text-slate-800 px-1 outline-none focus:border-blue-500 shadow-inner" placeholder="Nombre...">
+                    </div>
+
+                    <div class="w-[68%] bg-white border border-slate-400 shadow-sm flex flex-col p-1 relative z-[100] sige-location-fields">
+<div class="font-black text-[9px] uppercase tracking-widest text-slate-700 border-b border-slate-300 pb-0.5 mb-0.5 flex justify-between items-center">
+    <span class="flex items-center"><i class="fa-solid fa-location-crosshairs text-red-600 mr-1"></i> Dirección Exacta</span>
+    <div class="flex items-center gap-2">
+        <button onclick="window.abrirMapaGPS()" class="bg-blue-600 hover:bg-blue-500 text-white px-2 py-0.5 rounded border border-blue-800 shadow text-[8px] transition-colors flex items-center gap-1 active:scale-95">
+            <i class="fa-solid fa-map-location-dot"></i> ABRIR GPS
+        </button>
+        <span id="aviso-ubi-ok" class="hidden text-[8px] text-green-600"><i class="fa-solid fa-check"></i> OK</span>
+    </div>
+</div>                        <div class="flex gap-1 mb-0.5">
+                            <div class="w-1/2 flex flex-col">
+                                <label class="text-[8px] text-slate-500 font-bold mb-0.5">ENTORNO</label>
+                                <select id="wizard-entorno" onchange="window.actualizarEntornoWizard()" class="w-full h-5 bg-slate-50 border border-slate-300 text-[9px] font-bold text-slate-800 px-1 outline-none cursor-pointer focus:border-blue-500 shadow-inner">
+                                    <option value="">-- ENTORNO --</option>
+                                    <option value="CARRETERA">CARRETERA</option>
+                                    <option value="DOMICILIO">DOMICILIO</option>
+                                    <option value="METRO">METRO</option>
+                                    <option value="RENFE">RENFE</option>
+                                    <option value="VIA PUBLICA">VIA PUBLICA</option>
+                                    <option value="ESTABLECIMIENTO">ESTABLECIMIENTO</option>
+                                    <option value="RESIDENCIA">RESIDENCIA</option>
+                                    <option value="HOSPITAL">HOSPITAL</option>
+                                    <option value="COMISARIA">COMISARIA</option>
+                                    <option value="AEROPUERTO">AEROPUERTO</option>
+                                    <option value="CENTRO DE ESTUDIOS">CENTRO DE ESTUDIOS</option>
+                                    <option value="LOCAL PUBLICO">LOCAL PUBLICO</option>
+                                </select>
+                            </div>
+                            <div class="w-1/2 flex flex-col">
+                                <label class="text-[8px] text-slate-500 font-bold mb-0.5">MUNICIPIO *</label>
+                                <select id="gest-municipio" onchange="window.validarUbicacion()" class="w-full h-5 bg-slate-50 border border-slate-300 text-[9px] font-bold text-slate-800 px-1 outline-none cursor-pointer focus:border-blue-500 shadow-inner">
+                                    <option value="">-- MUNICIPIO --</option>
+                                    <option value="MADRID">MADRID</option>
+                                    <option value="MAJADAHONDA">MAJADAHONDA</option>
+                                    <option value="BOADILLA">BOADILLA</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex gap-1 mb-0.5">
+                            <div class="w-[22%] flex flex-col shrink-0">
+                                <label class="text-[8px] text-slate-500 font-bold mb-0.5">TIPO DE VÍA</label>
+                                <select id="gest-street-type" class="w-full h-5 bg-slate-50 border border-slate-300 text-[9px] font-bold text-slate-800 px-1 outline-none cursor-pointer focus:border-blue-500 shadow-inner">
+                                    <option value=""></option><option value="ACCESO">ACCESO</option><option value="AVENIDA">AVENIDA</option><option value="CALLE">CALLE</option><option value="CAÑADA">CAÑADA</option><option value="CAMINO">CAMINO</option><option value="CARRETERA">CARRETERA</option><option value="PASEO">PASEO</option><option value="PLAZA">PLAZA</option><option value="RONDA">RONDA</option><option value="TERMINAL">TERMINAL</option><option value="TRAVESIA">TRAVESIA</option>
+                                </select>
+                            </div>
+                            <div class="min-w-0 flex-1 flex flex-col">
+                                <label class="text-[8px] text-slate-500 font-bold mb-0.5">NOMBRE DE VÍA *</label>
+                                <input type="text" id="gest-calle" oninput="window.validarUbicacion()" class="w-full h-5 bg-slate-50 border border-slate-300 text-[10px] font-bold text-slate-800 px-1 outline-none focus:border-blue-500 shadow-inner" placeholder="Ej: Gran Vía">
+                            </div>
+                        </div>
+                        <div class="flex gap-1">
+                            <label class="w-[16%] shrink-0 flex flex-col text-[8px] text-slate-500 font-bold">TIPO NUM.<select id="gest-number-type" class="w-full h-5 bg-slate-50 border border-slate-300 text-[9px] font-bold text-slate-800 px-1 outline-none"><option value="NUM.">NUM.</option><option value="KM">KM</option></select></label>
+                            <label class="min-w-0 flex-1 flex flex-col text-[8px] text-slate-500 font-bold">NUM.<input type="text" id="gest-numero" class="w-full h-5 bg-slate-50 border border-slate-300 text-[9px] font-bold text-slate-800 px-1 outline-none"></label>
+                            <label class="min-w-0 flex-1 flex flex-col text-[8px] text-slate-500 font-bold">BLQ.<input type="text" id="gest-block" class="w-full h-5 bg-slate-50 border border-slate-300 text-[9px] font-bold text-slate-800 px-1 outline-none"></label>
+                            <label class="min-w-0 flex-1 flex flex-col text-[8px] text-slate-500 font-bold">ESCAL.<input type="text" id="gest-stair" class="w-full h-5 bg-slate-50 border border-slate-300 text-[9px] font-bold text-slate-800 px-1 outline-none"></label>
+                            <label class="min-w-0 flex-1 flex flex-col text-[8px] text-slate-500 font-bold">PISO<input type="text" id="gest-floor" class="w-full h-5 bg-slate-50 border border-slate-300 text-[9px] font-bold text-slate-800 px-1 outline-none"></label>
+                            <label class="min-w-0 flex-1 flex flex-col text-[8px] text-slate-500 font-bold">PUERTA<input type="text" id="gest-door" class="w-full h-5 bg-slate-50 border border-slate-300 text-[9px] font-bold text-slate-800 px-1 outline-none"></label>
+                            <input type="hidden" id="gest-acceso" value="">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-1 bg-white border border-slate-400 shadow-sm flex flex-col overflow-hidden relative z-50 mt-2">
+                <div class="bg-slate-800 p-1 border-b-2 border-black flex justify-between items-center shrink-0 pl-3 pr-1">
+                    <span class="text-[10px] font-black uppercase tracking-widest text-white"><i class="fa-solid fa-comments mr-2 text-slate-400"></i> Comentarios</span>
+                </div>
+                <div class="overflow-auto custom-scrollbar flex-1 bg-white p-0" id="sige-comments-scroll">
+                    <table class="sige-comments-table">
+                        <colgroup>
+                            <col class="sige-comments-col-logo">
+                            <col class="sige-comments-col-agency">
+                            <col class="sige-comments-col-time">
+                            <col class="sige-comments-col-operator">
+                            <col>
+                            <col class="sige-comments-col-call">
+                            <col class="sige-comments-col-flag">
+                            <col class="sige-comments-col-flag">
+                            <col class="sige-comments-col-flag">
+                            <col class="sige-comments-col-flag">
+                            <col class="sige-comments-col-type">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>Agencia</th>
+                                <th>Tiempo</th>
+                                <th>Operador</th>
+                                <th>Comunicación</th>
+                                <th>Código Llamada</th>
+                                <th>ANI</th>
+                                <th>An</th>
+                                <th>Pu</th>
+                                <th>E</th>
+                                <th>Tipo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gest-seguimiento-log">
+                            <tr><td colspan="11" class="sige-comments-empty">Esperando apertura de expediente para registrar comentarios...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="seneca-area-buscar" class="hidden flex-1 flex-col p-1 bg-[#d4d0c8] gap-1 overflow-hidden border-t-2 border-slate-500">
+            <nav class="sige-explorer-categories" aria-label="Categor&iacute;as de expedientes">
+                <button type="button" class="is-active" data-sige-category="ABIERTOS" onclick="window.sigeSetExplorerCategory('ABIERTOS', this)">1.- ABIERTOS</button>
+                <button type="button" data-sige-category="PROPIOS" onclick="window.sigeSetExplorerCategory('PROPIOS', this)">2.- PROPIOS</button>
+                <button type="button" data-sige-category="PROGRAMADOS" onclick="window.sigeSetExplorerCategory('PROGRAMADOS', this)">3.- PROGRAMADOS</button>
+                <button type="button" data-sige-category="CERRADOS" onclick="window.sigeSetExplorerCategory('CERRADOS', this)">4.- CERRADOS</button>
+                <button type="button" data-sige-category="TODOS" onclick="window.sigeSetExplorerCategory('TODOS', this)">5.- TODOS</button>
+                <button type="button" data-sige-category="IMPORTANTES" onclick="window.sigeSetExplorerCategory('IMPORTANTES', this)">6.- IMPORTANTES</button>
+            </nav>
+            <div class="sige-explorer-search">
+                <div class="flex-1">
+                    <label for="buscador-seneca">Buscar</label>
+                    <input type="text" id="buscador-seneca" onkeyup="window.filtrarRegistro112(false)" placeholder="Nº, fecha, tipificación, ubicación, operador o estado">
+                </div>
+                <div class="sige-explorer-origin-filter sige-explorer-date-order">
+                    <label for="sige-explorer-date-order">Orden fecha/hora</label>
+                    <select id="sige-explorer-date-order" onchange="window.filtrarRegistro112(false)">
+                        <option value="DESC" selected>DESCENDENTE</option>
+                        <option value="ASC">ASCENDENTE</option>
+                    </select>
+                </div>
+                <button type="button" id="sige-explorer-refresh" onclick="window.cargarRegistro112Tab(this)" title="Actualizar lista"><i class="fa-solid fa-rotate-right"></i></button>
+            </div>
+            
+            <div class="sige-explorer-list custom-scrollbar">
+                <table class="sige-explorer-table">
+                    <thead>
+                        <tr>
+                            <th class="w-32">Nº EXPEDIENTE</th>
+                            <th class="w-36">FECHA/HORA</th>
+                            <th class="w-56">TIPIFICACIÓN</th>
+                            <th>UBICACIÓN</th>
+                            <th class="w-24">ESTADO</th>
+                            <th class="w-40">OPERADOR</th>
+                            <th class="w-32">ACCIONES</th>
+                        </tr>
+                    </thead>
+                    <tbody id="seneca-registro-112-list"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
