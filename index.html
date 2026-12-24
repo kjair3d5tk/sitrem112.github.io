@@ -284,9 +284,9 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .pc-start-footer strong,.pc-start-footer small{display:block;font-size:12px}
 .pc-start-footer small{font-size:10px;color:#4b6380;margin-top:3px}
 .pc-window-layer{position:absolute;inset:0;pointer-events:none;isolation:isolate}
-.pc-window{position:absolute;top:0;left:0;display:flex;flex-direction:column;width:var(--program-width,min(1140px,calc(100% - 30px)));min-width:min(280px,100%);height:var(--program-height,min(740px,calc(100% - 24px)));pointer-events:auto;background:#111a2b;border:1px solid #90aad4;border-radius:10px;overflow:hidden;box-shadow:0 19px 60px #060e20b0}
+.pc-window{position:absolute;top:0;left:0;display:flex;flex-direction:column;width:var(--program-width);height:var(--program-height);pointer-events:auto;background:#111a2b;border:1px solid #90aad4;border-radius:10px;overflow:hidden;box-shadow:0 19px 60px #060e20b0}
 .pc-window[hidden]{display:none}
-.pc-window.expanded{left:0!important;top:0!important;width:100%;height:100%;border-radius:0}
+.pc-window.expanded{left:0!important;right:0;top:0!important;width:min(100%,var(--max-app-width,100%));height:100%;margin-inline:auto;border-radius:0}
 .pc-titlebar{height:35px;flex:none;display:flex;align-items:center;justify-content:space-between;background:#dce7f8;color:#182a45;touch-action:none;user-select:none;gap:8px}
 .native-chrome .pc-titlebar:not(:focus-within){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pc-titlebar strong{font-size:12px;padding-left:9px;display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -294,8 +294,15 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .pc-win-actions button{width:39px;height:100%;border:0;border-left:1px solid #afc0d8;background:transparent;color:#243651;display:grid;place-items:center;font-size:13px}
 .pc-win-actions button:hover{background:#bfcee5}.pc-win-actions button[data-action=win-close]:hover{background:#c33242;color:#fff}
 .pc-screen{flex:1;position:relative;min-height:0;min-width:0;overflow:hidden;background:#0e1725;display:grid;place-items:center}
-.pc-screen iframe{position:absolute;width:1600px;height:900px;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--frame-scale,.7));border:0;background:#111a2a;transform-origin:center}
-.pc-screen.loading iframe{visibility:hidden}
+.pc-screen:has(.pc-frame-surface):not(.loading){display:block;overflow:auto;overscroll-behavior:contain}
+.pc-frame-surface{position:relative;overflow:hidden;width:100%;height:100%}
+.pc-frame-surface iframe{position:absolute;display:block;top:0;left:0;border:0;background:#111a2a;transform-origin:top left}
+.pc-screen.loading .pc-frame-surface{display:none}
+.pc-resize-grip{position:absolute;z-index:2;right:0;bottom:0;width:20px;height:20px;background:#dce7f8e6;border:0;border-top-left-radius:7px;cursor:nwse-resize;touch-action:none}
+.pc-resize-grip::after{content:"";position:absolute;inset:5px 3px 3px 5px;background:repeating-linear-gradient(135deg,transparent 0 3px,#52769f 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.pc-resize-grip:hover,.pc-resize-grip:focus-visible{background:#e8f4ff}
+.pc-window.expanded .pc-resize-grip{display:none}
+.pc-window.resizing iframe{pointer-events:none}
 .pc-screen>p{padding:10px;max-width:360px;text-align:center;color:#d2e0f6;font-size:13px}
 .pc-win-info{padding:5px 9px;background:#182740;border-top:1px solid #4e6382;color:#c9d9f0;font-size:11px;line-height:1.3}
 .pc-admin{width:100%;height:100%;overflow:auto;background:#162135}
@@ -309,20 +316,20 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
   .shortcut .badge-icon{width:36px;height:36px;font-size:18px}.shortcut>span:last-child{font-size:10px}
   .pc-stamp,.pc-profile,.pc-head .tag,.pc-tray>.i{display:none}
   .pc-taskbar{grid-template-columns:minmax(0,1fr) auto}.pc-tasks{max-width:75vw}.pc-taskbar>.pc-profile{display:none}
-  .pc-window{width:calc(100% - 3px);min-width:0;height:calc(100% - 4px)}
   .pc-start-body{padding:15px 12px 14px}.pc-start-footer{padding:8px 12px}
   .start-results{grid-template-columns:repeat(4,minmax(0,1fr))}
   .pc-taskbar .icon-button{width:32px;min-width:32px}
-  .pc-screen:has(iframe){display:block;overflow:auto}
-  .pc-screen iframe{position:relative;top:0;left:0;width:900px;height:506px;transform:none;display:block}
-  .pc-screen.loading iframe{display:none}
 }
 
 .pc-taskbar{grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(max-content,1fr)}
 .pc-tasks{max-width:min(63vw,1050px);align-items:center;gap:4px;scrollbar-width:thin}
-.desk-tab{position:relative;display:flex;align-items:center;min-width:38px;flex-shrink:0;border-radius:6px;transition:background .16s,box-shadow .16s}
+.desk-tab{position:relative;display:flex;align-items:center;min-width:38px;flex:0 1 auto;border-radius:6px;transition:background .16s,box-shadow .16s}
+.pc-tasks>.icon-button{flex:none}
 .pc-tasks .desk-tab .icon-button[data-action=task]{display:flex;gap:7px;align-items:center;padding:4px 7px;border:0}
-.pc-tasks .running .icon-button[data-action=task]{width:auto;max-width:170px;padding-right:24px}
+.pc-tasks .desk-tab.running{min-width:62px;flex-shrink:2}
+.pc-tasks .desk-tab.running:has([aria-pressed=true]){flex-shrink:.4}
+.pc-tasks .running .icon-button[data-action=task]{width:auto;max-width:min(100%,168px);padding-right:23px}
+.pc-tasks .running [data-action=task][aria-pressed=true]{max-width:min(100%,214px)}
 .pc-tasks .desk-tab .badge-icon{width:24px;height:24px;font-size:14px;box-shadow:none;border-radius:6px;flex:none}
 .desk-tab .tab-caption{overflow:hidden;text-overflow:ellipsis;font-size:11px;white-space:nowrap;font-weight:600}
 .desk-tab.running{background:#ffffff80}
@@ -363,13 +370,13 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 @media(max-width:620px){
   .pc-taskbar{padding:0 4px;gap:2px}
   .pc-tasks .running .icon-button[data-action=task]{padding:4px;width:34px}
+  .pc-tasks .desk-tab.running{min-width:36px}
   .desk-tab .tab-caption,.desk-tab .tab-close,.pc-tray time{display:none}
+  .pc-tasks .running [data-action=task][aria-pressed=true]{width:auto}
+  .desk-tab [aria-pressed=true] .tab-caption{display:block;max-width:62px}
 }
 
-.pc-window[data-window=phone]:not(.expanded){
-  width:min(685px,100%);height:min(675px,100%);
-  border:1px solid #536478;box-shadow:0 14px 45px #06132ca6
-}
+.pc-window[data-window=phone]{border:1px solid #536478;box-shadow:0 14px 45px #06132ca6}
 .pc-window[data-window=phone] .pc-screen{background:radial-gradient(ellipse at 50% 30%,#688096,#26394f 85%);container-type:size;display:grid;place-items:center}
 .ph-wrap{height:min(92cqh,87cqw);aspect-ratio:1.045;position:relative;container-type:size;isolation:isolate}
 .ph-unit{width:100%;height:100%;background:linear-gradient(115deg,#353a3d,#242629 54%,#363a3c 100%);border-radius:4.8cqw;box-shadow:inset 2px 3px 4px #ffffff36,inset -4px -6px 6px #0008,0 11px 0 #111416,0 20px 24px #0813217a;display:grid;grid-template-columns:24% 54% 22%;padding:2.5cqw 2.2cqw 3.2cqw;color:#e3e7e6;font-family:Arial,sans-serif;outline:0;position:relative}
@@ -1704,7 +1711,7 @@ function pressPhone(action,key='') {
   renderPhone();
 }
 document.addEventListener('keydown',event=>{
-  if (ui.active!=='phone'||dialog.open||event.ctrlKey||event.metaKey||event.altKey) return;
+  if (event.defaultPrevented||ui.active!=='phone'||dialog.open||event.ctrlKey||event.metaKey||event.altKey) return;
   const action={Enter:'ok',Backspace:'left',Escape:'exit',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',End:'hangup'}[event.key];
   if (event.key==='Enter'&&event.target.closest('button')&&!dialBuffer) return;
   if (action||/^[0-9*#]$/.test(event.key)) {
@@ -1712,6 +1719,132 @@ document.addEventListener('keydown',event=>{
     pressPhone(action||'digit',event.key);
   }
 });
+
+// Tamaño inicial en el escritorio y espacio mínimo para leer cada interfaz.
+const horizontalLayout = { width: 1210, height: 680, viewport: [1600, 900] };
+const windowLayouts = {
+  admin: { width: 1140, height: 700 },
+  phone: { width: 685, height: 640, maxWidth: 900 },
+  civil: { width: 570, height: 735, maxWidth: 760, responsive: true, minContentWidth: 320 },
+  resources: { width: 410, height: 670, maxWidth: 570, responsive: true, minContentWidth: 320 },
+  summaMobile: { width: 1120, height: 630, viewport: [1600, 900] }
+};
+const windowLayout = id => windowLayouts[id] || horizontalLayout;
+const fit = (value, limit) => Math.round(Math.max(0, Math.min(value, limit)));
+
+function sizeRecord(id, dimensions) {
+  const key = 'mdt-window-size:' + ui.user.user + ':' + displayNumber + ':' + id;
+  try {
+    if (dimensions === null) localStorage.removeItem(key);
+    else if (dimensions) localStorage.setItem(key, JSON.stringify(dimensions));
+    else {
+      const saved = JSON.parse(localStorage.getItem(key) || 'null');
+      if (saved?.width > 0 && saved?.height > 0) return saved;
+    }
+  } catch { /* El tamaño se puede ajustar durante la sesión. */ }
+  return null;
+}
+
+function fitProgramWindow(entry) {
+  const { element, dimensions } = entry;
+  const canvas = element.parentElement;
+  const layout = windowLayout(element.dataset.window);
+  const chrome = (element.classList.contains('native-chrome') ? 0 : 35)
+    + (element.querySelector('.pc-win-info')?.offsetHeight || 0) + 2;
+  const availableWidth = canvas.clientWidth;
+  const availableHeight = canvas.clientHeight;
+  const preferredWidth = dimensions?.width ?? layout.width;
+  const preferredHeight = dimensions?.height ?? layout.height + chrome;
+  const scale = !dimensions && layout.viewport
+    ? Math.min(1, (availableWidth - 24) / preferredWidth, (availableHeight - chrome - 24) / layout.height)
+    : 1;
+  const width = fit(Math.max(260, preferredWidth * scale), availableWidth);
+  const height = fit(Math.max(220, dimensions ? preferredHeight : layout.height * scale + chrome), availableHeight);
+  element.style.setProperty('--program-width', width + 'px');
+  element.style.setProperty('--program-height', height + 'px');
+  if (layout.maxWidth) element.style.setProperty('--max-app-width', layout.maxWidth + 'px');
+}
+
+function positionProgramWindow(element, x, y) {
+  const canvas = element.parentElement;
+  element.style.left = fit(x, canvas.clientWidth - element.offsetWidth) + 'px';
+  element.style.top = fit(y, canvas.clientHeight - element.offsetHeight) + 'px';
+}
+
+function toggleProgramWindow(id) {
+  const entry = windows.get(id);
+  if (!entry) return;
+  const expanded = entry.element.classList.toggle('expanded');
+  if (!expanded) {
+    fitProgramWindow(entry);
+    positionProgramWindow(entry.element, parseFloat(entry.element.style.left), parseFloat(entry.element.style.top));
+  }
+}
+
+function installWindowResize(id, entry) {
+  const { element } = entry;
+  const grip = element.querySelector('.pc-resize-grip');
+  const limit = () => ({
+    width: element.parentElement.clientWidth - element.offsetLeft,
+    height: element.parentElement.clientHeight - element.offsetTop
+  });
+  function resize(width, height) {
+    const room = limit();
+    entry.dimensions = {
+      width: fit(Math.max(width, 260), room.width),
+      height: fit(Math.max(height, 220), room.height)
+    };
+    fitProgramWindow(entry);
+  }
+  let drag;
+  grip.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || element.classList.contains('expanded')) return;
+    grip.setPointerCapture(event.pointerId);
+    drag = { x: event.clientX, y: event.clientY, width: element.offsetWidth, height: element.offsetHeight };
+    element.classList.add('resizing');
+  });
+  grip.addEventListener('pointermove', event => {
+    if (drag) resize(drag.width + event.clientX - drag.x, drag.height + event.clientY - drag.y);
+  });
+  grip.addEventListener('lostpointercapture', () => {
+    if (drag && entry.dimensions) sizeRecord(id, entry.dimensions);
+    drag = null;
+    element.classList.remove('resizing');
+  });
+  grip.addEventListener('keydown', event => {
+    const steps = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+    if (!steps[event.key]) return;
+    event.preventDefault();
+    const [x, y] = steps[event.key];
+    resize(element.offsetWidth + 24 * x, element.offsetHeight + 24 * y);
+    sizeRecord(id, entry.dimensions);
+  });
+  grip.addEventListener('dblclick', () => {
+    entry.dimensions = null;
+    sizeRecord(id, null);
+    fitProgramWindow(entry);
+    positionProgramWindow(element, element.offsetLeft, element.offsetTop);
+  });
+}
+
+function observeProgramViewport(id, entry, screen, surface, frame) {
+  const layout = windowLayout(id);
+  entry.observer = new ResizeObserver(([record]) => {
+    const { width, height } = record.contentRect;
+    if (!width || !height) return;
+    const paintedWidth = layout.responsive ? width : Math.max(width, 810);
+    const paintedHeight = layout.responsive ? height : Math.max(height, 450);
+    const scale = layout.responsive
+      ? Math.min(1, width / layout.minContentWidth)
+      : Math.min(1, paintedWidth / layout.viewport[0], paintedHeight / layout.viewport[1]);
+    surface.style.width = Math.floor(paintedWidth) + 'px';
+    surface.style.height = Math.floor(paintedHeight) + 'px';
+    frame.style.width = Math.ceil(paintedWidth / scale) + 'px';
+    frame.style.height = Math.ceil(paintedHeight / scale) + 'px';
+    frame.style.transform = 'scale(' + scale + ')';
+  });
+  entry.observer.observe(screen);
+}
 
 const root = document.querySelector('#root');
 const dialog = document.querySelector('#dialog');
@@ -1858,6 +1991,8 @@ function redrawShortcuts() {
 function redrawTasks() {
   const tasks=document.querySelector('#pc-tasks');
   if (!tasks) return;
+  const scroll=tasks.scrollLeft;
+  const focused=tasks.contains(document.activeElement)?document.activeElement.dataset:null;
   const fixed=['sige','tas','units','intercom'].filter(permitted);
   const items=[...new Set([...windows.keys(),...fixed])];
   const callStatus=deskPhone?.view().lines.filter(line=>line.uid).map(line=>'L'+line.n+' '+line.status);
@@ -1870,6 +2005,11 @@ function redrawTasks() {
         <button class="icon-button" data-action="task" data-id="${id}" title="${label}" aria-label="${label}" aria-pressed="${ui.active===id}">${shortcutIcon(app)}${entry?'<span class="tab-caption">'+label+'</span>':''}</button>
         ${entry?iconBtn('Cerrar '+app.name,'win-close',id,'x','tab-close'):''}</span>`;
     }).join('')}`;
+  tasks.scrollLeft=scroll;
+  if (focused?.action) {
+    const buttons=tasks.querySelectorAll('button[data-action]');
+    [...buttons].find(button=>button.dataset.action===focused.action&&button.dataset.id===focused.id)?.focus({preventScroll:true});
+  }
 }
 function watchProgramTab(id,entry) {
   const view=entry.frame.contentDocument;
@@ -1924,6 +2064,10 @@ function focusWindow(id) {
   if (!entry) return;
   if (ui.active===id&&!entry.element.hidden) return;
   entry.element.hidden=false;
+  fitProgramWindow(entry);
+  if (!entry.element.classList.contains('expanded')) {
+    positionProgramWindow(entry.element, entry.element.offsetLeft, entry.element.offsetTop);
+  }
   ui.active=id;
   entry.element.style.zIndex=String(++ui.nextLayer);
   redrawTasks();
@@ -1953,19 +2097,6 @@ function minimizeWindow(id) {
 function windowButton(id,action,icon,label) {
   return `<button type="button" data-action="${action}" data-id="${e(id)}" aria-label="${label}" title="${label}">${ico(icon)}</button>`;
 }
-function fitProgramWindow(element,canvas) {
-  if (canvas.clientWidth<680 || ['admin','phone'].includes(element.dataset.window)) {
-    element.style.removeProperty('--program-width');
-    element.style.removeProperty('--program-height');
-    return;
-  }
-  const rail=element.classList.contains('native-chrome')?0:35;
-  const tip=element.querySelector('.pc-win-info')?.offsetHeight||0;
-  const usableHeight=Math.max(180,canvas.clientHeight-24-rail-tip-2);
-  const width=Math.min(1210,canvas.clientWidth-26,Math.floor(usableHeight*16/9));
-  element.style.setProperty('--program-width',width+'px');
-  element.style.setProperty('--program-height',Math.round((width-2)*9/16)+rail+tip+2+'px');
-}
 function openWindow(id) {
   if (!canOpenProgram(id)) return;
   openStart(false);
@@ -1980,31 +2111,28 @@ function openWindow(id) {
   element.innerHTML=`<header class="pc-titlebar"><strong>${ico(app.icon)}${e(app.name)}</strong>
       <div class="pc-win-actions">${windowButton(id,'win-min','dash-lg','Minimizar')}${windowButton(id,'win-max','square','Maximizar o restaurar')}${windowButton(id,'win-close','x-lg','Cerrar')}</div>
     </header><div class="pc-screen ${id==='admin'?'':'loading'}">${id==='admin'?'<div class="pc-admin"></div>':'<p>Cargando la interfaz original…</p>'}</div>
-    ${nativeLogins[id]?`<div class="pc-win-info">${e(nativeLogins[id])}</div>`:''}`;
+    ${nativeLogins[id]?`<div class="pc-win-info">${e(nativeLogins[id])}</div>`:''}
+    <button class="pc-resize-grip" type="button" aria-label="Cambiar tamaño de ${e(app.name)}" aria-description="Usa las flechas para ajustar el ancho y la altura." title="Arrastra para cambiar el tamaño. Doble clic para restablecer."></button>`;
   canvas.append(element);
-  fitProgramWindow(element,canvas);
+  const entry={element,dimensions:sizeRecord(id)};
+  fitProgramWindow(entry);
   const offset=(windows.size%5)*22;
-  element.style.left=Math.max(0,Math.min(canvas.clientWidth-element.offsetWidth,(canvas.clientWidth-element.offsetWidth)/2+offset))+'px';
-  element.style.top=Math.max(0,Math.min(canvas.clientHeight-element.offsetHeight,(canvas.clientHeight-element.offsetHeight)/2+offset))+'px';
+  positionProgramWindow(element,(canvas.clientWidth-element.offsetWidth)/2+offset,(canvas.clientHeight-element.offsetHeight)/2+offset);
   if (id==='phone') {
-    element.style.left=Math.max(0,canvas.clientWidth-element.offsetWidth-18)+'px';
-    element.style.top=Math.max(0,canvas.clientHeight-element.offsetHeight-14)+'px';
+    positionProgramWindow(element,canvas.clientWidth-element.offsetWidth-18,canvas.clientHeight-element.offsetHeight-14);
   }
-  const entry={element};
   windows.set(id,entry);
+  installWindowResize(id,entry);
   const bar=element.querySelector('.pc-titlebar');
   const screen=element.querySelector('.pc-screen');
   element.addEventListener('pointerdown',()=>focusWindow(id));
-  bar.addEventListener('dblclick',event=>{if(!event.target.closest('button')) element.classList.toggle('expanded');});
+  bar.addEventListener('dblclick',event=>{if(!event.target.closest('button')) toggleProgramWindow(id);});
   bar.addEventListener('pointerdown',event=>{
     if (event.button!==0||event.target.closest('button')||element.classList.contains('expanded')) return;
     const fromX=event.clientX-element.offsetLeft;
     const fromY=event.clientY-element.offsetTop;
     bar.setPointerCapture(event.pointerId);
-    bar.onpointermove=move=>{
-      element.style.left=Math.max(0,Math.min(canvas.clientWidth-element.offsetWidth,move.clientX-fromX))+'px';
-      element.style.top=Math.max(0,Math.min(canvas.clientHeight-35,move.clientY-fromY))+'px';
-    };
+    bar.onpointermove=move=>positionProgramWindow(element,move.clientX-fromX,move.clientY-fromY);
     bar.onlostpointercapture=()=>{bar.onpointermove=null;};
   });
   if (id==='phone') {
@@ -2015,7 +2143,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    frame.src=`nui/index.html?app=${encodeURIComponent(id)}&v=desk3`;
+    frame.src=`nui/index.html?app=${encodeURIComponent(id)}&v=deskfit`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
       if (!frame.contentWindow?.mdtNativeReady) {
@@ -2023,13 +2151,12 @@ function openWindow(id) {
         if (label) label.textContent='La interfaz no pudo cargarse. Cierra la ventana y vuelve a abrirla.';
       }
     });
-    screen.prepend(frame);
+    const surface=document.createElement('div');
+    surface.className='pc-frame-surface';
+    surface.append(frame);
+    screen.prepend(surface);
     entry.frame=frame;
-    entry.observer=new ResizeObserver(([record])=>{
-      const {width,height}=record.contentRect;
-      if (width&&height) screen.style.setProperty('--frame-scale',Math.min(width/1600,height/900));
-    });
-    entry.observer.observe(screen);
+    observeProgramViewport(id,entry,screen,surface,frame);
   }
   focusWindow(id);
 }
@@ -2074,7 +2201,7 @@ document.addEventListener('click',event=>{
     case 'search':openStart(true);break;
     case 'win-min':minimizeWindow(id);break;
     case 'win-close':closeWindow(id);break;
-    case 'win-max':windows.get(id)?.element.classList.toggle('expanded');break;
+    case 'win-max':toggleProgramWindow(id);break;
     case 'dialog-close':dialog.close();break;
     case 'logout':logout();break;
     default:if(owner()) adminClick(action,id);
@@ -2103,11 +2230,11 @@ window.addEventListener('resize',()=>{
   redrawShortcuts();
   const canvas=document.querySelector('.pc-window-layer');
   if (!canvas) return;
-  for (const {element} of windows.values()) {
-    fitProgramWindow(element,canvas);
+  for (const entry of windows.values()) {
+    const {element}=entry;
     if (element.hidden||element.classList.contains('expanded')) continue;
-    element.style.left=Math.max(0,Math.min(element.offsetLeft,canvas.clientWidth-element.offsetWidth))+'px';
-    element.style.top=Math.max(0,Math.min(element.offsetTop,canvas.clientHeight-element.offsetHeight))+'px';
+    fitProgramWindow(entry);
+    positionProgramWindow(element,element.offsetLeft,element.offsetTop);
   }
 });
 setInterval(updateClock,10000);
@@ -2432,7 +2559,7 @@ window.mdtDesktopPreview={
         screen?.classList.remove('loading');
         screen?.querySelector(':scope > p')?.remove();
       },
-      window:action=>{if(action==='min') minimizeWindow(id);if(action==='close') closeWindow(id);if(action==='max') windows.get(id)?.element.classList.toggle('expanded');},
+      window:action=>{if(action==='min') minimizeWindow(id);if(action==='close') closeWindow(id);if(action==='max') toggleProgramWindow(id);},
       active:()=>focusWindow(id),
       dragStart:(x,y)=>{
         const element=windows.get(id)?.element;
@@ -2443,9 +2570,7 @@ window.mdtDesktopPreview={
       drag:(x,y)=>{
         const element=windows.get(id)?.element;
         if (!element?.mdtDrag) return;
-        const layer=element.parentElement;
-        element.style.left=Math.max(0,Math.min(layer.clientWidth-element.offsetWidth,x+element.mdtDrag.left))+'px';
-        element.style.top=Math.max(0,Math.min(layer.clientHeight-28,y+element.mdtDrag.top))+'px';
+        positionProgramWindow(element,x+element.mdtDrag.left,y+element.mdtDrag.top);
       },
       dragEnd:()=>{const element=windows.get(id)?.element;if (element) delete element.mdtDrag;}
     };

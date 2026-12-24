@@ -79,6 +79,7 @@
   }
   async function program() {
     document.body.classList.add('mdt-browser-program');
+    document.body.dataset.mdtProgram=id;
     const route=context.route;
     const opening=route.action;
     setWindowBehavior();
@@ -106,7 +107,11 @@
       }
       if (id==='staff') window.cargarPlantilla?.();
       if (id==='history') window.cargarHistorialTab?.();
-      if (id==='resources') window.recursosLateralToggle?.();
+      if (id==='resources') {
+        window.recursosLateralToggle?.();
+        const close=document.querySelector('#recursos-side-panel .rl-titlebar button');
+        if (close) close.onclick=()=>api.window('close');
+      }
       records();
     }
     if (route.regional) {
