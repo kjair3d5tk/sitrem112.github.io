@@ -860,11 +860,12 @@
             tag.className = `cecop-v2-status-tag is-${status}`;
         }
         const callButton = byId('cecop-detail-call');
-        if (callButton) callButton.disabled = !can('calls') || (incidentSource(incident) === 'N/A' && !notes.origen_identifier);
+        if (callButton) callButton.disabled = !can('calls') || (incidentSource(incident) === 'N/A' && !notes.origen_identifier && !/^900\d{6}$/.test(incidentPhone(incident)));
         const admitButton = byId('cecop-detail-admit');
         if (admitButton) {
-            admitButton.classList.add('hidden');
-            admitButton.disabled = true;
+            const allowAdmit = document.body.dataset.mdtProgram === 'cecop' && !managedIncident && status !== 'closed' && can('tas_convert');
+            admitButton.classList.toggle('hidden', !allowAdmit);
+            admitButton.disabled = !allowAdmit;
         }
         const typifyButton = byId('cecop-detail-typify');
         if (typifyButton) {
@@ -914,6 +915,15 @@
         }
 
         const units = cecopAssignedResources(incident);
+        const assign = byId('cecop-detail-unit-select');
+        if (assign && document.body.dataset.mdtProgram === 'cecop') {
+            const previous = assign.value;
+            const free = Object.values(state.activeUnits || {}).filter(item => item.status === 'Disponible' && !units.includes(item.callsign));
+            assign.replaceChildren(new Option('Selecciona recurso', ''), ...free.map(item => new Option(item.callsign, item.callsign)));
+            if (free.some(item => item.callsign === previous)) assign.value = previous;
+            assign.disabled = !isCecopClassified(incident) || incidentStatus(incident) === 'closed' || !can('resources');
+            assign.nextElementSibling.disabled = assign.disabled || !free.length;
+        }
         const unitsContainer = byId('cecop-unidades-asignadas');
         if (unitsContainer) {
             unitsContainer.innerHTML = units.length ? units.map(unit => `<div class="cecop-v2-assigned-unit"><strong><i class="fa-solid fa-truck-fire"></i> ${escapeHtml(unit)}</strong></div>`).join('') : '<div class="cecop-v2-empty">Sin recursos asignados.</div>';
@@ -1126,12 +1136,10 @@
         }
         const resourceTools = body.querySelector('.cecop-v2-resource-tools');
         if (resourceTools) resourceTools.insertAdjacentHTML('beforeend', '<button id="cecop-resource-remove" type="button" data-cecop-requires="resources" onclick="window.cecopV2RemoveSelectedResource()"><i class="fa-solid fa-minus"></i> Retirar recurso</button>');
-        const detailUnitAdd = body.querySelector('.cecop-v2-unit-add');
-        if (detailUnitAdd) detailUnitAdd.remove();
         const legacyAdmitButton = byId('cecop-detail-admit');
         if (legacyAdmitButton) legacyAdmitButton.remove();
         const detailUnitsHeader = body.querySelector('.cecop-v2-units-panel > header');
-        if (detailUnitsHeader) detailUnitsHeader.textContent = 'Recursos asignados - gestión desde la pantalla principal';
+        if (detailUnitsHeader) detailUnitsHeader.textContent = 'Recursos asignados';
         const detailUnitsPanel = body.querySelector('.cecop-v2-units-panel');
         const detailKeysPanel = body.querySelector('.cecop-v2-keys-panel');
         const detailLogPanel = body.querySelector('.cecop-v2-log-panel');
@@ -1661,6 +1669,12 @@
         if (incident && byId('cecop-detail-view') && !byId('cecop-detail-view').classList.contains('hidden')) fillDetail(incident);
     };
 
+    window.cecopV2AssignDetailResource = async function () {
+        const unit = byId('cecop-detail-unit-select')?.value;
+        if (!unit || !can('resources')) return;
+        const result = await mutateIncident('assign_resource', { unit }).catch(() => null);
+        if (!result?.ok) showMessage('Asignación de recurso', result?.reason || 'No se pudo asignar el recurso.');
+    };
     window.cecopV2SetSelectedKey = function (key) {
         const select = byId('cecop-select-clave-unidad');
         if (select && select.value) window.cecopV2SetResourceKey(select.value, key);

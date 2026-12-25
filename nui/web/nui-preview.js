@@ -102,6 +102,16 @@
           window.sigeSession.profile=context.profile;
           window.sigeSession.application='TAS';
           window.aplicarSesionTAS?.(context.profile);
+          const bar=document.getElementById('tas-action-bar');
+          if (bar && ['summa','cbcm','samur'].includes(context.agency)) {
+            const assign=document.createElement('button');
+            assign.type='button';
+            assign.id='ops-tas-dispatch';
+            assign.className='bg-blue-800 text-white px-2 py-1 text-[10px] font-bold';
+            assign.textContent='DESPACHAR';
+            assign.onclick=()=>api.request('opsTasDispatch',{id:window.tasSelectedAvisoId?.()},send);
+            bar.prepend(assign);
+          }
         }
       }
       records();

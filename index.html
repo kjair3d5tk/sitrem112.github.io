@@ -457,6 +457,17 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .ops-layout .table-wrap { margin-bottom: 12px; }
 .ops-layout select { margin-top: 6px; }
 .ops-toggle { flex-shrink: 0; }
+.ops-add span {font:500 23px/1 Arial}
+.ops-roles {display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:10px}
+.ops-finder {display:flex;align-items:end;gap:8px;margin-bottom:8px}
+.ops-finder label {flex:1}
+.ops-location .ops-map {height:clamp(195px,31vh,350px);background:#d9e7ea;cursor:crosshair;border-radius:6px;isolation:isolate}
+.ops-location small {display:block;color:#c7dcf6;margin-top:6px}
+.ops-matches:not(:empty) {display:grid;max-height:105px;overflow:auto;margin-bottom:6px}
+.ops-matches button {padding:6px;text-align:left;background:#243955;color:white;border:1px solid #536985}
+.ops-matches button:hover {background:#315c89}
+.ops-map .leaflet-control-zoom a {color:#234}
+@media (max-width:570px){#ops-catalog-form .form-grid{grid-template-columns:1fr}.ops-finder{flex-wrap:wrap}}
 
 .bi-alt::before { content: "\f109"; }
 .bi-app::before { content: "\f10b"; }
@@ -468,6 +479,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .bi-at::before { content: "\f152"; }
 .bi-box-arrow-right::before { content: "\f1c3"; }
 .bi-box-arrow-up-right::before { content: "\f1c5"; }
+.bi-box::before { content: "\f1c8"; }
 .bi-broadcast-pin::before { content: "\f1d5"; }
 .bi-caret-down-fill::before { content: "\f229"; }
 .bi-caret-left-fill::before { content: "\f22d"; }
@@ -478,6 +490,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .bi-check::before { content: "\f26e"; }
 .bi-chevron-right::before { content: "\f285"; }
 .bi-chevron-up::before { content: "\f286"; }
+.bi-circle::before { content: "\f28a"; }
 .bi-clipboard-check::before { content: "\f28b"; }
 .bi-clock-history::before { content: "\f292"; }
 .bi-clock::before { content: "\f293"; }
@@ -572,7 +585,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
   <main id="root"></main>
   <dialog id="dialog"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="nui/web/madrid-catalog.js"></script>
+  <link rel="stylesheet" href="nui/vendor/leaflet/leaflet.css"><script src="nui/vendor/leaflet/leaflet.js"></script><script src="nui/web/madrid-catalog.js"></script><script src="nui/web/madrid-map.js?v=modo2"></script>
   <noscript>Activa JavaScript en tu navegador para abrir el escritorio de demostración.</noscript>
   <script></script>
   <script>const agencies = [
@@ -758,10 +771,18 @@ function opsAssignments(row,agencyId) {
     transmitted:opsStamp(record.at),mobilization:record.departed?opsStamp(record.departed):'',
     intervention:record.arrived?opsStamp(record.arrived):'',departure:record.left?opsStamp(record.left):'',
     transfer:record.transferred?opsStamp(record.transferred):'',finalization:record.finished?opsStamp(record.finished):'',
-    destination:opsState().hospitals.find(h=>h.id===record.hospital)?.name||'',stage:record.stage
+    destination:opsState().hospitals.find(h=>h.id===record.hospital)?.name||'',stage:record.stage,cancelled:record.cancelled===true
   }));
 }
+function opsCecopKey(row,run,key,at) {
+  if (run.agency!=='cbcm'||!key) return;
+  row.sigeNotes||={};
+  row.sigeNotes.cecop_claves||={};
+  row.sigeNotes.cecop_claves[run.unit]||={};
+  row.sigeNotes.cecop_claves[run.unit][key]=opsStamp(at);
+}
 function opsPhase(row,run,unit,stage,at,duration,message) {
+  opsCecopKey(row,run,{turnout:'Alarma',route:'C2',scene:'C3',return:'C5'}[stage],at);
   run.stage=stage;
   run.due=at+duration*1000;
   Object.assign(row.dispatches.find(record=>record.id===run.id),run);
@@ -802,6 +823,7 @@ function opsEndRun(state,run,row,unit,at,cancelled=false) {
   state.runs=state.runs.filter(item=>item.id!==run.id);
   if (unit) unit.status=opsCrewReady(unit)?'Disponible':'Fuera de servicio';
   if (!row) return;
+  opsCecopKey(row,run,'C6',at);
   const entry=row.dispatches?.find(record=>record.id===run.id);
   if (entry) Object.assign(entry,run,{finished:at,cancelled});
   if (row.unit===run.unit) row.unit=state.runs.find(item=>item.caseId===row.id)?.unit||'';
@@ -929,6 +951,87 @@ function opsRecall(phone) {
   return true;
 }
 
+function opsMapFields() {
+  return '<section class="span-all ops-location"><div class="ops-finder">'
+    +'<label class="field">Buscar calle<input type="search" placeholder="Nombre de vía" autocomplete="off"></label>'
+    +'<button type="button" class="button secondary">Centrar municipio</button></div>'
+    +'<div class="ops-matches"></div><div class="ops-map" aria-label="Mapa para seleccionar ubicación"></div>'
+    +'<small role="status">Pulsa sobre el mapa para fijar la ubicación.</small></section>';
+}
+function opsLocationPicker(form,row) {
+  const box=form.querySelector('.ops-location');
+  const message=box.querySelector('small');
+  const area=form.elements.municipio;
+  const latitude=form.elements.latitud;
+  const longitude=form.elements.longitud;
+  const catalog=window.mdtMadridCatalog;
+  const search=box.querySelector('input');
+  const matches=box.querySelector('.ops-matches');
+  const map=window.mdtMadridMap.create(box.querySelector('.ops-map'),{scrollWheelZoom:false});
+  const marker=L.circleMarker([0,0],{radius:8,color:'white',weight:2,fillColor:'#b71f34',fillOpacity:1,interactive:false});
+  const point=()=>catalog.point([latitude.value.replace(',','.'),longitude.value.replace(',','.')]);
+  function mark(coords,focus) {
+    if (!coords) {marker.remove();return;}
+    marker.setLatLng(coords).addTo(map);
+    if (focus) map.setView(coords,16);
+  }
+  function choose(coords,name) {
+    if (!catalog.point(coords)) {message.textContent='Elige un punto de la Comunidad de Madrid.';return;}
+    latitude.value=coords[0].toFixed(6);
+    longitude.value=coords[1].toFixed(6);
+    if (name) area.value=name;
+    mark(coords,false);
+    message.textContent='Ubicación seleccionada · '+latitude.value+', '+longitude.value;
+  }
+  function center() {
+    const place=catalog.municipality(area.value);
+    if (!place) {message.textContent='Selecciona un municipio del callejero de Madrid.';return;}
+    map.setView(place.point,13);
+    message.textContent='Pulsa sobre el mapa para fijar la ubicación.';
+  }
+  map.on('click',event=>choose([event.latlng.lat,event.latlng.lng]));
+  catalog.loadBoundaries().then(data=>{
+    if (!form.isConnected) return;
+    L.geoJSON(data,{
+      style:{weight:0,fillOpacity:0,bubblingMouseEvents:false},
+      onEachFeature:(feature,layer)=>layer.on('click',event=>choose([event.latlng.lat,event.latlng.lng],feature.properties.name))
+    }).addTo(map);
+  }).catch(()=>{});
+  catalog.load().then(()=>{
+    if (!form.isConnected) return;
+    area.id='ops-municipality';
+    catalog.attachMunicipalities(area);
+    area.addEventListener('change',()=>{matches.replaceChildren();center();});
+    box.querySelector('button').onclick=center;
+    search.addEventListener('input',()=>{
+      matches.replaceChildren();
+      const query=search.value.trim();
+      if (query.length<2) return;
+      for (const street of catalog.matches(query,catalog.municipality(area.value)?.code,8)) {
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent=street.fullname+' · '+street.municipality.name;
+        button.onclick=()=>{
+          search.value=street.fullname;
+          matches.replaceChildren();
+          choose(street.point,street.municipality.name);
+          map.setView(street.point,17);
+          message.textContent='Referencia de la vía. Pulsa sobre el mapa para ajustar el punto exacto.';
+        };
+        matches.append(button);
+      }
+    });
+  }).catch(()=>{message.textContent='Callejero sin conexión. Puedes marcar un punto y escribir el municipio.';});
+  for (const field of [latitude,longitude]) field.addEventListener('change',()=>mark(point(),true));
+  requestAnimationFrame(()=>{
+    if (!form.isConnected) return;
+    map.invalidateSize();
+    if (row) mark(point(),true);
+    else map.setView([40.4168,-3.7038],11);
+  });
+  dialog.addEventListener('close',()=>map.remove(),{once:true});
+}
+
 const opsCatalogs={
   bases:{name:'Bases',singular:'base',fields:['id','agencia','nombre','municipio','latitud','longitud'],
     example:['BASE-01','samur','Base de ejemplo','Madrid','40.400','-3.700']},
@@ -947,27 +1050,41 @@ function opsAdminBody(kind,visible=opsRows(kind)) {
   const resource=kind==='resources';
   const lines=visible.map(row=>'<tr><td><code>'+e(row.id)+'</code></td><td><strong>'+e(row.label||row.name)+'</strong></td>'
     +'<td>'+e(row.agency?opsAgencyName(row.agency):row.area)+'</td><td>'+e(resource?(row.resourceType+' · '+(opsBase(row)?.name||'Sin base')+' · '+opsNeed(row)):(row.lat.toFixed(5)+', '+row.lng.toFixed(5)))+'</td>'
-    +(owner()?'<td>'+btn('Editar','ops-edit',kind+':'+row.id,'pencil','ghost')+'</td>':'')+'</tr>').join('');
-  return adminTable(['Código', 'Nombre',kind==='hospitals'?'Municipio':'Agencia',resource?'Tipo, base y dotación':'Coordenadas',...(owner()?['Acciones']:[])],lines);
+    +(opsManage(kind)?'<td>'+btn('Editar','ops-edit',kind+':'+row.id,'pencil','ghost')+'</td>':'')+'</tr>').join('');
+  return adminTable(['Código', 'Nombre',kind==='hospitals'?'Municipio':'Agencia',resource?'Tipo, base y dotación':'Coordenadas',...(opsManage(kind)?['Acciones']:[])],lines);
 }
 function opsAdminActions(kind) {
-  return '<div class="inline">'+btn('Añadir '+opsCatalogs[kind].singular,'ops-edit',kind+':','plus-lg','primary')
+  return '<div class="inline">'+opsAddButton(kind,opsAgencies[0])
     +btn('Importar CSV','ops-import',kind,'upload')+btn('Plantilla CSV','ops-template',kind,'download')+'</div>';
 }
-function opsAdminForm(kind,id) {
+function opsAdminForm(kind,id,agencyId) {
   const config=opsCatalogs[kind];
   const row=opsRows(kind).find(item=>item.id===id);
-  const values={id,agencia:row?.agency,nombre:row?.label||row?.name,municipio:row?.area,latitud:row?.lat,longitud:row?.lng,
+  const values={id,agencia:row?.agency||agencyId||opsAgencies.find(opsAgencyAllowed),nombre:row?.label||row?.name,municipio:row?.area,latitud:row?.lat,longitud:row?.lng,
     tipo:row?.resourceType,base:row?.baseId,dotacion:row?opsNeed(row):'',salida_seg:row?.turnout??70,velocidad_kmh:row?.speed??45};
   const fields=config.fields.map(field=>{
+    if (field==='dotacion') return '<fieldset class="span-all"><legend>Dotación por categoría</legend><div class="ops-roles"></div></fieldset>';
     const value=values[field];
-    const control=field==='agencia'?'<select name="agencia" required>'+opsAgencies.map(id=>option(id,opsAgencyName(id),value)).join('')+'</select>'
-      :field==='base'?'<select name="base" required>'+opsState().bases.map(base=>option(base.id,base.name+' · '+opsAgencyName(base.agency),value)).join('')+'</select>'
-      :adminInput(field,value??'',field==='id'&&row?'readonly required':field==='dotacion'?'required placeholder="TES:1|ENF:1|MED:1"':'required');
+    const control=field==='agencia'?'<select name="agencia" required>'+opsAgencies.filter(opsAgencyAllowed).map(id=>option(id,opsAgencyName(id),value)).join('')+'</select>'
+      :field==='base'?'<select name="base" aria-label="Base" required></select>'
+      :adminInput(field,value??'',field==='id'&&row?'readonly required':'required');
     return adminField(opsFieldLabels[field],control);
   });
-  const help=kind==='resources'?'<p class="span-all">Separa categorías con |. Usa TES:1|ENF:1|MED:1, o J1:1|JD:2 para Bomberos C.M.</p>':'';
-  showDialog((row?'Editar ':'Añadir ')+config.singular,'<form id="ops-catalog-form" data-kind="'+kind+'" data-id="'+e(id)+'"><div class="form-grid">'+fields.join('')+help+'</div>'+adminFooter()+'</form>');
+  const location=kind==='resources'?'':opsMapFields();
+  showDialog((row?'Editar ':'Añadir ')+config.singular,'<form id="ops-catalog-form" data-kind="'+kind+'" data-id="'+e(id)+'"><div class="form-grid">'+fields.join('')+location+'</div>'+adminFooter()+'</form>');
+  const form=document.querySelector('#ops-catalog-form');
+  if (kind==='resources') {
+    const refresh=()=>{
+      const selected=form.elements.agencia.value;
+      const bases=opsState().bases.filter(base=>base.agency===selected);
+      form.elements.base.innerHTML=bases.length?bases.map(base=>option(base.id,base.name+' · '+base.area,values.base)).join(''):option('','Crea primero una base para la agencia');
+      const roles=form.querySelector('.ops-roles');
+      roles.innerHTML=opsRoles[selected].map(role=>adminField(role,adminInput('crew-'+role,row?.agency===selected?row.requirements[role]||0:0,
+        'type="number" min="0" max="99" required aria-label="'+role+'"'))).join('');
+    };
+    form.elements.agencia.addEventListener('change',refresh);
+    refresh();
+  } else opsLocationPicker(form,row);
 }
 function opsCSV(text) {
   const rows=[];
@@ -1031,12 +1148,20 @@ function opsSaveCatalog(form) {
   const {kind,id}=form.dataset;
   void withPreviewCases(async ()=>{
     try {
-      if (!owner()||!opsCatalogs[kind]) return;
+      if (!opsCatalogs[kind]||!opsManage(kind)) throw new Error('Vuelve a abrir el catálogo de tu agencia.');
       const config=opsCatalogs[kind];
       const data=new FormData(form);
       const old=opsRows(kind).find(item=>item.id===id);
+      if (id&&(!old||(!owner()&&!opsAgencyAllowed(old.agency)))) throw new Error('El registro ya no está disponible.');
+      if (kind==='resources'&&form.matches('#ops-catalog-form')) {
+        const roles=opsRoles[data.get('agencia')];
+        const needs=roles.filter(role=>Number(data.get('crew-'+role))>0);
+        if (!needs.length) throw new Error('Indica al menos una plaza de dotación.');
+        data.set('dotacion',needs.map(role=>role+':'+data.get('crew-'+role)).join('|'));
+      }
       let lines=[Object.fromEntries(data)];
-      if (form.id==='ops-import-form') {
+      if (form.matches('#ops-import-form')) {
+        if (!owner()) return;
         const file=data.get('file');
         const raw=file?.size?await file.text():opsToken(data.get('text'));
         const [header,...values]=opsCSV(raw.replace(/^\uFEFF/,''));
@@ -1050,12 +1175,16 @@ function opsSaveCatalog(form) {
       const records=lines.map((values,index)=>{
         try {
           const record=opsCatalogRecord(kind,values,old);
+          if (!owner()&&!opsAgencyAllowed(record.agency)) throw new Error('Usa tu agencia para guardar el registro.');
           if ((!old&&existing.has(record.id))||(old&&record.id!==old.id)) throw new Error('Código duplicado o cambiado.');
           existing.add(record.id);
           return record;
         } catch(error) {throw new Error((lines.length>1?'Fila '+(index+2)+' · ':'')+error.message);}
       });
-      if (old) Object.assign(old,records[0]);
+      if (old) {
+        Object.assign(old,records[0]);
+        if (kind==='bases') for (const unit of db.units) if (unit.baseId===old.id) unit.base=old.name;
+      }
       else (kind==='resources'?db.units:opsRows(kind)).push(...records);
       if (kind==='resources') for (const unit of old?[old]:records) if (unit.agency==='cbcm') opsFillCrew(unit);
       dialog.close();
@@ -1074,6 +1203,7 @@ function opsUI(id) {
   const top=owner()?'<div class="inline"><label>Agencia <select data-ops-agency aria-label="Agencia operativa">'+agencies.map(id=>option(id,opsAgencyName(id),agencyId)).join('')+'</select></label></div>':'';
   let body='',action='';
   if (id==='bases') {
+    action=opsAddButton('bases',agencyId);
     body=opsAdminBody('bases',state.bases.filter(base=>base.agency===agencyId))
       +'<h2>Hospitales del simulador</h2>'+opsAdminBody('hospitals');
   } else if (id==='rrhh') {
@@ -1081,29 +1211,33 @@ function opsUI(id) {
     body=adminTable(['TIP','Persona','Categoría','Recurso'],opsPersonnel(agencyId).map(person=>'<tr><td>'+e(person.id)+'</td><td>'+e(person.name)+'</td><td>'
       +e(person.role)+'</td><td>'+e(opsUnitForPerson(person.id)?.id||'Disponible')+'</td></tr>').join(''));
   } else {
-    const active=db.incidents.filter(row=>row.agencies.includes(agencyId)&&!['Archivado','Finalizado'].includes(row.status)&&!row.sigeNotes?.tas_hidden);
-    action=btn('Despachar recurso','ops-dispatch',agencyId,'send','primary');
-    body=adminTable(['Indicativo','Tipo','Base','Dotación','Fase actual','Acciones'],units.map(unit=>{
+    action=opsAddButton('resources',agencyId);
+    body=adminTable(['Indicativo','Nombre','Tipo','Base','Dotación','Estado','Acciones'],units.map(unit=>{
       const run=opsRun(unit);
       const phase=run?opsStages[run.stage]+' · '+opsStamp(run.due):opsCrewReady(unit)?unit.status:'Dotación incompleta';
-      return '<tr><td><strong>'+e(unit.id)+'</strong></td><td>'+e(unit.resourceType)+'</td><td>'+e(opsBase(unit)?.name||'Sin base')
+      return '<tr><td><strong>'+e(unit.id)+'</strong></td><td>'+e(unit.label)+'</td><td>'+e(unit.resourceType)+'</td><td>'+e(opsBase(unit)?.name||'Sin base')
         +'</td><td>'+e((unit.crew||[]).length+'/'+Object.values(unit.requirements||{}).reduce((a,b)=>a+b,0))
-        +'</td><td>'+e(phase)+(run?'<small>Exp. '+e(nativeNumber(opsCase(run.caseId)))+'</small>':'')+'</td><td>'
-        +(run?btn('Retirar','ops-cancel',unit.id,'x-lg','ghost'):btn('Dotación','ops-crew',unit.id,'people','ghost'))+'</td></tr>';
+        +'</td><td>'+e(phase)+'</td><td>'
+        +(run?'':btn('Editar','ops-edit','resources:'+unit.id,'pencil','ghost')+btn('Dotación','ops-crew',unit.id,'people','ghost'))+'</td></tr>';
     }).join(''));
-    body+='<h2>Avisos de la agencia</h2>'+adminTable(['Expediente','Incidente','Municipio','Acciones'],active.slice(0,160).map(row=>'<tr><td>'
-      +e(nativeNumber(row))+'</td><td>'+e(row.legacyType||type(row.type)?.name)+'</td><td>'+e(row.area)+'</td><td>'
-      +btn('Despachar','ops-dispatch',agencyId+':'+row.id,'send','ghost')
-      +(row.scenario?btn('Rellamar','ops-recall',row.scenario.phone,'telephone','ghost'):'')+'</td></tr>').join(''));
   }
   target.innerHTML='<div class="window-frame ops-layout"><header class="page-head"><div><h1>'+e(deskApp(id).name)+'</h1>'+top+'</div>'+action+'</header>'+body+'</div>';
+}
+function opsManage(kind) {
+  return owner() || (opsCanUse() && permitted(kind==='resources'?'opsResources':'bases') && ['resources','bases'].includes(kind));
+}
+function opsAddButton(kind,agencyId) {
+  return '<button type="button" class="button primary ops-add" data-action="ops-new" data-id="'+kind+':'+agencyId+'">'
+    +'<span aria-hidden="true">+</span> Añadir '+opsCatalogs[kind].singular+'</button>';
 }
 function opsOpenDispatch(agencyId,caseId) {
   const state=opsState();
   const cases=db.incidents.filter(row=>row.agencies.includes(agencyId)&&!row.sigeNotes?.tas_hidden&&row.status!=='Archivado'&&!isAgencyFinished(previewAgencyState(row,agencyId)));
   const units=db.units.filter(unit=>unit.agency===agencyId&&!opsRun(unit)&&unit.status!=='Fuera de servicio'&&opsCrewReady(unit));
+  if (!cases.some(row=>row.id===caseId)) return notify('Selecciona un aviso activo de tu agencia en TAS.');
+  if (!units.length) return notify('No hay recursos disponibles con dotación completa.');
   showDialog('Despachar recurso · '+opsAgencyName(agencyId),'<form id="ops-dispatch-form" data-agency="'+agencyId+'"><div class="form-grid">'
-    +adminField('Expediente','<select name="incident" aria-label="Expediente" required>'+cases.map(row=>option(row.id,nativeNumber(row)+' · '+(row.legacyType||type(row.type)?.name)+' · '+row.area,caseId)).join('')+'</select>',true)
+    +adminField('Expediente','<select name="incident" aria-label="Expediente" required>'+cases.filter(row=>row.id===caseId).map(row=>option(row.id,nativeNumber(row)+' · '+(row.legacyType||type(row.type)?.name)+' · '+row.area,caseId)).join('')+'</select>',true)
     +adminField('Recurso','<select name="unit" aria-label="Recurso" required>'+units.map(unit=>option(unit.id,unit.id+' · '+unit.resourceType)).join('')+'</select>')
     +(agencyId!=='cbcm'?adminField('Hospital','<select name="hospital" aria-label="Hospital">'+option('','Según el aviso')+state.hospitals.map(row=>option(row.id,row.name)).join('')+'</select>'):'')
     +'</div>'+adminFooter()+'</form>');
@@ -1125,9 +1259,12 @@ function opsClick(action,id) {
     })).catch(()=>notify('El callejero aún no está disponible.'));
     return;
   }
-  if (action==='ops-recall') return opsRecall(id);
   if (!opsCanUse()) return;
-  if (action==='ops-edit'&&owner()&&opsCatalogs[key]) return opsAdminForm(key,value);
+  if (action==='ops-new'&&Object.hasOwn(opsCatalogs,key)&&opsAgencyAllowed(value)&&opsManage(key)) return opsAdminForm(key,'',value);
+  if (action==='ops-edit'&&Object.hasOwn(opsCatalogs,key)&&opsManage(key)) {
+    const record=opsRows(key).find(row=>row.id===value);
+    if (record&&(owner()||opsAgencyAllowed(record.agency))) return opsAdminForm(key,value);
+  }
   if (action==='ops-template'&&owner()&&opsCatalogs[key]) {
     const config=opsCatalogs[key];
     const blob=new Blob(['\uFEFF'+config.fields.join(';')+'\r\n'+config.example.join(';')+'\r\n'],{type:'text/csv;charset=utf-8'});
@@ -1147,18 +1284,8 @@ function opsClick(action,id) {
     +adminField('Categoría','<select name="role" aria-label="Categoría">'+opsRoles[id].map(role=>option(role,role)).join('')+'</select>')
     +adminField('Cantidad','<input name="count" type="number" min="1" max="1000" value="10" required>')
     +'</div>'+adminFooter()+'</form>');
-  if (action==='ops-dispatch'&&opsAgencyAllowed(key)) return opsOpenDispatch(key,value);
   const unit=db.units.find(row=>row.id===id);
   if (!unit||!opsAgencyAllowed(unit.agency)) return;
-  if (action==='ops-cancel') {
-    void withPreviewCases(()=>{
-      const current=db.units.find(row=>row.id===id);
-      const run=current&&opsRun(current);
-      if (!run) return;
-      opsEndRun(opsState(),run,opsCase(run.caseId),current,Date.now(),true);
-      persist('Recurso retirado · '+id);
-    });
-  }
   if (action==='ops-fill') {
     void withPreviewCases(()=>{
       const result=opsFillCrew(db.units.find(row=>row.id===id));
@@ -1178,7 +1305,7 @@ function opsClick(action,id) {
 }
 
 function opsSubmit(form) {
-  if (['ops-catalog-form','ops-import-form'].includes(form.id)) return opsSaveCatalog(form);
+  if (form.matches('#ops-catalog-form,#ops-import-form')) return opsSaveCatalog(form);
   const data=new FormData(form);
   void withPreviewCases(()=>{
     try {
@@ -1365,9 +1492,7 @@ function opsNativeWrite(agencyId,endpoint,data) {
     if (action==='caller'&&row.sigeNotes) row.sigeNotes.nombre=fieldText(data.caller);
     else if (action==='key') {
       row.sigeNotes||={};
-      row.sigeNotes.claves||={};
-      row.sigeNotes.claves[unit.id]||={};
-      row.sigeNotes.claves[unit.id][fieldText(data.key,20)]=clock();
+      opsCecopKey(row,run,fieldText(data.key,20),Date.now());
     } else return {ok:true,assignments:opsAssignments(row,agencyId),resource:opsCards(agencyId).find(item=>item.id===unit.id)};
   } else if (endpoint==='steSamurSaveFleetNumber'||endpoint==='steSamurSetFleetUnitState') {
     if (!unit) return reject(none);
@@ -1396,7 +1521,10 @@ function opsNativeWrite(agencyId,endpoint,data) {
       if (endpoint==='steSamurTrashIncident'&&row.agencies.length===1) row.status='Archivado';
     } else if (['steSamurRestoreIncidents','sitremSummaReopenIncident'].includes(endpoint)) {
       opsAgencyNote(row,agencyId,'Pendiente de asignacion de recurso',Date.now());
-    } else if (action==='typification'&&Array.isArray(data.path)) row.legacyType=fieldText(data.path.join(' · '));
+    } else if (action==='typification'&&Array.isArray(data.path)) {
+      row.sigeNotes.cecop_tipificacion=data.path.map(value=>fieldText(value,80));
+      row.sigeNotes.cecop_admitido=true;
+    }
     else if (endpoint==='sitremSummaUpdateMedical') {
       row.summaData||={};
       for (const key of ['medicalClassification','medicalPriority','medicalResolution','medicalCause','medicalInitial','medicalValidator']) {
@@ -2227,14 +2355,14 @@ function createSwitchboard(account) {
         const line=free(rooms,me,selected);
         if (!line) return 'Las tres líneas están ocupadas.';
         const target=destinationTarget(rooms,live,destination,me);
-        if (!target&&destination.mode!=='queue') {
-          return live.some(item=>item.id!==me&&item.agency===destination.agency)
-            ? 'Todas las líneas del destino están ocupadas.'
-            : 'No hay otro puesto conectado para '+destination.name+'.';
-        }
-        const call={uid:crypto.randomUUID(),created:Date.now(),started:null,kind:'intercom',
-          destination:value,destinationLabel:destination.name,waiting:!target,people:[{...self,line}]};
+        const online=live.some(peer=>peer.ext!==ext&&peer.agency===destination.agency);
+        if (!target&&online&&destination.mode!=='queue') return 'Las líneas del destino están ocupadas.';
+        const simulated=!target&&!online&&destination.mode!=='queue';
+        const now=Date.now();
+        const call={uid:crypto.randomUUID(),created:now,started:simulated?now:null,kind:'intercom',
+          destination:value,destinationLabel:destination.name,waiting:!target&&!simulated,people:[{...self,line}]};
         if (target) call.people.push({...target,line:free(rooms,target.id),ringing:true});
+        if (simulated) call.people.push({id:crypto.randomUUID(),ext:destination.name,name:'Simulación',demo:true});
         rooms.push(call);
         holdOthers(rooms,call);
         selected=line;
@@ -3160,7 +3288,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=operaciones`;
+    frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=catalogos`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
       if (!frame.contentWindow?.mdtNativeReady) {
@@ -3227,7 +3355,7 @@ document.addEventListener('click',event=>{
 });
 document.addEventListener('submit',event=>{
   if (event.target.id==='login-native-form') {event.preventDefault();login(event.target);}
-  else if (event.target.id.startsWith('ops-')) {event.preventDefault();opsSubmit(event.target);}
+  else if (event.target.matches('form[id^="ops-"]')) {event.preventDefault();opsSubmit(event.target);}
   else if (owner()) adminSubmit(event);
 });
 document.addEventListener('change',event=>{
@@ -3305,7 +3433,7 @@ function legacyCase(row) {
     agencia:JSON.stringify(targets),agencias:targets,origen:'SIGE',...(position?{x:position.x,y:position.y}:{}),
     notas:JSON.stringify({states:{},tas_states:{},...row.sigeNotes,comments:row.notes,recursos:assignments,unidades_asignadas:assignments,prioridad:'P'+row.priority,
       municipio:fieldText(row.area),hora:row.sigeNotes?.hora||row.time,descripcion:fieldText(row.description),sige_pos:position,
-      cecop_unidades_asignadas:assignments.filter(item=>!item.finalization).map(item=>item.callsign),
+      cecop_unidades_asignadas:assignments.filter(item=>!item.cancelled).map(item=>item.callsign),
       cecop_admitido:row.agencies.includes('cbcm')&&(row.sigeNotes?.cecop_admitido??row.status!=='Pendiente')})};
 }
 function nativeUnits(id) {
@@ -3457,6 +3585,12 @@ function managerFixture(id) {
     categories:factions[0].categories,apps:factions.find(item=>item.job===nativeJob(id))?.apps||[]};
 }
 function nativeRequest(id,endpoint,data,send) {
+  if (endpoint==='opsTasDispatch'&&id==='tas'&&permitted('tas')&&opsRoles[ui.user.id]) {
+    const incident=nativeScope(id).find(row=>String(nativeNumber(row))===String(data.id));
+    if (incident) opsOpenDispatch(ui.user.id,incident.id);
+    else notify('Selecciona un aviso de tu agencia en TAS.');
+    return {ok:Boolean(incident)};
+  }
   const context=contextFor(id);
   const current=id==='summaApp'&&primaryDesk?primaryDesk.summaSession():browserSession(id);
   const records=()=>nativeScope(id).map(legacyCase);
@@ -3553,7 +3687,8 @@ function nativeRequest(id,endpoint,data,send) {
   }
 }
 window.mdtPhoneFor=(id,frame)=>{
-  if (!deskPhone||!canOpenProgram('phone')||!permitted(id)||windows.get(id)?.frame?.contentWindow!==frame) return null;
+  if (!permitted(id)||windows.get(id)?.frame?.contentWindow!==frame) return null;
+  if (!deskPhone||!canOpenProgram('phone')) return id==='sige'?{destinations:sigeDestinationGroups,offline:true}:null;
   const phone=deskPhone;
   return {
     open:openPhone,command:lineCommand,press:pressPhone,sync:()=>phone.refresh(),

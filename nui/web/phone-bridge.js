@@ -35,6 +35,10 @@
       return;
     }
     if (!byId('contenedor-lineas')) return;
+    if (bridge.offline) {
+      bound=Boolean(window.mdtSigeSidebar?.mount(bridge));
+      return;
+    }
     bound=true;
     const sidebar=window.mdtSigeSidebar?.mount(bridge);
     if (sidebar) window.actualizarInterfazCentralita=()=>controller()?.sync();

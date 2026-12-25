@@ -140,3 +140,5 @@
 #sc-dialog .sc-sms-log { margin-top: 8px; max-height: 145px; overflow: auto; }
 #sc-dialog .sc-sms-log p { padding: 4px; border-bottom: 1px solid #b9c9d8; white-space: pre-wrap; overflow-wrap: anywhere; }
 #sc-dialog .sc-template-note { padding: 5px; color: #435f7a; }
+.sc-intercom-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; padding:3px 6px; background:#254d72; color:white; font-size:11px; }
+#sc-intercom-status { font-weight:normal; font-size:10px; }

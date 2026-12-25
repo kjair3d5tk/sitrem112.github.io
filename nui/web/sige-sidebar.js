@@ -52,7 +52,7 @@
         let lastCalls = '';
         let lastIncoming = '';
         let templates = presets.map(item=>item.slice());
-        const command = (...args) => api.command(...args);
+        const command = (...args) => api.command?.(...args);
 
         const links = entries => entries.map(({id,name,tone})=>
             '<button type="button" data-channel="'+id+'" data-tone="'+tone+'" title="'+escape(name)+'">'+escape(name)+'</button>').join('');
@@ -169,6 +169,7 @@
                 readout.title=line.label;
             }
             const connected=new Set(state.contacts.filter(item=>item.online&&item.ext!==state.ext).map(item=>item.agency));
+            byId('sc-intercom-status').textContent=connected.size ? connected.size+' en línea' : 'Simulación';
             const calls=new Set(state.lines.map(line=>line.destination));
             for (const button of root.querySelectorAll('[data-channel]')) {
                 const destination=destinationById.get(button.dataset.channel);
@@ -188,7 +189,11 @@
         root.addEventListener('click',event=>{
             const button=event.target.closest('button');
             if (!button) return;
-            if (button.dataset.channel) return void command('intercom',button.dataset.channel);
+            if (button.dataset.channel) {
+                if (api.offline) return show('INTERCOM','<p>'+escape(button.textContent)+' · Simulación sin centralita</p>');
+                return void command('intercom',button.dataset.channel);
+            }
+            if (api.offline && !['session','close-dialog'].includes(button.dataset.sc)) return;
             if (button.dataset.template) return showTemplate(Number(button.dataset.template));
             const action=button.dataset.sc;
             if (action==='session') {
