@@ -565,6 +565,10 @@
     }
 
     function resourcePark(callsign) {
+        if (document.body.dataset.mdtProgram === 'cecop') {
+            const resource = Object.values(state.activeUnits || {}).find(row => row.callsign === callsign);
+            return resource?.baseName || resource?.base || 'Sin parque';
+        }
         const value = String(callsign || '').trim();
         const numeric = value.match(/^(\d{2})[.\s-]/);
         if (numeric) return `PARQUE ${numeric[1]}`;

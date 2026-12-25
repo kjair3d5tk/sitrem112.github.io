@@ -22,6 +22,60 @@
     return new Response(JSON.stringify(reply),{status:200,headers:{'Content-Type':'application/json; charset=utf-8'}});
   };
   window.addEventListener('pointerdown',()=>api.active());
+
+  function installFleetMap() {
+    const source=api.fleet;
+    if (!source) return;
+    let feed=source();
+    const agencies=new Set(['summa']);
+    const menu=document.getElementById('gemma-resource-filter-menu');
+    const config=[['summa','SUMMA 112'],['samur','SAMUR-PC'],['cbcm','Bomberos C.M.']];
+    if (menu) {
+      const field=document.createElement('fieldset');
+      field.innerHTML='<legend>Agencias</legend>';
+      for (const [agency,title] of config) {
+        const label=document.createElement('label');
+        const input=document.createElement('input');
+        input.type='checkbox';
+        input.checked=agencies.has(agency);
+        input.dataset.fleetAgency=agency;
+        input.onchange=()=>{
+          if (input.checked) agencies.add(agency); else agencies.delete(agency);
+          refresh(true);
+        };
+        label.append(input,document.createTextNode(' '+title));
+        field.append(label);
+      }
+      menu.prepend(field);
+    }
+    const matches=window.gemmaResourceMatchesFilters;
+    const priority=window.gemmaResourcePriorityInfo;
+    const getUnits=()=>feed.resources.filter(row=>agencies.has(row.organization));
+    window.gemmaGetResources=getUnits;
+    window.gemmaGetLiveResources=getUnits;
+    window.gemmaResourceMatchesFilters=(item,index)=>{
+      const supported=Array.from(document.querySelectorAll('[data-gemma-resource-filter]')).some(filter=>filter.value===String(item.resourceType).toUpperCase());
+      return matches({...item,resourceType:supported?item.resourceType:'OTROS'},index);
+    };
+    window.gemmaResourcePriorityInfo=(id,index,item)=>{
+      const info=priority(id,index,item);
+      if (item?.statusText) info.title=window.gemmaEscapeHtml(item.statusText);
+      return info;
+    };
+    function refresh(tables) {
+      if (!window.gemmaLoggedIn) return;
+      feed=source();
+      window.gemmaPositions=feed.positions;
+      window.gemmaRender({tables,resources:true,incidents:false});
+    }
+    window.gemmaPositions=feed.positions;
+    window.addEventListener('mdt-preview-refresh',()=>refresh(true));
+    const clock=setInterval(()=>{
+      if (!window.frameElement?.isConnected) return clearInterval(clock);
+      if (!document.hidden&&window.gemmaLoggedIn) refresh(false);
+    },3500);
+    window.addEventListener('pagehide',()=>clearInterval(clock),{once:true});
+  }
   function records() {
     send('cargar_registro_112',{datos:api.records()});
     send('sync_units',{units:api.units()});
@@ -125,6 +179,7 @@
   }
   window.addEventListener('DOMContentLoaded',async ()=>{
     try {
+      if (id==='gis') installFleetMap();
       await program();
       window.mdtNativeReady=true;
       api.ready();
