@@ -677,6 +677,11 @@ const seed = {
 
 const opsRoles={summa:['TES','ENF','MED','JOTA','ECO'],cbcm:['BEC','JE','JD','J3','J2','J1'],samur:['TES','ENF','MED']};
 const opsAgencies=Object.keys(opsRoles);
+const opsSamurTypes='CRE CSA DEPA DIR DIRC ECO LIN MPI MUS PCM PRI RDRP REC REM ROM SPS SUM SVA SVB SVBS SVI TDIR TPM TPP UPR URE VCO VDI VDIR VGE VOL VPC YAN'.split(' ');
+function opsResourceTypes(agencyId) {
+  const configured=db.units.filter(unit=>unit.agency===agencyId).map(unit=>unit.resourceType).filter(Boolean);
+  return [...new Set(agencyId==='samur'?[...opsSamurTypes,...configured]:configured)];
+}
 const opsStages={turnout:'Preparando salida',route:'En ruta',scene:'En el lugar',hospital:'Traslado al hospital',handover:'En el hospital',return:'Regreso a base'};
 const opsDefaultBases=[
   {id:'SUMMA-BASE',agency:'summa',name:'Base SUMMA Getafe',area:'Getafe',lat:40.306,lng:-3.729},
@@ -730,7 +735,7 @@ const opsUnitForPerson=id=>db.units.find(unit=>unit.crew?.includes(String(id)));
 const opsRun=unit=>opsState().runs.find(run=>run.unit===unit.id);
 const opsCase=id=>db.incidents.find(row=>String(row.id)===String(id)||String(nativeNumber(row))===String(id));
 const opsPersonnel=(agencyId,available=false)=>opsState().people.filter(person=>person.agency===agencyId&&(!available||!opsUnitForPerson(person.id)));
-const opsCrewReady=unit=>Object.entries(unit.requirements||{}).every(([role,count])=>
+const opsCrewReady=unit=>Object.keys(unit.requirements||{}).length>0&&Object.entries(unit.requirements).every(([role,count])=>
   (unit.crew||[]).filter(id=>opsState().people.some(person=>person.id===id&&person.role===role&&person.agency===unit.agency)).length>=count);
 const opsStamp=time=>new Date(time).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const opsPoint=place=>place&&[place.lat,place.lng];
@@ -1135,6 +1140,7 @@ function opsAdminForm(kind,id,agencyId) {
     if (field==='dotacion') return '<fieldset class="span-all"><legend>Dotación por categoría</legend><div class="ops-roles"></div></fieldset>';
     const value=values[field];
     const control=field==='agencia'?'<select name="agencia" required>'+opsAgencies.filter(opsAgencyAllowed).map(id=>option(id,opsAgencyName(id),value)).join('')+'</select>'
+      :field==='tipo'?adminInput(field,value??'','required list="ops-resource-types" autocomplete="off"')+'<datalist id="ops-resource-types"></datalist>'
       :field==='base'?'<select name="base" aria-label="Base" required></select>'
       :adminInput(field,value??'',field==='id'&&row?'readonly required':'required');
     return adminField(opsFieldLabels[field],control);
@@ -1145,6 +1151,7 @@ function opsAdminForm(kind,id,agencyId) {
   if (kind==='resources') {
     const refresh=()=>{
       const selected=form.elements.agencia.value;
+      form.querySelector('#ops-resource-types').innerHTML=opsResourceTypes(selected).map(type=>option(type,type)).join('');
       const bases=opsState().bases.filter(base=>base.agency===selected);
       form.elements.base.innerHTML=bases.length?bases.map(base=>option(base.id,base.name+' · '+base.area,values.base)).join(''):option('','Crea primero una base para la agencia');
       const roles=form.querySelector('.ops-roles');
@@ -1379,6 +1386,7 @@ function opsClick(action,id) {
     });
   }
   if (action==='ops-crew'&&!opsRun(unit)) {
+    if (!Object.keys(unit.requirements).length) return opsAdminForm('resources',id,unit.agency);
     const crew=unit.crew||[];
     const people=opsPersonnel(unit.agency).filter(person=>unit.requirements[person.role]&&(crew.includes(person.id)||!opsUnitForPerson(person.id)));
     return showDialog('Dotación · '+id,'<form id="ops-crew-form" data-unit="'+e(id)+'" class="stack"><p>Plazas · '+e(opsNeed(unit))+'</p>'
@@ -1477,9 +1485,8 @@ function opsSteBoard() {
   const resources=opsCards('samur');
   const rolePool=opsPersonnel('samur',true);
   const categories=opsRoles.samur;
-  const labels=Object.fromEntries(resources.map(unit=>[unit.type,unit.name]));
   const available=rolePool.filter(person=>categories.includes(person.role));
-  return {ok:true,types:[...new Set(resources.map(unit=>unit.type))].filter(Boolean).map(id=>({id,label:labels[id]||id})),
+  return {ok:true,types:opsResourceTypes('samur').map(id=>({id,label:''})),
     personnel:Object.fromEntries(opsPersonnel('samur').map(person=>[person.id,person.role+' · '+person.name])),
     pendingCrew:available.map(person=>person.id),resources,zones:state.zones.map(zone=>({...zone,label:zone.title})),bases:opsSamurBases(),
     hospitals:state.hospitals.map(row=>({code:row.id,name:row.name,aliases:[],station:row.id})),
@@ -1584,7 +1591,7 @@ function opsNativeWrite(agencyId,endpoint,data) {
     const reference=db.units.find(item=>item.agency===agencyId&&item.resourceType===resourceType);
     const resource={id,agency:agencyId,label:id,resourceType,number,baseId:base.id,base:base.name,
       requirements:{...reference?.requirements},crew:[],speed:45,turnout:65,status:'Fuera de servicio'};
-    if (!reference) return reject('Configura primero el tipo en Recursos.');
+    if (!reference&&!opsSamurTypes.includes(resourceType)) return reject('Configura primero el tipo en Recursos.');
     db.units.push(resource);
     persist();
     return {ok:true,resourceId:id,board:opsSteBoard()};
@@ -1600,9 +1607,9 @@ function opsNativeWrite(agencyId,endpoint,data) {
       const resourceType=fieldText(data.resourceType,30).toUpperCase();
       if (!id||!base||!zone||!resourceType||db.units.some(item=>item.id===id)) return reject('Indica un indicativo único, un tipo y una zona.');
       const sample=db.units.find(item=>item.agency===agencyId&&item.resourceType===resourceType);
-      if (!sample) return reject('Configura el tipo en el catálogo de Recursos.');
+      if (!sample&&!opsSamurTypes.includes(resourceType)) return reject('Configura el tipo en el catálogo de Recursos.');
       const resource={id,agency:agencyId,label:id,resourceType,number:fieldText(data.number,30)||id,baseId:base.id,
-        zone:zone.id,requirements:{...sample.requirements},base:base.name,crew:[],speed:45,turnout:65,status:'Fuera de servicio'};
+        zone:zone.id,requirements:{...sample?.requirements},base:base.name,crew:[],speed:45,turnout:65,status:'Fuera de servicio'};
       db.units.push(resource);
     } else if (action==='rename') {
       const zone=state.zones.find(item=>item.number===Number(data.zone));
