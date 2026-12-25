@@ -475,6 +475,17 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .ops-summary {border-left:3px solid #70b1ff;background:#1a293e;padding:12px;grid-column:1/-1}
 .ops-summary p {margin-block:5px}
 .ops-layout .table-wrap td small {display:block;max-width:380px;white-space:normal}
+.ops-batch>.toolbar{position:sticky;top:0;z-index:2;background:#182438;border:1px solid #354861;padding:8px 12px;border-radius:8px}
+.ops-batch [role=status]{font-size:13px;color:#c5d5e9}
+.ops-list{margin-bottom:16px}
+.ops-list>label{margin:8px 0;font-weight:600;cursor:pointer}
+.ops-list input[type=checkbox]{cursor:pointer}
+.ops-list td:first-child,.ops-list th:first-child{width:62px;text-align:center}
+.ops-list tr:has([data-ops-pick]:checked){background:#243d5b}
+.button.ops-remove{background:#a82d3e;color:white;border:1px solid #dc5b67}
+.button.ops-remove:hover:enabled{background:#c53043}
+.ops-review{max-height:42vh;overflow:auto;overflow-wrap:anywhere}
+.ops-review h3{margin:10px 0 4px;font-size:15px}
 
 .bi-alt::before { content: "\f109"; }
 .bi-app::before { content: "\f10b"; }
@@ -645,17 +656,17 @@ const seed = {
     {id:'SAN-04', name:'Traslado programado', family:'Sanidad', priority:3, active:false}
   ],
   incidents:[
-    {id:'MDT-0248', type:'TRA-01', address:'Paseo de la Castellana', area:'Madrid', priority:1, status:'En intervención', agencies:['pmm','samur'], description:'Colisión entre dos turismos. Uno de los carriles queda ocupado.', time:'18:42', unit:'SAMUR-21', notes:[]},
-    {id:'MDT-0247', type:'SAN-02', address:'Avenida de España', area:'Getafe', priority:1, status:'Asignado', agencies:['summa'], description:'Aviso sanitario de prueba recibido en la central de coordinación.', time:'18:25', unit:'SUMMA-08', notes:[]},
+    {id:'MDT-0248', type:'TRA-01', address:'Paseo de la Castellana', area:'Madrid', priority:1, status:'En intervención', agencies:['pmm','samur'], description:'Colisión entre dos turismos. Uno de los carriles queda ocupado.', time:'18:42', unit:'21', notes:[]},
+    {id:'MDT-0247', type:'SAN-02', address:'Avenida de España', area:'Getafe', priority:1, status:'Asignado', agencies:['summa'], description:'Aviso sanitario de prueba recibido en la central de coordinación.', time:'18:25', unit:'08', notes:[]},
     {id:'MDT-0246', type:'INC-01', address:'Calle de la Marquesa Viuda de Aldama', area:'Alcobendas', priority:0, status:'Pendiente', agencies:['cbcm','cnp'], description:'Aviso simulado por humo visible en una zona común del edificio.', time:'18:14', unit:'', notes:[]},
     {id:'MDT-0245', type:'SAL-03', address:'Paseo de las Delicias', area:'Madrid', priority:2, status:'Pendiente', agencies:['ayto'], description:'Persona bloqueada en el ascensor de un edificio residencial.', time:'17:56', unit:'', notes:[]},
     {id:'MDT-0244', type:'SEG-02', address:'Paseo de la Estación', area:'Colmenar Viejo', priority:2, status:'Finalizado', agencies:['gc'], description:'Incidencia simulada resuelta por la unidad asignada.', time:'16:32', unit:'GC-06', notes:[]}
   ],
   units:[
-    {id:'SAMUR-21', agency:'samur', label:'Unidad de soporte vital', base:'Base Centro', channel:'CENTRAL / CISEM', status:'En servicio'},
-    {id:'SAMUR-17', agency:'samur', label:'Unidad de soporte vital', base:'Base Norte', channel:'SAMUR NORTE', status:'Disponible'},
-    {id:'SUMMA-08', agency:'summa', label:'Unidad de emergencias', base:'Base Getafe', channel:'CENTRO COORDINADOR', status:'En ruta'},
-    {id:'SUMMA-12', agency:'summa', label:'Unidad de intervención', base:'Base Sur', channel:'SUMMA GUARDIA', status:'Disponible'},
+    {id:'21', agency:'samur', label:'Unidad de soporte vital', base:'Base Centro', channel:'CENTRAL / CISEM', status:'En servicio'},
+    {id:'17', agency:'samur', label:'Unidad de soporte vital', base:'Base Norte', channel:'SAMUR NORTE', status:'Disponible'},
+    {id:'08', agency:'summa', label:'Unidad de emergencias', base:'Base Getafe', channel:'CENTRO COORDINADOR', status:'En ruta'},
+    {id:'12', agency:'summa', label:'Unidad de intervención', base:'Base Sur', channel:'SUMMA GUARDIA', status:'Disponible'},
     {id:'CBCM-31', agency:'cbcm', label:'Bomba urbana', base:'Parque Alcobendas', channel:'CBCM PARQUE 31', status:'Disponible'},
     {id:'CBCM-42', agency:'cbcm', label:'Unidad de rescate', base:'Parque Norte', channel:'CBCM PARQUE 42', status:'Disponible'},
     {id:'BOM-04', agency:'ayto', label:'Unidad de rescate', base:'Parque Centro', channel:'BOMBEROS MADRID', status:'Disponible'},
@@ -677,6 +688,32 @@ const seed = {
 
 const opsRoles={summa:['TES','ENF','MED','JOTA','ECO'],cbcm:['BEC','JE','JD','J3','J2','J1'],samur:['TES','ENF','MED']};
 const opsAgencies=Object.keys(opsRoles);
+function opsCallsign(id,agencyId) {
+  const match=/^(SAMUR|SUMMA)(?:[ ._-]+|(?=\d))(.+)$/i.exec(id);
+  return match&&match[1].toLowerCase()===agencyId?match[2]:id;
+}
+function opsMigrateCallsigns() {
+  const used=new Set(db.units.map(unit=>unit.id));
+  const renamed=new Map();
+  for (const unit of db.units) {
+    const short=opsCallsign(unit.id,unit.agency);
+    if (short===unit.id) continue;
+    let id=short;
+    for (let suffix=2;used.has(id);suffix++) id=short+'-'+suffix;
+    used.add(id);
+    renamed.set(unit.id,id);
+    if (unit.number===unit.id) unit.number=id;
+    unit.id=id;
+  }
+  if (!renamed.size) return;
+  const current=id=>renamed.get(id)||id;
+  for (const run of db.operations?.runs||[]) run.unit=current(run.unit);
+  for (const entry of db.operations?.reservations||[]) entry.callsign=current(entry.callsign);
+  for (const row of db.incidents) {
+    if (row.unit) row.unit=current(row.unit);
+    for (const record of row.dispatches||[]) record.unit=current(record.unit);
+  }
+}
 const opsSamurTypes='CRE CSA DEPA DIR DIRC ECO LIN MPI MUS PCM PRI RDRP REC REM ROM SPS SUM SVA SVB SVBS SVI TDIR TPM TPP UPR URE VCO VDI VDIR VGE VOL VPC YAN'.split(' ');
 function opsResourceTypes(agencyId) {
   const configured=db.units.filter(unit=>unit.agency===agencyId).map(unit=>unit.resourceType).filter(Boolean);
@@ -794,7 +831,7 @@ function opsAssignments(row,agencyId) {
     transmitted:opsStamp(record.at),mobilization:record.departed?opsStamp(record.departed):'',
     intervention:record.arrived?opsStamp(record.arrived):'',departure:record.left?opsStamp(record.left):'',
     transfer:record.transferred?opsStamp(record.transferred):'',finalization:record.finished?opsStamp(record.finished):'',
-    destination:opsState().hospitals.find(h=>h.id===record.hospital)?.name||'',stage:record.stage,cancelled:record.cancelled===true
+    destination:record.hospitalName||opsState().hospitals.find(h=>h.id===record.hospital)?.name||'',stage:record.stage,cancelled:record.cancelled===true
   }));
 }
 function opsCecopKey(row,run,key,at) {
@@ -853,7 +890,8 @@ function opsEndRun(state,run,row,unit,at,cancelled=false) {
   if (!row) return;
   opsCecopKey(row,run,'C6',at);
   const entry=row.dispatches?.find(record=>record.id===run.id);
-  if (entry) Object.assign(entry,run,{finished:at,cancelled});
+  if (entry) Object.assign(entry,run,{finished:at,cancelled,
+    hospitalName:state.hospitals.find(h=>h.id===run.hospital)?.name||''});
   if (row.unit===run.unit) row.unit=state.runs.find(item=>item.caseId===row.id)?.unit||'';
   row.notes.push({text:run.unit+(cancelled?' · Retirada por el operador':' · Disponible en base'),time:opsStamp(at),user:'Simulador'});
   if (!state.runs.some(item=>item.caseId===row.id&&item.agency===run.agency)) {
@@ -1113,19 +1151,148 @@ function opsLocationPicker(form,row) {
   dialog.addEventListener('close',()=>map.remove(),{once:true});
 }
 
-const opsCatalogs={"bases":{"name":"Bases","singular":"base","fields":["id","agencia","nombre","municipio","latitud","longitud"],"examples":[["BASE-01","samur","Base de ejemplo","Madrid","40.400","-3.700"],["BASE-02","summa","Base de ejemplo Sur","Getafe","40.306","-3.729"],["BASE-03","cbcm","Parque de ejemplo","Alcobendas","40.547","-3.642"]]},"hospitals":{"name":"Hospitales","singular":"hospital","fields":["id","nombre","municipio","latitud","longitud"],"examples":[["HOSP-01","Hospital de ejemplo","Madrid","40.420","-3.675"]]},"resources":{"name":"Recursos","singular":"recurso","fields":["id","agencia","nombre","tipo","base","dotacion","salida_seg","velocidad_kmh"],"examples":[["SAMUR-901","samur","Unidad de soporte vital","SVA","BASE-01","TES:1|ENF:1|MED:1","65","45"],["SUMMA-901","summa","Unidad de ejemplo Sur","SVB","BASE-02","TES:2","60","48"],["BCM-901","cbcm","Autobomba de ejemplo","BUP","BASE-03","J1:1|JD:2","100","44"]]}};
+const opsCatalogs={"bases":{"name":"Bases","singular":"base","fields":["id","agencia","nombre","municipio","latitud","longitud"],"examples":[["BASE-01","samur","Base de ejemplo","Madrid","40.400","-3.700"],["BASE-02","summa","Base de ejemplo Sur","Getafe","40.306","-3.729"],["BASE-03","cbcm","Parque de ejemplo","Alcobendas","40.547","-3.642"]]},"hospitals":{"name":"Hospitales","singular":"hospital","fields":["id","nombre","municipio","latitud","longitud"],"examples":[["HOSP-01","Hospital de ejemplo","Madrid","40.420","-3.675"]]},"resources":{"name":"Recursos","singular":"recurso","fields":["id","agencia","nombre","tipo","base","dotacion","salida_seg","velocidad_kmh"],"examples":[["901","samur","Unidad de soporte vital","SVA","BASE-01","TES:1|ENF:1|MED:1","65","45"],["902","summa","Unidad de ejemplo Sur","SVB","BASE-02","TES:2","60","48"],["BCM-901","cbcm","Autobomba de ejemplo","BUP","BASE-03","J1:1|JD:2","100","44"]]}};
 const opsRows=kind=>kind==='resources'?db.units.filter(unit=>opsRoles[unit.agency]):opsState()[kind];
 const opsFieldLabels={id:'Código / indicativo',agencia:'Agencia',nombre:'Nombre',municipio:'Municipio',latitud:'Latitud',longitud:'Longitud',
   tipo:'Tipo de recurso',base:'Base',dotacion:'Dotación por categoría',salida_seg:'Salida de base (segundos)',velocidad_kmh:'Velocidad media (km/h)'};
 const opsToken=text=>String(text??'').trim();
 const opsNeed=unit=>Object.entries(unit.requirements||{}).map(([role,count])=>role+':'+count).join('|');
 const opsAgencyName=id=>agency(id)?.short||id;
+function opsPick(kind,row) {
+  if (!opsManage(kind)) return '';
+  return '<td><input type="checkbox" data-ops-pick="'+kind+'" value="'+e(row.id)+'" aria-label="Seleccionar '+e(row.id)+'"></td>';
+}
+function opsList(kind,content) {
+  if (!opsManage(kind)) return content;
+  return `<section class="ops-list"><label class="inline"><input type="checkbox" data-ops-all>
+    Seleccionar todo · ${e(opsCatalogs[kind].name)}</label>${content}</section>`;
+}
+function opsBatch(content) {
+  return `<div class="ops-batch"><div class="toolbar">
+    <button type="button" class="button ops-remove" data-action="ops-remove" disabled>${ico('trash')} Eliminar selección</button>
+    <span role="status">0 seleccionados</span></div>${content}</div>`;
+}
+function opsBatchPage() {
+  const groups=['resources','bases','hospitals'].map(kind=>{
+    const rows=opsRows(kind).map(row=>'<tr>'+opsPick(kind,row)+'<td>'+e(row.id)+'</td><td>'+e(row.label||row.name)
+      +'</td><td>'+e(row.agency?opsAgencyName(row.agency):row.area)+'</td></tr>').join('');
+    return opsList(kind,adminTable(['Elegir','Código','Nombre',kind==='hospitals'?'Municipio':'Agencia'],rows));
+  });
+  return opsBatch(groups.join(''));
+}
+function opsSelection(panel) {
+  return [...panel.querySelectorAll('[data-ops-pick]:checked')].map(input=>({kind:input.dataset.opsPick,id:input.value}));
+}
+function opsRememberSelections() {
+  const choices=new Map();
+  for (const panel of document.querySelectorAll('.ops-batch')) {
+    const ids=opsSelection(panel);
+    if (ids.length) choices.set(panel.closest('[data-window]').dataset.window,new Set(ids.map(row=>row.kind+':'+row.id)));
+  }
+  return choices;
+}
+function opsRestoreSelections(choices) {
+  for (const [id,selected] of choices) {
+    for (const list of windows.get(id)?.element.querySelectorAll('.ops-list')||[]) {
+      let chosen;
+      for (const item of list.querySelectorAll('[data-ops-pick]')) {
+        if (selected.has(item.dataset.opsPick+':'+item.value)) {
+          item.checked=true;
+          chosen=item;
+        }
+      }
+      if (chosen) opsUpdateSelection(chosen);
+    }
+  }
+}
+function opsUpdateSelection(input) {
+  const list=input.closest('.ops-list');
+  const panel=list.closest('.ops-batch');
+  const all=list.querySelector('[data-ops-all]');
+  const picks=[...list.querySelectorAll('[data-ops-pick]')];
+  if (input===all) for (const pick of picks) pick.checked=all.checked;
+  const count=picks.filter(pick=>pick.checked).length;
+  all.checked=count>0&&count===picks.length;
+  all.indeterminate=count>0&&count<picks.length;
+  const total=opsSelection(panel).length;
+  panel.querySelector('[data-action="ops-remove"]').disabled=!total;
+  panel.querySelector('[role=status]').textContent=total===1?'1 seleccionado':total+' seleccionados';
+}
+function opsRemovalPlan(selection) {
+  const state=opsState();
+  const blocked=[],allowed=[];
+  const busy=new Set(state.runs.map(run=>run.unit));
+  for (const entry of state.reservations||[]) if (entry.expires>Date.now()) busy.add(entry.callsign);
+  const hospitals=new Set(state.runs.map(run=>run.hospital));
+  const catalogs=new Map();
+  for (const {kind} of selection) {
+    if (!catalogs.has(kind)) catalogs.set(kind,new Map(opsRows(kind).map(row=>[row.id,row])));
+  }
+  const removing=new Set();
+  for (const {kind,id} of selection) {
+    const row=catalogs.get(kind).get(id);
+    const label=opsCatalogs[kind].singular+' '+id;
+    if (!row||!opsManage(kind)||(!owner()&&!opsAgencyAllowed(row.agency))) blocked.push(label+' · no disponible');
+    else if (kind==='resources'&&busy.has(id)) blocked.push(label+' · movilizado o reservado');
+    else if (kind==='hospitals'&&hospitals.has(id)) blocked.push(label+' · traslado en curso');
+    else {
+      if (kind==='resources') removing.add(id);
+      allowed.push({kind,id,name:row.label||row.name,agency:row.agency});
+    }
+  }
+  const occupied=new Set(db.units.filter(unit=>!removing.has(unit.id)).map(unit=>unit.baseId));
+  const ready=allowed.filter(item=>{
+    if (item.kind!=='bases'||!occupied.has(item.id)) return true;
+    blocked.push('base '+item.id+' · tiene recursos asignados');
+    return false;
+  });
+  return {ready,blocked};
+}
+function opsConfirmRemoval(panel) {
+  const selection=opsSelection(panel);
+  const plan=opsRemovalPlan(selection);
+  const count=plan.ready.length;
+  const summary=Object.entries(opsCatalogs).map(([kind,config])=>{
+    const rows=plan.ready.filter(item=>item.kind===kind);
+    return rows.length?'<h3>'+e(config.name)+' ('+rows.length+')</h3><p>'+rows.map(item=>e(item.id)+' · '+e(item.name)).join(', ')+'</p>':'';
+  }).join('');
+  const warning=plan.blocked.length?'<h3>Se conservan ('+plan.blocked.length+')</h3><p>'+plan.blocked.map(e).join('<br>')+'</p>':'';
+  showDialog('Revisar eliminación','<section class="stack"><div class="ops-review">'+summary+warning+'</div>'
+    +(count?'<p>La eliminación es permanente. El personal de los recursos eliminados quedará libre.</p>':'')
+    +'<div class="form-actions">'+btn(count?'Cancelar':'Cerrar','dialog-close')
+    +(count?'<button type="button" class="button ops-remove" id="ops-confirm-remove">Eliminar '+count+(count===1?' registro':' registros')+'</button>':'')
+    +'</div></section>');
+  const confirm=dialog.querySelector('#ops-confirm-remove');
+  if (!confirm) return;
+  confirm.onclick=()=>{
+    confirm.disabled=true;
+    void withPreviewCases(()=>{
+      if (!confirm.isConnected||!dialog.open||!ui.user) return;
+      const current=opsRemovalPlan(selection);
+      if (JSON.stringify(current.ready)!==JSON.stringify(plan.ready)) {
+        dialog.close();
+        refreshOpenPrograms();
+        return notify('Ha cambiado la selección o el estado de los registros. Vuelve a revisarlos.');
+      }
+      const state=opsState();
+      const ids=kind=>new Set(plan.ready.filter(item=>item.kind===kind).map(item=>item.id));
+      const units=ids('resources'), bases=ids('bases'), hospitals=ids('hospitals');
+      db.units=db.units.filter(unit=>!units.has(unit.id));
+      state.bases=state.bases.filter(base=>!bases.has(base.id));
+      state.hospitals=state.hospitals.filter(hospital=>!hospitals.has(hospital.id));
+      if (state.reservations) state.reservations=state.reservations.filter(entry=>!units.has(entry.callsign));
+      for (const incident of db.incidents) if (units.has(incident.unit)) incident.unit='';
+      dialog.close();
+      persist('Eliminación en lote · '+units.size+' recursos, '+bases.size+' bases y '+hospitals.size+' hospitales');
+    });
+  };
+}
 function opsAdminBody(kind,visible=opsRows(kind)) {
   const resource=kind==='resources';
-  const lines=visible.map(row=>'<tr><td><code>'+e(row.id)+'</code></td><td><strong>'+e(row.label||row.name)+'</strong></td>'
+  const lines=visible.map(row=>'<tr>'+opsPick(kind,row)+'<td><code>'+e(row.id)+'</code></td><td><strong>'+e(row.label||row.name)+'</strong></td>'
     +'<td>'+e(row.agency?opsAgencyName(row.agency):row.area)+'</td><td>'+e(resource?(row.resourceType+' · '+(opsBase(row)?.name||'Sin base')+' · '+opsNeed(row)):(row.lat.toFixed(5)+', '+row.lng.toFixed(5)))+'</td>'
     +(opsManage(kind)?'<td>'+btn('Editar','ops-edit',kind+':'+row.id,'pencil','ghost')+'</td>':'')+'</tr>').join('');
-  return adminTable(['Código', 'Nombre',kind==='hospitals'?'Municipio':'Agencia',resource?'Tipo, base y dotación':'Coordenadas',...(opsManage(kind)?['Acciones']:[])],lines);
+  return opsList(kind,adminTable([...(opsManage(kind)?['Elegir']:[]),'Código', 'Nombre',kind==='hospitals'?'Municipio':'Agencia',resource?'Tipo, base y dotación':'Coordenadas',...(opsManage(kind)?['Acciones']:[])],lines));
 }
 function opsAdminActions(kind) {
   return '<div class="inline">'+opsAddButton(kind,opsAgencies[0])
@@ -1180,8 +1347,9 @@ function opsCSV(text) {
   return rows;
 }
 function opsCatalogRecord(kind,values,old) {
-  const id=opsToken(values.id).toUpperCase();
   const agencyId=opsToken(values.agencia).toLowerCase();
+  const rawId=opsToken(values.id).toUpperCase();
+  const id=kind==='resources'?opsCallsign(rawId,agencyId):rawId;
   const name=opsToken(values.nombre);
   if (!/^[A-Z0-9][A-Z0-9._ -]{0,39}$/.test(id)||!name||name.length>100) throw new Error('Indica un código y un nombre válidos.');
   if (kind!=='hospitals'&&!opsRoles[agencyId]) throw new Error('Agencia válida: summa, cbcm o samur.');
@@ -1280,8 +1448,8 @@ function opsUI(id) {
   let body='',action='';
   if (id==='bases') {
     action=opsAddButton('bases',agencyId);
-    body=opsAdminBody('bases',state.bases.filter(base=>base.agency===agencyId))
-      +'<h2>Hospitales del simulador</h2>'+opsAdminBody('hospitals');
+    body=opsBatch(opsAdminBody('bases',state.bases.filter(base=>base.agency===agencyId)))
+      +'<h2>Hospitales del simulador</h2>'+(owner()?opsBatch(opsAdminBody('hospitals')):opsAdminBody('hospitals'));
   } else if (id==='rrhh') {
     action=btn('Generar personal','ops-people',agencyId,'person-plus','primary');
     const roster=opsPersonnel(agencyId);
@@ -1294,14 +1462,14 @@ function opsUI(id) {
       +e(person.role)+'</td><td>'+e(assigned.get(person.id)||'Disponible')+'</td></tr>').join(''));
   } else {
     action=opsAddButton('resources',agencyId);
-    body=adminTable(['Indicativo','Nombre','Tipo','Base','Dotación','Estado','Acciones'],units.map(unit=>{
+    body=opsBatch(opsList('resources',adminTable(['Elegir','Indicativo','Nombre','Tipo','Base','Dotación','Estado','Acciones'],units.map(unit=>{
       const run=opsRun(unit);
       const phase=run?opsStages[run.stage]+' · '+opsStamp(run.due):opsCrewReady(unit)?unit.status:'Dotación incompleta';
-      return '<tr><td><strong>'+e(unit.id)+'</strong></td><td>'+e(unit.label)+'</td><td>'+e(unit.resourceType)+'</td><td>'+e(opsBase(unit)?.name||'Sin base')
+      return '<tr>'+opsPick('resources',unit)+'<td><strong>'+e(unit.id)+'</strong></td><td>'+e(unit.label)+'</td><td>'+e(unit.resourceType)+'</td><td>'+e(opsBase(unit)?.name||'Sin base')
         +'</td><td>'+e((unit.crew||[]).length+'/'+Object.values(unit.requirements||{}).reduce((a,b)=>a+b,0))
         +'</td><td>' +e(phase)+(run?'<small>'+e(opsEstimate(run))+'</small>':'')+'</td><td>'
         +(run?'':btn('Editar','ops-edit','resources:'+unit.id,'pencil','ghost')+btn('Dotación','ops-crew',unit.id,'people','ghost'))+'</td></tr>';
-    }).join(''));
+    }).join(''))));
   }
   target.innerHTML='<div class="window-frame ops-layout"><header class="page-head"><div><h1>'+e(deskApp(id).name)+'</h1>'+top+'</div>'+action+'</header>'+body+'</div>';
 }
@@ -1429,6 +1597,7 @@ function opsSubmit(form) {
   });
 }
 document.addEventListener('change',event=>{
+  if (event.target.matches('[data-ops-all],[data-ops-pick]')) return opsUpdateSelection(event.target);
   if (!event.target.matches('[data-ops-agency]')) return;
   const target=event.target.closest('.pc-ops');
   target.dataset.agency=event.target.value;
@@ -1603,7 +1772,7 @@ function opsNativeWrite(agencyId,endpoint,data) {
     } else if (action==='createResource') {
       const zone=state.zones.find(item=>item.number===Number(data.zone));
       const base=state.bases.find(item=>item.agency===agencyId);
-      const id=fieldText(data.resourceId,40).toUpperCase();
+      const id=opsCallsign(fieldText(data.resourceId,40).toUpperCase(),agencyId);
       const resourceType=fieldText(data.resourceType,30).toUpperCase();
       if (!id||!base||!zone||!resourceType||db.units.some(item=>item.id===id)) return reject('Indica un indicativo único, un tipo y una zona.');
       const sample=db.units.find(item=>item.agency===agencyId&&item.resourceType===resourceType);
@@ -1813,6 +1982,7 @@ const adminSections=[
   ['resources','Recursos','truck','Tipos, base y dotación de cada recurso.'],
   ['bases','Bases','buildings','Bases operativas por agencia.'],
   ['hospitals','Hospitales','hospital','Destinos de traslado de la simulación.'],
+  ['batch','Borrado masivo','trash','Selecciona recursos, bases y hospitales para eliminarlos juntos.'],
   ['users','Usuarios','people','Gestiona los accesos y las extensiones locales de cada agencia.'],
   ['incidents','Avisos','inbox','Alta, derivación y seguimiento de los avisos de prueba.'],
   ['types','Tipos de aviso','tags','Catálogo editable de la demostración.'],
@@ -1856,7 +2026,8 @@ function drawAdmin() {
   switch (ui.admin) {
     case 'csv':body=adminCSV();break;
     case 'resources':case 'bases':case 'hospitals':
-      action=opsAdminActions(ui.admin);body=opsAdminBody(ui.admin);break;
+      action=opsAdminActions(ui.admin);body=opsBatch(opsAdminBody(ui.admin));break;
+    case 'batch':body=opsBatchPage();break;
     case 'incidents':
       action=btn('Nuevo aviso','admin-incident','','plus-lg','primary');
       body=`<div class="toolbar"><label class="input-wrap">${ico('search')}${adminInput('search',ui.search,'id="admin-search" type="search" aria-label="Buscar avisos" placeholder="Número, calle o tipo"')}</label></div><div id="admin-case-table">${adminCases()}</div>`;
@@ -3218,6 +3389,7 @@ function reloadStoredPreview() {
     const saved=JSON.parse(localStorage.getItem(storageKey)||'null');
     if (saved) db={...db,...saved,permissions:migratePreviewPermissions(saved.permissions)};
   } catch { /* El escritorio también funciona durante la visita sin almacenamiento. */ }
+  opsMigrateCallsigns();
 }
 reloadStoredPreview();
 const windows = new Map();
@@ -3251,11 +3423,13 @@ function savePreview() {
 }
 function refreshOpenPrograms() {
   validateDeskAccess();
+  const selections=opsRememberSelections();
   drawAdmin();
   for (const [id,entry] of windows) {
     if (['opsResources','bases','rrhh'].includes(id)) opsUI(id);
     if (entry.frame && canOpenProgram(id)) entry.frame.contentWindow.dispatchEvent(new Event('mdt-preview-refresh'));
   }
+  opsRestoreSelections(selections);
 }
 function persist(note) {
   if (note) db.audit.unshift({time:new Date().toLocaleString('es-ES'),user:ui.user.user,agency:ui.user.short,action:note});
@@ -3567,6 +3741,7 @@ document.addEventListener('click',event=>{
     case 'win-min':minimizeWindow(id);break;
     case 'win-close':closeWindow(id);break;
     case 'win-max':toggleProgramWindow(id);break;
+    case 'ops-remove':opsConfirmRemoval(button.closest('.ops-batch'));break;
     case 'dialog-close':dialog.close();break;
     case 'logout':logout();break;
     default:if(action.startsWith('ops-')) opsClick(action,id);else if(owner()) adminClick(action,id);
@@ -3819,7 +3994,7 @@ function nativeRequest(id,endpoint,data,send) {
   const operations={view:true,dispatch:true,manage:true,operational:true,garaje:true,fleet:true,operations:true,editZones:true,
     calls:true,create:true,edit:true,keys:true,notes:true,resources:true,tas_convert:true,typify:true,delete:false,admin:owner()};
   const answer=(action,fields={})=>{queueMicrotask(()=>send(action,fields));return 'ok';};
-  const summaUnit=db.units.find(row=>row.agency==='summa')?.id||'SUMMA-08';
+  const summaUnit=db.units.find(row=>row.agency==='summa')?.id||'';
   const summaCrew={resource:summaUnit,callsign:summaUnit,driver:'',members:[],personnel:[]};
   const cecopSession={plate:context.plate,name:context.name,cecopAccess:true,isCecopAdmin:owner(),positions:current.positions||[],permissions:operations,canManagePersonnel:owner()};
   if (previewRecordActions.has(endpoint)) return withPreviewCases(()=>nativeChangeCase(id,endpoint,data||{}));
@@ -3859,7 +4034,7 @@ function nativeRequest(id,endpoint,data,send) {
     case 'samurRequestData':case 'samurLogin':case 'samurClave12':
       if (endpoint==='samurLogin') current.samur={active:1,callsign:fieldText(data.callsign),phone:fieldText(data.phone),issi:fieldText(data.issi),started_at:sampleDate};
       if (endpoint==='samurClave12') current.samur=null;
-      return answer('samur_data',{payload:{callsign:current.samur?.callsign||'SAMUR-21',currentResource:'SAMUR-21',resources:samurResources(),incidents:records(),reports:[],session:current.samur}});
+      return answer('samur_data',{payload:{callsign:opsCallsign(current.samur?.callsign||samurResources()[0]?.id||'','samur'),currentResource:samurResources()[0]?.id||'',resources:samurResources(),incidents:records(),reports:[],session:current.samur}});
     case 'steSamurContext':return {ok:true,plate:context.plate,operator:context.name,bases:opsSamurBases(),canSupervise:owner(),session:current.ste};
     case 'steSamurLogin':
       current.ste={plate:context.plate,operator:context.name,role:data.role||'normal',coverage:data.coverage||'mirror',bases:opsSamurBases(),permissions:operations};

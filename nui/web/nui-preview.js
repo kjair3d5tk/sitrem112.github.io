@@ -90,7 +90,7 @@
     if (opening) {
       const attendant=Object.values(api.units())[0]?.callsign;
       const startup={};
-      if (id==='summaMobile') Object.assign(startup,{authenticated:false,resource:attendant||'SUMMA-08'});
+      if (id==='summaMobile') Object.assign(startup,{authenticated:false,resource:attendant||''});
       send(opening,startup);
       records();
     } else {
