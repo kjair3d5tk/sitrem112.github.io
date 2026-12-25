@@ -51,6 +51,7 @@
     let selectedId = '';
     const selectedCrew = new Set();
     let dirty = false;
+    let crewDirty = false;
     let numberDirty = false;
     let armed = false;
     let movePointer = null;
@@ -219,7 +220,7 @@
         if (previous !== selectedId) {
             selectedCrew.clear();
             for (const plate of array(resource?.crew)) selectedCrew.add(plate);
-            dirty = numberDirty = false;
+            crewDirty = dirty = numberDirty = false;
         }
         armed = false;
         renderRegister();
@@ -384,10 +385,10 @@
         const resource = getResource();
         if (selectedId && !resource) {
             selectedId = '';
-            dirty = numberDirty = false;
+            crewDirty = dirty = numberDirty = false;
         }
         const availableCrew = [...array(resource?.crew), ...pendingCrew];
-        if (resource && !dirty) {
+        if (resource && !crewDirty) {
             selectedCrew.clear();
             for (const plate of array(resource.crew)) selectedCrew.add(plate);
         }
@@ -562,6 +563,7 @@
         try {
             const result = await request('steSamurAssignCrew', { id, plates });
             if (!result.ok) failure = result.reason || 'No se ha podido guardar el equipo.';
+            else if (selectedId === id) crewDirty = false;
         } catch (error) {
             failure = error.name === 'AbortError' ? 'El MDT no ha respondido.' : error.message;
         } finally {
@@ -579,6 +581,7 @@
         if (!array(getResource()?.crew).includes(plate) && !pendingCrew.includes(plate)) return;
         if (checked) selectedCrew.add(plate);
         else selectedCrew.delete(plate);
+        crewDirty = true;
         renderSelection(false);
     });
 
@@ -688,7 +691,7 @@
         selectedId = selectedType = '';
         numberDirty = false;
         selectedCrew.clear();
-        dirty = armed = loading = saving = false;
+        crewDirty = dirty = armed = loading = saving = false;
         search.value = directorySearch.value = '';
         window.clearInterval(clock);
         window.clearInterval(refreshTimer);

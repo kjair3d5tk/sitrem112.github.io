@@ -1043,7 +1043,7 @@ function opsLocationPicker(form,row) {
   const catalog=window.mdtMadridCatalog;
   const search=box.querySelector('input');
   const matches=box.querySelector('.ops-matches');
-  const map=window.mdtMadridMap.create(box.querySelector('.ops-map'),{scrollWheelZoom:false});
+  const map=window.mdtMadridMap.create(box.querySelector('.ops-map'),{scrollWheelZoom:false,zoomAnimation:false});
   const marker=L.circleMarker([0,0],{radius:8,color:'white',weight:2,fillColor:'#b71f34',fillOpacity:1,interactive:false});
   const point=()=>catalog.point([latitude.value.replace(',','.'),longitude.value.replace(',','.')]);
   function mark(coords,focus) {
@@ -3500,7 +3500,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=simulacion4`;
+    frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=simulacion5`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
       if (!frame.contentWindow?.mdtNativeReady) {
