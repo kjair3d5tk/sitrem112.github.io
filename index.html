@@ -965,8 +965,8 @@ const displays=new Map();
 let primaryDesk=null;
 let popupApp='';
 let deskPhone=null;
-const deskApp=id=>id==='admin'?{name:'Administración',icon:'sliders',color:'gold'}:appBy(id);
-const canOpenProgram=id=>id==='admin'?owner():permitted(id);
+const deskApp=id=>id==='admin'?{name:'Administración',icon:'sliders',color:'gold'}:id==='sigeMap'?{name:'GIS · SIGE Modo 2',icon:'map',color:'blue'}:appBy(id);
+const canOpenProgram=id=>id==='admin'?owner():permitted(id==='sigeMap'?'sige':id);
 function deskTools() {
   return (permitted('phone')?iconBtn('Teléfono','app','phone','telephone-fill','phone-toggle'):'')+
     '<button class="display-toggle" title="Gestionar pantallas" aria-label="Pantallas" data-action="displays">'+ico('display')+'<span>'+displayNumber+'</span></button>';
@@ -1042,9 +1042,9 @@ function showDisplay(number) {
   if (target&&!target.closed) target.focus();
   dialog.close();
 }
-function attachDisplay(number) {
+function attachDisplay(number, app=popupApp) {
   if (primaryDesk) {
-    primaryDesk.attach(number,popupApp);
+    primaryDesk.attach(number,app);
     dialog.close();
     return;
   }
@@ -1054,7 +1054,7 @@ function attachDisplay(number) {
   address.hash='';
   const win=window.open(address.href,'mdt-'+displayToken+'-'+number,'popup,width=1360,height=850,resizable=yes');
   if (!win) return notify('Permite las ventanas emergentes para abrir otra pantalla.');
-  displays.set(number,{win,app:popupApp});
+  displays.set(number,{win,app});
   dialog.close();
   if (window.getScreenDetails&&window.screen.isExtended) {
     window.getScreenDetails().then(({screens,currentScreen})=>{
@@ -1064,6 +1064,7 @@ function attachDisplay(number) {
       win.resizeTo(target.availWidth,target.availHeight);
     }).catch(()=>notify('Arrastra la ventana al monitor que quieras usar.'));
   }
+  return win;
 }
 function closeDisplay(number) {
   if (primaryDesk) return primaryDesk.close(number);
@@ -1091,7 +1092,8 @@ window.mdtDisplays={
     return {account:{...ui.user,key:undefined},app:entry.app};
   },
   list:activeDisplays,focus:showDisplay,close:closeDisplay,switchboard:()=>deskPhone,exit:logout,
-  attach(number,app){popupApp=app;attachDisplay(number);},
+  sige:manageSigeMode,
+  attach:attachDisplay,
   launch(number,app){popupApp=app;launchOnDisplay(number);}
 };
 function bootDesk() {
@@ -1109,6 +1111,7 @@ function bootDesk() {
   loginView();
 }
 window.addEventListener('pagehide',()=>{
+  localSigeMode('detach');
   if (!primaryDesk) stopDesk();
   else deskPhone?.unsubscribe(window);
 });
@@ -1117,6 +1120,7 @@ setInterval(()=>{
   if (!ui.user) return;
   if (primaryDesk&&(!window.opener||window.opener.closed)) {window.close();return;}
   updateScreenTabs();
+  if (!primaryDesk) manageSigeMode('check',window);
 },2500);
 document.addEventListener('contextmenu',event=>{
   const button=event.target.closest('.shortcut,.desk-tab button[data-action="task"],.start-item');
@@ -1828,6 +1832,7 @@ const horizontalLayout = { width: 1210, height: 680, viewport: [1600, 900] };
 const windowLayouts = {
   admin: { width: 1140, height: 700 },
   phone: { width: 685, height: 640, maxWidth: 900 },
+  sigeMap: { width: 1280, height: 785, responsive: true, minContentWidth: 1 },
   civil: { width: 570, height: 735, maxWidth: 760, responsive: true, minContentWidth: 320 },
   summaMobile: { width: 1120, height: 630, viewport: [1600, 900] }
 };
@@ -1948,6 +1953,119 @@ function observeProgramViewport(id, entry, screen, surface, frame) {
   entry.observer.observe(screen);
 }
 
+let sigeMode = null;
+
+function localSigeMode(action, value) {
+  return (primaryDesk?.sige || manageSigeMode)(action, window, value);
+}
+
+function manageSigeMode(action, host, value) {
+  const desks = new Map([[window, 1], ...Array.from(displays, ([number, entry])=>[entry.win, number])]);
+  const number = desks.get(host);
+  if (!number) return null;
+  const source = sigeMode?.source;
+  const target = sigeMode?.target;
+  const related = host === source || host === target;
+
+  if (sigeMode && (source.closed || target.closed || !source.mdtSigeDesk?.signedIn()
+      || (related && (action === 'detach' || (action === 'close' && value === (host === source ? 'sige' : 'sigeMap')))))) {
+    sigeMode = null;
+    if (!source.closed) source.mdtSigeDesk?.update();
+    if (!target.closed) target.mdtSigeDesk?.closeMap();
+    return null;
+  }
+
+  if (action === 'toggle' && host.mdtSigeDesk?.signedIn()) {
+    if (related && host === source) {
+      host.mdtSigeDesk.update();
+      if (!target.closed) target.mdtSigeDesk?.closeMap();
+      return null;
+    }
+    if (sigeMode) return 'El Modo 2 ya está en uso en otra pantalla del puesto.';
+    const next = number === 2 ? 1 : 2;
+    const viewer = next === 1 ? window : displays.get(next)?.win;
+    if (viewer && !viewer.closed) {
+      sigeMode = {source:host, target:viewer};
+      viewer.focus();
+      viewer.openWindow('sigeMap');
+    } else {
+      const attached = attachDisplay(next, 'sigeMap');
+      if (!attached) return null;
+      sigeMode = {source:host, target:attached};
+    }
+    host.mdtSigeDesk.update();
+    return null;
+  }
+
+  if (action === 'active') return host === source;
+  if (action === 'refresh' && host === source) target.mdtSigeDesk?.updateMap();
+  if (action === 'data' && host === target) return source.mdtSigeDesk.data();
+  if (action === 'select' && host === target) return source.mdtSigeDesk.select(value);
+  return null;
+}
+
+function statusForSigeMap(row) {
+  const assigned = row.agencies.filter(id=>id !== '112');
+  const states = assigned.map(id=>previewAgencyState(row,id));
+  const finished = row.status === 'Archivado' || row.status === 'Finalizado';
+  if ((states.length && states.every(isAgencyFinished))
+      || (finished && !states.some(Boolean) && (states.length <= 1 || row.status === 'Archivado'))) return 'closed';
+  if (row.sigeNotes?.tas_hidden && !finished) return 'incoming';
+  return assigned.length ? 'open' : 'incoming';
+}
+
+const currentSigeFrame = ()=>windows.get('sige')?.frame?.contentWindow;
+const currentSigeMap = ()=>windows.get('sigeMap')?.frame?.contentWindow;
+window.mdtSigeDesk = {
+  signedIn:()=>permitted('sige') && Boolean(currentSigeFrame()?.mdtSigeMode?.signedIn()),
+  update:()=>currentSigeFrame()?.mdtSigeMode?.update(),
+  updateMap:()=>currentSigeMap()?.dispatchEvent(new Event('mdt-preview-refresh')),
+  closeMap:()=>closeWindow('sigeMap'),
+  data() {
+    const view = currentSigeFrame()?.mdtSigeMode?.view();
+    if (!view) return null;
+    const incidents = nativeScope('sige').map(row=>({
+      id:String(nativeNumber(row)), title:row.legacyType || type(row.type)?.name || row.type,
+      area:row.area, address:row.address, operator:row.operator || '',
+      time:row.time, date:row.created || '', priority:row.priority,
+      groups:row.agencies.filter(id=>id !== '112').map(id=>agency(id)?.short || id),
+      status:statusForSigeMap(row), point:casePosition(row)
+    }));
+    if (view.draft && !incidents.some(row=>row.id === view.id)) incidents.unshift(view.draft);
+    return {selected:view.id,incidents};
+  },
+  select({id,discard}) {
+    const frame = currentSigeFrame();
+    if (!frame?.mdtSigeMode?.signedIn()) return {message:'Inicia sesión en SIGE.'};
+    const exists = nativeScope('sige').some(row=>String(nativeNumber(row)) === id);
+    if (!exists && frame.mdtSigeMode.view().draft?.id !== id) return {message:'El expediente ya no está disponible.'};
+    const result = frame.mdtSigeMode.open(id,discard);
+    if (result.opened) focusWindow('sige');
+    return result;
+  }
+};
+
+window.mdtSigeModeFor = (id, frame)=>{
+  if (!permitted('sige')) return null;
+  if (id === 'sige' && currentSigeFrame() === frame) return {
+    toggle:()=>{const message=localSigeMode('toggle');if (message) notify(message);},
+    active:()=>localSigeMode('active') === true,
+    refresh:()=>localSigeMode('refresh'),
+    signOut:()=>localSigeMode('close','sige')
+  };
+  if (id === 'sigeMap' && currentSigeMap() === frame) return {
+    data:()=>localSigeMode('data'),
+    select:(id,discard)=>localSigeMode('select',{id,discard}),
+    active:()=>focusWindow('sigeMap'),
+    ready:()=>{
+      const screen = windows.get('sigeMap').element.querySelector('.pc-screen');
+      screen.classList.remove('loading');
+      screen.querySelector(':scope > p')?.remove();
+    }
+  };
+  return null;
+};
+
 const root = document.querySelector('#root');
 const dialog = document.querySelector('#dialog');
 const toast = document.querySelector('#toast');
@@ -1995,7 +2113,7 @@ function refreshOpenPrograms() {
   validateDeskAccess();
   drawAdmin();
   for (const [id,entry] of windows) {
-    if (entry.frame && permitted(id)) entry.frame.contentWindow.dispatchEvent(new Event('mdt-preview-refresh'));
+    if (entry.frame && canOpenProgram(id)) entry.frame.contentWindow.dispatchEvent(new Event('mdt-preview-refresh'));
   }
 }
 function persist(note) {
@@ -2185,6 +2303,7 @@ function closeWindow(id) {
   entry.observer?.disconnect();
   if (id==='phone') unmountPhone();
   windows.delete(id);
+  if (id==='sige'||id==='sigeMap') localSigeMode('close',id);
   entry.element.remove();
   updateOwnerWindow();
 }
@@ -2243,7 +2362,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    frame.src=`nui/index.html?app=${encodeURIComponent(id)}&v=centralita`;
+    frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=modo2`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
       if (!frame.contentWindow?.mdtNativeReady) {
@@ -2257,6 +2376,7 @@ function openWindow(id) {
     screen.prepend(surface);
     entry.frame=frame;
     observeProgramViewport(id,entry,screen,surface,frame);
+    if (id==='sigeMap') element.classList.add('expanded');
   }
   focusWindow(id);
 }
@@ -2349,6 +2469,16 @@ const fieldText=(value,max=600)=>String(value??'').trim().replace(/[<>]/g,char=>
 const nativeNumber=row=>Number(row.id.replace(/^\D+/,''))||row.id;
 const nativeJob=id=>routes[id]?.job||(owner()?'firefighter':jobByAgency[ui.user.id]);
 const nativeRole=()=>tasProfile[ui.user.id]||'SALA 112';
+const previewAgencyId=label=>Object.entries(originalAgency).find(([id,name])=>[id,name,tasProfile[id]].some(value=>value&&norm(value)===norm(label)))?.[0];
+function previewAgencyState(row,id) {
+  const notes=row.sigeNotes;
+  for (const states of [notes?.tas_states,notes?.states]) {
+    const value=Object.entries(states||{}).find(([name])=>previewAgencyId(name)===id)?.[1];
+    if (value) return value.estado||value;
+  }
+  return '';
+}
+const isAgencyFinished=value=>/finaliz|cerrad|^no envio recurso|^no aceptado/.test(norm(value));
 const nativeScope=id=>{
   const exposed=db.incidents.filter(row=>!row.sigeNotes?.tas_hidden || id==='sige');
   if (!owner()&&ui.user.id!=='112') return exposed.filter(row=>row.agencies.includes(ui.user.id));
@@ -2357,7 +2487,7 @@ const nativeScope=id=>{
 };
 function casePosition(row) {
   const catalog=window.mdtMadridCatalog;
-  return catalog.point(row.geo)||catalog.resolve(row.address,row.area)?.point||null;
+  return catalog.point(row.geo)||catalog.point(row.sigeNotes?.direccion_regional||row.sigeNotes?.sige_pos)||catalog.resolve(row.address,row.area)?.point||null;
 }
 function legacyCase(row) {
   const options=type(row.type);
@@ -2373,7 +2503,7 @@ function legacyCase(row) {
     descripcion:fieldText(row.description),observaciones:fieldText(row.description),operador:row.operator||'PUESTO DE DEMOSTRACIÓN',
     estado:state,fecha:row.created||sampleDate,hora:row.time,
     agencia:JSON.stringify(targets),agencias:targets,origen:'SIGE',...(position?{x:position.x,y:position.y}:{}),
-    notas:JSON.stringify({...row.sigeNotes,comments:row.notes,recursos:assignments,unidades_asignadas:assignments,prioridad:'P'+row.priority,
+    notas:JSON.stringify({states:{},tas_states:{},...row.sigeNotes,comments:row.notes,recursos:assignments,unidades_asignadas:assignments,prioridad:'P'+row.priority,
       municipio:fieldText(row.area),hora:row.sigeNotes?.hora||row.time,descripcion:fieldText(row.description),sige_pos:position,
       cecop_admitido:row.agencies.includes('cbcm')&&row.status!=='Pendiente'})};
 }
@@ -2439,8 +2569,7 @@ function nativeChangeCase(id,endpoint,data) {
     try {targets=JSON.parse(targets);}
     catch {targets=targets.split(',').map(text=>text.trim());}
   }
-  const lookup=label=>Object.entries(originalAgency).find(([,name])=>norm(name)===norm(label))?.[0]
-    || Object.entries(tasProfile).find(([,name])=>norm(name)===norm(label))?.[0];
+  const lookup=previewAgencyId;
   const mapped=Array.isArray(targets)?targets.map(lookup).filter(Boolean):[];
   const extra=lookup(data.agency||data.targetAgency||data.agenciaNueva);
   const incomingNotes=sige?notesOfData(data):null;
@@ -2466,11 +2595,19 @@ function nativeChangeCase(id,endpoint,data) {
   }
   if (sige) {
     row.operator=fieldText(data.operador)||row.operator;
-    row.sigeNotes={...row.sigeNotes,...incomingNotes};
+    const previous=row.sigeNotes;
+    row.sigeNotes={...previous,...incomingNotes};
+    if (previous?.sige_status==='TAS') {
+      for (const key of ['states','tas_states']) {
+        row.sigeNotes[key]={...incomingNotes[key],...previous[key]};
+      }
+    }
     if (dispatch) {
+      delete row.sigeNotes.archivado_sige;
       row.geo=coordinates;
       row.sigeNotes.tas_hidden=false;
     } else if (endpoint==='sigeSaveDraft'||endpoint==='sigeArchiveIncident') {
+      row.geo=window.mdtMadridCatalog.point(incomingNotes.direccion_regional||incomingNotes.sige_pos);
       row.sigeNotes.tas_hidden=true;
     }
     if (reserved) draft.reservation=null;
@@ -2479,11 +2616,26 @@ function nativeChangeCase(id,endpoint,data) {
   if (endpoint==='tasAddAgencyToIncident'&&extra&&!row.agencies.includes(extra)) row.agencies.push(extra);
   if (['sigeArchiveIncident','archivarAvisoTAS','borrarRegistro112','borrarAviso112'].includes(endpoint)) row.status='Archivado';
   if (endpoint==='cambiarEstadoTAS') {
-    const state=norm(data.estado?.estado||data.estado||data.status||data.newState);
-    if (state.includes('finaliz')||state.includes('cerrad')) row.status='Finalizado';
-    else if (state.includes('interven')||state.includes('llegada')||state.includes('curso')||state.includes('lugar')) row.status='En intervención';
-    else if (state.includes('asign')||state.includes('ruta')||state.includes('envio recurso')) row.status='Asignado';
-    else if (state.includes('pend')) row.status='Pendiente';
+    const update=data.estado && typeof data.estado==='object'?data.estado:{estado:data.estado||data.status||data.newState};
+    const declared=lookup(update.agencia||data.agencia||data.agency);
+    const target=mayCreate?declared||ui.user.id:ui.user.id;
+    if (!row.agencies.includes(target)||!update.estado) return {ok:false,reason:'La agencia no está asignada a este aviso.'};
+    const agencyName=originalAgency[target];
+    const state={...update,agencia:agencyName,estado:fieldText(update.estado,120)};
+    row.sigeNotes||={};
+    for (const key of ['states','tas_states']) {
+      const current=row.sigeNotes[key]||{};
+      row.sigeNotes[key]=Object.fromEntries(Object.entries(current).filter(([name])=>lookup(name)!==target));
+      row.sigeNotes[key][agencyName]=state;
+    }
+    const assigned=row.agencies.filter(id=>id!=='112');
+    const states=(assigned.length?assigned:row.agencies).map(id=>previewAgencyState(row,id));
+    if (row.status!=='Archivado') {
+      if (states.every(isAgencyFinished)) row.status='Finalizado';
+      else if (states.some(value=>/interven|llegada|curso|lugar/.test(norm(value)))) row.status='En intervención';
+      else if (states.some(value=>/asignad|ruta|^envio recurso/.test(norm(value)))) row.status='Asignado';
+      else row.status='Pendiente';
+    }
   }
   const note=fieldText(data.comentario||data.comment||data.note||data.estado?.comentario);
   if (note) row.notes.push({text:note,time:clock(),user:ui.user.user});

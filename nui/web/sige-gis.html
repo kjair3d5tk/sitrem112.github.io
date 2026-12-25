@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GIS · SIGE Modo 2</title>
+  <link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="../vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="madrid-map.css">
+  <link rel="stylesheet" href="sige-gis.css?v=modo2">
+  <script defer src="../vendor/leaflet/leaflet.js"></script>
+  <script defer src="madrid-catalog.js"></script>
+  <script defer src="madrid-map.js?v=modo2"></script>
+  <script defer src="sige-gis.js?v=modo2"></script>
+</head>
+<body>
+  <main class="gis">
+    <section class="gis-view" aria-label="Visor cartográfico">
+      <header class="gis-mapbar">
+        <h1>Visor GIS</h1>
+        <div class="gis-tools">
+          <button type="button" id="gis-region" title="Ver toda la Comunidad de Madrid"><i class="fa-solid fa-expand" aria-hidden="true"></i> Comunidad de Madrid</button>
+          <button type="button" id="gis-locate" disabled><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> Centrar aviso</button>
+        </div>
+      </header>
+      <div class="gis-maps">
+        <div id="gis-map" aria-label="Mapa de avisos de la Comunidad de Madrid"></div>
+        <aside class="gis-insets" aria-label="Mapas de referencia">
+          <div class="gis-inset">
+            <h2>Mapa general</h2>
+            <div id="gis-overview" aria-label="Vista general de la Comunidad de Madrid"></div>
+          </div>
+          <div class="gis-inset">
+            <h2>Proximidad</h2>
+            <div id="gis-proximity" aria-label="Mapa de proximidad"></div>
+            <p id="gis-location">Selecciona un aviso</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <section class="gis-follow" aria-labelledby="gis-follow-heading">
+      <div class="gis-follow-bar">
+        <h2 id="gis-follow-heading">Seguimiento</h2>
+        <label class="gis-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="gis-search" type="search" aria-label="Buscar incidentes" placeholder="Expediente, tipo, municipio o vía"></label>
+      </div>
+      <div class="gis-filters" role="group" aria-label="Filtrar por estado">
+        <button type="button" data-filter="all" aria-pressed="true">Todos <span></span></button>
+        <button type="button" data-filter="incoming" aria-pressed="false"><i class="gis-dot" aria-hidden="true"></i>Recepción / tipificación <span></span></button>
+        <button type="button" data-filter="open" aria-pressed="false"><i class="gis-dot" aria-hidden="true"></i>Agencias pendientes <span></span></button>
+        <button type="button" data-filter="closed" aria-pressed="false"><i class="gis-dot" aria-hidden="true"></i>Finalizados <span></span></button>
+      </div>
+      <div class="gis-table-scroll">
+        <table class="gis-table">
+          <thead><tr><th>Fecha / hora</th><th>Expediente</th><th>Operador</th><th>Tipificación</th><th>Prior.</th><th>Municipio</th><th>Ubicación</th><th>Agencias</th><th>Estado</th></tr></thead>
+          <tbody id="gis-rows"></tbody>
+        </table>
+      </div>
+      <footer id="gis-status" role="status" aria-live="polite"></footer>
+    </section>
+  </main>
+  <dialog id="gis-discard" aria-labelledby="gis-discard-title">
+    <h2 id="gis-discard-title">Cambiar de expediente</h2>
+    <p>La ficha abierta en SIGE tiene cambios sin guardar.</p>
+    <form method="dialog">
+      <button value="cancel" autofocus>Mantener la ficha abierta</button>
+      <button value="open">Abrir sin guardar</button>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -84,6 +84,7 @@
       if (portal) {
         const position=location(address,portal.point,'cartociudad');
         verified={caseId:address.caseId,position};
+        window.dispatchEvent(new Event('mdt-sige-position'));
         if (editingMap&&!manual&&!byId('modal-gps-mapa')?.classList.contains('hidden')) window.sigePintarChinchetaPersona(position);
         if (!manual) message('Número localizado en CartoCiudad.','ok');
       }
@@ -141,6 +142,7 @@
         version++;
         clearTimeout(timer);
         manual={caseId:input.caseId,position};
+        window.dispatchEvent(new Event('mdt-sige-position'));
         window.sigePintarChinchetaPersona(position);
         message('Punto marcado en el GPS.','ok');
         if (instructions) instructions.textContent='Punto guardado para este aviso. Puedes volver a la ficha.';
@@ -217,5 +219,5 @@
       message(saved?(saved.kind==='mapa'?'Punto marcado en el GPS.':'Número localizado en CartoCiudad.'):'',saved?'ok':'');
     }).observe(label,{childList:true,characterData:true,subtree:true});
   }
-  window.mdtSigeAddress={mount,confirm,bindMap};
+  window.mdtSigeAddress={mount,confirm,bindMap,position:()=>currentLocation(formAddress())};
 })();

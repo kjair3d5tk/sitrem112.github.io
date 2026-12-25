@@ -133,9 +133,12 @@
     };
     control.addTo(map);
   }
+  function addBase(map) {
+    return L.tileLayer(tiles,{attribution:credits,maxNativeZoom:19,maxZoom:20,keepBuffer:2,noWrap:true}).addTo(map);
+  }
   function create(element,options={}) {
     const map=L.map(element,{minZoom:8,maxZoom:20,maxBounds:L.latLngBounds([39.56,-4.92],[41.48,-2.70]),maxBoundsViscosity:.85,...options});
-    L.tileLayer(tiles,{attribution:credits,maxNativeZoom:19,maxZoom:20,keepBuffer:2,noWrap:true}).addTo(map);
+    addBase(map);
     const boundaries=L.geoJSON(null,{
       style:{color:'#47769b',weight:1.2,opacity:.76,fillOpacity:0,interactive:false},
       onEachFeature:(feature,layer)=>layer.bindTooltip(feature.properties.name,{sticky:true})
@@ -148,5 +151,5 @@
     map.fitBounds(catalog.bounds);
     return map;
   }
-  window.mdtMadridMap={create,point:catalog.point,bounds:catalog.bounds};
+  window.mdtMadridMap={create,addBase,point:catalog.point,bounds:catalog.bounds};
 })();

@@ -14,7 +14,11 @@
     if (url.hostname!==resource) return originalFetch(input,init);
     let data={};
     try { if (typeof init?.body==='string') data=JSON.parse(init.body)||{}; } catch { /* Algunos callbacks solo envían texto. */ }
-    const reply=await api.request(decodeURIComponent(url.pathname.slice(1)),data,send);
+    const endpoint=decodeURIComponent(url.pathname.slice(1));
+    const reply=await api.request(endpoint,data,send);
+    if (id==='sige'&&reply?.ok&&['sigeSaveDraft','emitirAvisoTAS','actualizarRegistro112','sigeArchiveIncident'].includes(endpoint)) {
+      window.dispatchEvent(new Event('mdt-sige-saved'));
+    }
     return new Response(JSON.stringify(reply),{status:200,headers:{'Content-Type':'application/json; charset=utf-8'}});
   };
   window.addEventListener('pointerdown',()=>api.active());

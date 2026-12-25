@@ -1,3 +1,12 @@
+#btn-sige-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-inline: 9px;
+}
+#btn-sige-mode[aria-pressed="true"] { background: #18476a; color: white; }
+#btn-sige-mode:disabled { opacity: .55; cursor: default; }
+
 body.mdt-browser-program #tablet-container:not(.hidden) {
     width: 100vw !important;
     height: 100vh !important;
