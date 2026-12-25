@@ -372,6 +372,7 @@
     }
 
     function updateBoard(data) {
+        if (Array.isArray(data.bases)) session.bases = data.bases;
         types = array(data.types);
         zones = array(data.zones);
         pendingCrew = [...new Set(array(data.pendingCrew))];

@@ -451,9 +451,16 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .ph-memory i{position:absolute;right:1.45cqw;top:45%;background:#494f52}
 .phone-toggle.busy:after{content:'';width:8px;height:8px;border-radius:50%;background:#16a34a;position:absolute;right:1px;top:0}
 @media(max-width:680px){.pc-window[data-window=phone] .pc-screen{display:grid}}
+.pc-ops { overflow: auto; height: 100%; }
+.ops-layout { padding: 18px; }
+.ops-layout h2 { font-size: 15px; margin: 20px 0 8px; }
+.ops-layout .table-wrap { margin-bottom: 12px; }
+.ops-layout select { margin-top: 6px; }
+.ops-toggle { flex-shrink: 0; }
 
 .bi-alt::before { content: "\f109"; }
 .bi-app::before { content: "\f10b"; }
+.bi-archive::before { content: "\f10d"; }
 .bi-arrow-left-right::before { content: "\f12b"; }
 .bi-arrow-repeat::before { content: "\f130"; }
 .bi-arrow-right::before { content: "\f138"; }
@@ -470,6 +477,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .bi-chat::before { content: "\f268"; }
 .bi-check::before { content: "\f26e"; }
 .bi-chevron-right::before { content: "\f285"; }
+.bi-chevron-up::before { content: "\f286"; }
 .bi-clipboard-check::before { content: "\f28b"; }
 .bi-clock-history::before { content: "\f292"; }
 .bi-clock::before { content: "\f293"; }
@@ -477,6 +485,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .bi-command::before { content: "\f2cf"; }
 .bi-diagram-3::before { content: "\f2ee"; }
 .bi-display::before { content: "\f302"; }
+.bi-download::before { content: "\f30a"; }
 .bi-envelope-fill::before { content: "\f32c"; }
 .bi-file::before { content: "\f3c0"; }
 .bi-filter::before { content: "\f3ca"; }
@@ -532,7 +541,9 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .bi-telephone::before { content: "\f5c1"; }
 .bi-textarea::before { content: "\f5cc"; }
 .bi-trash::before { content: "\f5de"; }
+.bi-truck::before { content: "\f5ea"; }
 .bi-type::before { content: "\f5f7"; }
+.bi-upload::before { content: "\f603"; }
 .bi-volume-up-fill::before { content: "\f610"; }
 .bi-watch::before { content: "\f616"; }
 .bi-window::before { content: "\f620"; }
@@ -548,6 +559,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .bi-pc::before { content: "\f6a8"; }
 .bi-send::before { content: "\f6c0"; }
 .bi-heart-pulse::before { content: "\f76f"; }
+.bi-hospital::before { content: "\f774"; }
 .bi-fire::before { content: "\f7f6"; }
 .bi-repeat::before { content: "\f813"; }
 .bi-truck-front::before { content: "\f821"; }
@@ -640,6 +652,773 @@ const seed = {
   permissions:Object.fromEntries(agencies.slice(1).map(a=>[a.id,apps.filter(app=>app.jobs.includes(a.id)).map(app=>app.id)]))
 };
 
+const opsRoles={summa:['TES','ENF','MED','JOTA','ECO'],cbcm:['BEC','JE','JD','J3','J2','J1'],samur:['TES','ENF','MED']};
+const opsAgencies=Object.keys(opsRoles);
+const opsStages={turnout:'Preparando salida',route:'En ruta',scene:'En el lugar',hospital:'Traslado al hospital',handover:'En el hospital',return:'Regreso a base'};
+const opsDefaultBases=[
+  {id:'SUMMA-BASE',agency:'summa',name:'Base SUMMA Getafe',area:'Getafe',lat:40.306,lng:-3.729},
+  {id:'BCM-BASE',agency:'cbcm',name:'Parque C.M. Alcobendas',area:'Alcobendas',lat:40.547,lng:-3.642},
+  {id:'SAMUR-BASE',agency:'samur',name:'Base SAMUR Centro',area:'Madrid',lat:40.399,lng:-3.711}
+];
+const opsDefaultHospitals=[
+  {id:'HOSP-SUR',name:'Hospital de simulación Sur',area:'Getafe',lat:40.321,lng:-3.738},
+  {id:'HOSP-CENTRO',name:'Hospital de simulación Centro',area:'Madrid',lat:40.419,lng:-3.672},
+  {id:'HOSP-NORTE',name:'Hospital de simulación Norte',area:'Alcobendas',lat:40.545,lng:-3.63}
+];
+
+function opsState() {
+  if (db.operations) return db.operations;
+  const state=db.operations={bases:structuredClone(opsDefaultBases),hospitals:structuredClone(opsDefaultHospitals),
+    people:[],runs:[],zones:[{id:'zone-1',number:1,title:'Zona 1'}],nextPerson:1,rate:0,nextCall:0};
+  for (const unit of db.units.filter(row=>opsRoles[row.agency])) {
+    unit.baseId=state.bases.find(base=>base.agency===unit.agency).id;
+    unit.resourceType=unit.agency==='cbcm'?'BUP':'SVA';
+    unit.requirements=unit.agency==='cbcm'?{J1:1,JD:2}:{TES:1,ENF:1,MED:1};
+    unit.turnout=unit.agency==='cbcm'?100:65;
+    unit.speed=unit.agency==='cbcm'?44:47;
+    unit.crew=[];
+    for (const [role,count] of Object.entries(unit.requirements)) {
+      for (let index=0;index<count;index++) unit.crew.push(opsNewPerson(state,unit.agency,role).id);
+    }
+    unit.status='Disponible';
+  }
+  for (const agencyId of opsAgencies) for (const role of opsRoles[agencyId]) {
+    for (let index=0;index<4;index++) opsNewPerson(state,agencyId,role);
+  }
+  return state;
+}
+function opsNewPerson(state,agencyId,role,name='') {
+  const number=state.nextPerson++;
+  const id=String(10000+number);
+  const names=['Alicia','Marcos','Sara','Daniel','Lidia','Rafael','Elena','Nicolás','Julia','Iván','Sofía','Diego'];
+  const surnames=['Vega','Cano','Ramos','Ortega','Gil','Santos','Romero','Molina','Navarro','Martín','Torres'];
+  const person={id,agency:agencyId,role,name:name||names[number%names.length]+' '+surnames[Math.floor(number/names.length)%surnames.length]};
+  state.people.push(person);
+  return person;
+}
+const opsCanUse=()=>owner()||opsAgencies.includes(ui.user?.id);
+const opsAgencyAllowed=id=>opsAgencies.includes(id)&&(owner()||ui.user?.id===id);
+const opsBase=unit=>opsState().bases.find(base=>base.id===unit.baseId);
+const opsUnitForPerson=id=>db.units.find(unit=>unit.crew?.includes(String(id)));
+const opsRun=unit=>opsState().runs.find(run=>run.unit===unit.id);
+const opsCase=id=>db.incidents.find(row=>String(row.id)===String(id)||String(nativeNumber(row))===String(id));
+const opsPersonnel=(agencyId,available=false)=>opsState().people.filter(person=>person.agency===agencyId&&(!available||!opsUnitForPerson(person.id)));
+const opsCrewReady=unit=>Object.entries(unit.requirements||{}).every(([role,count])=>
+  (unit.crew||[]).filter(id=>opsState().people.some(person=>person.id===id&&person.role===role&&person.agency===unit.agency)).length>=count);
+const opsStamp=time=>new Date(time).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const opsPoint=place=>place&&[place.lat,place.lng];
+function opsTravel(start,end,speed,roadFactor=1.28) {
+  const radians=Math.PI/180;
+  const deltaLat=(end[0]-start[0])*radians;
+  const deltaLng=(end[1]-start[1])*radians;
+  const arc=Math.sin(deltaLat/2)**2+Math.cos(start[0]*radians)*Math.cos(end[0]*radians)*Math.sin(deltaLng/2)**2;
+  const distance=6371*2*Math.asin(Math.min(1,Math.sqrt(arc)));
+  return Math.max(50,Math.round(distance*roadFactor/speed*3600+35));
+}
+function opsSetCrew(unit,ids) {
+  if (!unit||!opsAgencyAllowed(unit.agency)||opsRun(unit)) return 'La dotación no se puede cambiar ahora.';
+  const selected=[...new Set(ids.map(String))];
+  const people=selected.map(id=>opsState().people.find(person=>person.id===id));
+  if (people.some(person=>!person||person.agency!==unit.agency||(opsUnitForPerson(person.id)&&opsUnitForPerson(person.id)!==unit))) {
+    return 'Hay personal de otra agencia o que ya está en otro recurso.';
+  }
+  for (const role of opsRoles[unit.agency]) {
+    if (people.filter(person=>person.role===role).length>(unit.requirements[role]||0)) return 'La dotación supera las plazas de '+role+'.';
+  }
+  unit.crew=selected;
+  unit.status=opsCrewReady(unit)?'Disponible':'Fuera de servicio';
+  return '';
+}
+function opsFillCrew(unit) {
+  if (!unit||!opsAgencyAllowed(unit.agency)||opsRun(unit)) return 'El recurso no está disponible para cambiar la dotación.';
+  const ids=[...(unit.crew||[])];
+  const state=opsState();
+  for (const [role,count] of Object.entries(unit.requirements)) {
+    const filled=ids.filter(id=>state.people.find(person=>person.id===id)?.role===role).length;
+    const available=opsPersonnel(unit.agency,true).filter(person=>person.role===role);
+    for (let seat=filled;seat<count;seat++) ids.push((available.shift()||opsNewPerson(state,unit.agency,role)).id);
+  }
+  return opsSetCrew(unit,ids);
+}
+function opsAgencyNote(row,id,value,time) {
+  row.sigeNotes||={};
+  row.sigeNotes.tas_states||={};
+  row.sigeNotes.states||={};
+  const label=originalAgency[id];
+  const state={agencia:label,estado:value,cambio:opsStamp(time),operador:'Simulador'};
+  row.sigeNotes.tas_states[label]=state;
+  row.sigeNotes.states[label]=state;
+  const assigned=row.agencies.filter(id=>id!=='112');
+  row.status=assigned.length&&assigned.every(id=>isAgencyFinished(previewAgencyState(row,id)))?'Finalizado':'En intervención';
+}
+function opsAssignments(row,agencyId) {
+  return (row?.dispatches||[]).filter(record=>!agencyId||record.agency===agencyId).map(record=>({
+    callsign:record.unit,indicativo:record.unit,resource:record.unit,nombre:record.unit,
+    status:record.finished?'FINALIZADO':opsStages[record.stage],estado:record.finished?'Finalizado':opsStages[record.stage],
+    transmitted:opsStamp(record.at),mobilization:record.departed?opsStamp(record.departed):'',
+    intervention:record.arrived?opsStamp(record.arrived):'',departure:record.left?opsStamp(record.left):'',
+    transfer:record.transferred?opsStamp(record.transferred):'',finalization:record.finished?opsStamp(record.finished):'',
+    destination:opsState().hospitals.find(h=>h.id===record.hospital)?.name||'',stage:record.stage
+  }));
+}
+function opsPhase(row,run,unit,stage,at,duration,message) {
+  run.stage=stage;
+  run.due=at+duration*1000;
+  Object.assign(row.dispatches.find(record=>record.id===run.id),run);
+  unit.status=opsStages[stage];
+  const text=unit.id+' · '+message;
+  row.notes.push({text,time:opsStamp(at),user:'Simulador'});
+  row.sigeNotes||={};
+  row.sigeNotes.log||=[];
+  row.sigeNotes.log.push({text,time:opsStamp(at),author:'Simulador',agency:originalAgency[unit.agency]});
+}
+function opsDispatch(row,units,agencyId,hospitalId='') {
+  if (!row||!opsAgencyAllowed(agencyId)||!row.agencies.includes(agencyId)||row.sigeNotes?.tas_hidden
+      ||row.status==='Archivado'||isAgencyFinished(previewAgencyState(row,agencyId))) return 'El aviso no está disponible para esta agencia.';
+  const point=casePosition(row);
+  if (!point) return 'El aviso necesita una ubicación antes de enviar el recurso.';
+  if (!units.length||units.some(unit=>!unit||unit.agency!==agencyId||opsRun(unit)||unit.status==='Fuera de servicio'||!opsCrewReady(unit)||!opsBase(unit))) {
+    return 'Selecciona recursos de tu agencia con base y dotación completa que estén libres.';
+  }
+  const state=opsState();
+  const selected=state.hospitals.find(item=>item.id===hospitalId);
+  if (hospitalId&&!selected) return 'Selecciona un hospital del catálogo.';
+  const nearest=selected||((agencyId!=='cbcm'&&row.scenario?.transport)
+    ? [...state.hospitals].sort((a,b)=>opsTravel(point,opsPoint(a),45)-opsTravel(point,opsPoint(b),45))[0] : null);
+  const now=Date.now();
+  row.dispatches||=[];
+  for (const unit of units) {
+    const run={id:crypto.randomUUID(),caseId:row.id,unit:unit.id,agency:agencyId,at:now,point,base:opsPoint(opsBase(unit)),
+      hospital:nearest?.id||'',speed:unit.speed||45,stage:'turnout'};
+    state.runs.push(run);
+    row.dispatches.push({...run});
+    opsPhase(row,run,unit,'turnout',now,unit.turnout||70,'Movilización desde '+opsBase(unit).name);
+  }
+  row.unit=units[0].id;
+  opsAgencyNote(row,agencyId,'Envio recurso',now);
+  return '';
+}
+function opsEndRun(state,run,row,unit,at,cancelled=false) {
+  state.runs=state.runs.filter(item=>item.id!==run.id);
+  if (unit) unit.status=opsCrewReady(unit)?'Disponible':'Fuera de servicio';
+  if (!row) return;
+  const entry=row.dispatches?.find(record=>record.id===run.id);
+  if (entry) Object.assign(entry,run,{finished:at,cancelled});
+  if (row.unit===run.unit) row.unit=state.runs.find(item=>item.caseId===row.id)?.unit||'';
+  row.notes.push({text:run.unit+(cancelled?' · Retirada por el operador':' · Disponible en base'),time:opsStamp(at),user:'Simulador'});
+  if (!state.runs.some(item=>item.caseId===row.id&&item.agency===run.agency)) {
+    opsAgencyNote(row,run.agency,cancelled?'Pendiente de asignacion de recurso':'Finalizado',at);
+  }
+}
+function opsAdvance(state,now) {
+  let changed=false;
+  for (const run of [...state.runs]) {
+    const row=opsCase(run.caseId);
+    const unit=db.units.find(item=>item.id===run.unit);
+    while (run.due<=now&&state.runs.includes(run)) {
+      changed=true;
+      const at=run.due;
+      const hospital=state.hospitals.find(item=>item.id===run.hospital);
+      if (!row||!unit) {opsEndRun(state,run,row,unit,at,true);break;}
+      switch (run.stage) {
+        case 'turnout':
+          run.departed=at;
+          opsPhase(row,run,unit,'route',at,opsTravel(run.base,run.point,run.speed),'Salida de base');
+          break;
+        case 'route':
+          run.arrived=at;
+          opsAgencyNote(row,run.agency,'Recurso en lugar',at);
+          opsPhase(row,run,unit,'scene',at,(row.scenario?.minutes||[36,27,17,11][row.priority]||20)*60,'Llegada al lugar');
+          break;
+        case 'scene':
+          run.left=at;
+          if (hospital) opsPhase(row,run,unit,'hospital',at,opsTravel(run.point,opsPoint(hospital),run.speed*.85),'Traslado a '+hospital.name);
+          else opsPhase(row,run,unit,'return',at,opsTravel(run.point,run.base,run.speed*.78),'Fin de intervención y regreso');
+          break;
+        case 'hospital':
+          run.transferred=at;
+          opsPhase(row,run,unit,'handover',at,8*60,'Llegada a '+hospital.name);
+          break;
+        case 'handover':
+          opsPhase(row,run,unit,'return',at,opsTravel(opsPoint(hospital)||run.point,run.base,run.speed*.78),'Transferencia y regreso');
+          break;
+        default:opsEndRun(state,run,row,unit,at);
+      }
+    }
+  }
+  return changed;
+}
+
+const opsScenarios=[
+  ['TRA-01',['samur','cbcm'],'Colisión con una persona herida', 'Dos vehículos han chocado. El alertante ve a una persona que necesita asistencia.', 'El acceso está despejado por el sentido contrario. La persona sigue acompañada.', 24,true],
+  ['SAN-02',['summa'],'Dificultad respiratoria', 'Una persona tiene dificultad para respirar. La familia espera a la dotación en el portal.', 'La persona sigue consciente. Hay un acompañante esperando en la entrada.', 19,true],
+  ['INC-01',['cbcm','summa'],'Humo en un edificio', 'Varios vecinos refieren humo en las zonas comunes. Se solicita comprobación.', 'El aviso procede de la escalera. Los vecinos pueden señalar el acceso a la llegada.', 38,false],
+  ['SAL-03',['cbcm'],'Ascensor bloqueado', 'El conserje comunica que el ascensor está detenido entre dos plantas.', 'Se mantiene contacto con las personas del ascensor. La llave del cuarto está con el conserje.', 18,false],
+  ['SAN-02',['samur'],'Caída en la vía pública', 'Un testigo comunica una caída. La persona se encuentra en la acera.', 'El testigo permanece con la persona. La entrada más cercana está junto al cruce.', 13,true],
+  ['SAN-02',['summa'],'Malestar en domicilio', 'El alertante da aviso por malestar de una persona adulta en su domicilio.', 'El portal es accesible y un familiar esperará en la calle.', 22,true],
+  ['SEG-02',['cbcm'],'Rama caída sobre la calzada', 'Una rama ha caído y ocupa parte de un carril. El alertante indica que no ve heridos.', 'La rama sigue en el carril. Hay espacio para aproximarse desde el cruce.', 21,false],
+  ['TRA-01',['summa','cbcm'],'Accidente con un vehículo inmovilizado', 'Un vehículo queda inmovilizado tras un impacto. Hay una persona que solicita asistencia.', 'Una segunda persona da referencias del punto y esperará cerca del acceso.', 32,true],
+  ['SAN-02',['samur'],'Asistencia en espacio público', 'El personal del lugar pide asistencia para una persona con malestar.', 'El responsable del recinto espera a la dotación en la entrada principal.', 16,false]
+];
+let opsStreetData;
+function opsGenerate(state,now,target='') {
+  if (!opsStreetData?.streets.length) return null;
+  const choices=target?opsScenarios.filter(item=>item[1].includes(target)):opsScenarios;
+  const template=choices[Math.floor(Math.random()*choices.length)];
+  if (!template) return null;
+  const [typeId,targets,title,initial,followup,minutes,transport]=template;
+  const downtown=targets.includes('samur');
+  const streets=downtown?opsStreetData.madridStreets:opsStreetData.streets;
+  const street=streets[Math.floor(Math.random()*streets.length)];
+  const geo=window.mdtMadridCatalog.point(street.point);
+  if (!geo) return null;
+  const id=db.next++;
+  const phone='900'+String(id%1000000).padStart(6,'0');
+  const place=street.fullname+' ('+street.municipality.name+')';
+  const iso=new Date(now).toISOString();
+  const notes={sige_status:'TAS',tas_hidden:false,nombre:'Alertante simulado',telefono:phone,hora:opsStamp(now),
+    municipio:street.municipality.name,comentarios_op:initial,estado_global:'Activo',log:[],states:{},tas_states:{},
+    direccion_regional:{lat:geo[0],lng:geo[1],x:geo[1],y:geo[0]}};
+  const row={id:'MDT-'+String(id).padStart(4,'0'),type:typeId,legacyType:title,priority:type(typeId)?.priority??2,
+    agencies:[...targets],status:'Pendiente',area:street.municipality.name,address:place,description:initial,
+    notes:[],created:iso,time:opsStamp(now),operator:'SIGE · Simulador',unit:'',sigeNotes:notes,geo,
+    scenario:{phone,minutes:minutes+Math.floor(Math.random()*9),followup,transport}};
+  for (const agencyId of targets) opsAgencyNote(row,agencyId,'Pendiente de asignacion de recurso',now);
+  row.status='Pendiente';
+  db.incidents.unshift(row);
+  return row;
+}
+function opsLoadStreets() {
+  if (opsStreetData) return Promise.resolve(opsStreetData);
+  return window.mdtMadridCatalog.load().then(data=>{
+    opsStreetData={streets:data.streets,madridStreets:data.streets.filter(street=>street.code==='28079')};
+    if (!opsStreetData.madridStreets.length) opsStreetData.madridStreets=data.streets.filter(street=>norm(street.municipality.name)==='madrid');
+    return opsStreetData;
+  });
+}
+function opsTick() {
+  if (!ui.user||(!opsCanUse()&&!permitted('sige'))) return;
+  const local=db.operations;
+  if (!local?.rate&&!local?.runs.length) return;
+  if (local.rate&&!opsStreetData) void opsLoadStreets().catch(()=>{});
+  const now=Date.now();
+  if (!(local.rate&&local.nextCall<=now&&opsStreetData)&&!local.runs.some(run=>run.due<=now)) return;
+  void withPreviewCases(()=>{
+    const state=opsState();
+    const now=Date.now();
+    const advanced=opsAdvance(state,now);
+    const generated=state.rate&&state.nextCall<=now&&opsGenerate(state,now);
+    if (generated) state.nextCall=now+Math.round(state.rate*1000*(.8+Math.random()*.4));
+    if (advanced||generated) persist();
+  });
+}
+setInterval(opsTick,1500);
+
+function opsRecall(phone) {
+  const digits=String(phone??'').replace(/\D/g,'');
+  const row=db.incidents.find(item=>item.scenario?.phone===digits
+    && (owner()||ui.user.id==='112'||item.agencies.includes(ui.user.id)));
+  if (!row) return false;
+  const caller=originalAgency[ui.user.id]||'Madrid 112';
+  const agencyInfo={cbcm:'El alertante puede señalar la entrada que debe usar la dotación.',
+    samur:'Un testigo espera en la calle para indicar el punto de encuentro.',
+    summa:'El acompañante sigue al teléfono y puede abrir el acceso al equipo sanitario.'}[ui.user.id]
+    ||'El alertante confirma el municipio y permanece localizable.';
+  showDialog('Rellamada · Expediente '+nativeNumber(row),'<div class="stack"><strong>'+e(caller)+'</strong><p>'+e(row.scenario.followup)
+    +'</p><p>'+e(agencyInfo)+'</p><p>'+e(row.address)+'</p>'+btn('Cerrar','dialog-close','','','primary')+'</div>');
+  return true;
+}
+
+const opsCatalogs={
+  bases:{name:'Bases',singular:'base',fields:['id','agencia','nombre','municipio','latitud','longitud'],
+    example:['BASE-01','samur','Base de ejemplo','Madrid','40.400','-3.700']},
+  hospitals:{name:'Hospitales',singular:'hospital',fields:['id','nombre','municipio','latitud','longitud'],
+    example:['HOSP-01','Hospital de ejemplo','Madrid','40.420','-3.675']},
+  resources:{name:'Recursos',singular:'recurso',fields:['id','agencia','nombre','tipo','base','dotacion','salida_seg','velocidad_kmh'],
+    example:['SAMUR-901','samur','Unidad de soporte vital','SVA','SAMUR-BASE','TES:1|ENF:1|MED:1','65','45']}
+};
+const opsRows=kind=>kind==='resources'?db.units.filter(unit=>opsRoles[unit.agency]):opsState()[kind];
+const opsFieldLabels={id:'Código / indicativo',agencia:'Agencia',nombre:'Nombre',municipio:'Municipio',latitud:'Latitud',longitud:'Longitud',
+  tipo:'Tipo de recurso',base:'Base',dotacion:'Dotación por categoría',salida_seg:'Salida de base (segundos)',velocidad_kmh:'Velocidad media (km/h)'};
+const opsToken=text=>String(text??'').trim();
+const opsNeed=unit=>Object.entries(unit.requirements||{}).map(([role,count])=>role+':'+count).join('|');
+const opsAgencyName=id=>agency(id)?.short||id;
+function opsAdminBody(kind,visible=opsRows(kind)) {
+  const resource=kind==='resources';
+  const lines=visible.map(row=>'<tr><td><code>'+e(row.id)+'</code></td><td><strong>'+e(row.label||row.name)+'</strong></td>'
+    +'<td>'+e(row.agency?opsAgencyName(row.agency):row.area)+'</td><td>'+e(resource?(row.resourceType+' · '+(opsBase(row)?.name||'Sin base')+' · '+opsNeed(row)):(row.lat.toFixed(5)+', '+row.lng.toFixed(5)))+'</td>'
+    +(owner()?'<td>'+btn('Editar','ops-edit',kind+':'+row.id,'pencil','ghost')+'</td>':'')+'</tr>').join('');
+  return adminTable(['Código', 'Nombre',kind==='hospitals'?'Municipio':'Agencia',resource?'Tipo, base y dotación':'Coordenadas',...(owner()?['Acciones']:[])],lines);
+}
+function opsAdminActions(kind) {
+  return '<div class="inline">'+btn('Añadir '+opsCatalogs[kind].singular,'ops-edit',kind+':','plus-lg','primary')
+    +btn('Importar CSV','ops-import',kind,'upload')+btn('Plantilla CSV','ops-template',kind,'download')+'</div>';
+}
+function opsAdminForm(kind,id) {
+  const config=opsCatalogs[kind];
+  const row=opsRows(kind).find(item=>item.id===id);
+  const values={id,agencia:row?.agency,nombre:row?.label||row?.name,municipio:row?.area,latitud:row?.lat,longitud:row?.lng,
+    tipo:row?.resourceType,base:row?.baseId,dotacion:row?opsNeed(row):'',salida_seg:row?.turnout??70,velocidad_kmh:row?.speed??45};
+  const fields=config.fields.map(field=>{
+    const value=values[field];
+    const control=field==='agencia'?'<select name="agencia" required>'+opsAgencies.map(id=>option(id,opsAgencyName(id),value)).join('')+'</select>'
+      :field==='base'?'<select name="base" required>'+opsState().bases.map(base=>option(base.id,base.name+' · '+opsAgencyName(base.agency),value)).join('')+'</select>'
+      :adminInput(field,value??'',field==='id'&&row?'readonly required':field==='dotacion'?'required placeholder="TES:1|ENF:1|MED:1"':'required');
+    return adminField(opsFieldLabels[field],control);
+  });
+  const help=kind==='resources'?'<p class="span-all">Separa categorías con |. Usa TES:1|ENF:1|MED:1, o J1:1|JD:2 para Bomberos C.M.</p>':'';
+  showDialog((row?'Editar ':'Añadir ')+config.singular,'<form id="ops-catalog-form" data-kind="'+kind+'" data-id="'+e(id)+'"><div class="form-grid">'+fields.join('')+help+'</div>'+adminFooter()+'</form>');
+}
+function opsCSV(text) {
+  const rows=[];
+  let row=[],field='',quoted=false;
+  for (let index=0;index<=text.length;index++) {
+    const char=text[index]??'\n';
+    if (char==='"') {
+      if (quoted&&text[index+1]==='"') {field+='"';index++;}
+      else quoted=!quoted;
+    } else if (!quoted&&(char===';'||char==='\n')) {
+      row.push(field.trim());
+      field='';
+      if (char==='\n') {if (row.some(Boolean)) rows.push(row);row=[];}
+    } else field+=char;
+  }
+  if (quoted) throw new Error('El CSV contiene comillas sin cerrar.');
+  return rows;
+}
+function opsCatalogRecord(kind,values,old) {
+  const id=opsToken(values.id).toUpperCase();
+  const agencyId=opsToken(values.agencia).toLowerCase();
+  const name=opsToken(values.nombre);
+  if (!/^[A-Z0-9][A-Z0-9._ -]{0,39}$/.test(id)||!name||name.length>100) throw new Error('Indica un código y un nombre válidos.');
+  if (kind!=='hospitals'&&!opsRoles[agencyId]) throw new Error('Agencia válida: summa, cbcm o samur.');
+  if (kind==='resources') {
+    const base=opsState().bases.find(item=>item.id===opsToken(values.base).toUpperCase()&&item.agency===agencyId);
+    const resourceType=opsToken(values.tipo).toUpperCase();
+    const turnout=Number(values.salida_seg);
+    const speed=Number(values.velocidad_kmh);
+    const requirements={};
+    for (const piece of opsToken(values.dotacion).split('|')) {
+      const match=piece.trim().toUpperCase().match(/^([A-Z0-9]+)\s*:\s*([1-9]\d?)$/);
+      if (!match||!opsRoles[agencyId].includes(match[1])||requirements[match[1]]) throw new Error('Revisa las categorías y cantidades de dotación.');
+      requirements[match[1]]=Number(match[2]);
+    }
+    if (!base||!resourceType||!Number.isInteger(turnout)||turnout<15||turnout>1800||!(speed>=10&&speed<=110)) {
+      throw new Error('Revisa el tipo, la base de la agencia, la salida (15 a 1800 s) y la velocidad (10 a 110 km/h).');
+    }
+    if (old&&opsRun(old)) throw new Error('El recurso participa en un aviso.');
+    if (old?.crew?.length&&old.agency!==agencyId) throw new Error('Retira la dotación antes de cambiar de agencia.');
+    const crew=(old?.crew||[]).filter(personId=>opsState().people.some(person=>person.id===personId&&requirements[person.role]));
+    const retained=crew.filter((personId,index)=>{
+      const role=opsState().people.find(person=>person.id===personId).role;
+      return crew.slice(0,index+1).filter(id=>opsState().people.find(person=>person.id===id)?.role===role).length<=requirements[role];
+    });
+    const result={id,agency:agencyId,label:name,resourceType,baseId:base.id,base:base.name,requirements,turnout,speed,crew:retained};
+    result.status=opsCrewReady(result)?'Disponible':'Fuera de servicio';
+    return result;
+  }
+  const area=opsToken(values.municipio);
+  const lat=Number(opsToken(values.latitud).replace(',','.'));
+  const lng=Number(opsToken(values.longitud).replace(',','.'));
+  if (!area||!window.mdtMadridCatalog.point([lat,lng])) throw new Error('Escribe un municipio y coordenadas de la Comunidad de Madrid.');
+  if (old&&kind==='bases'&&old.agency!==agencyId&&db.units.some(unit=>unit.baseId===id)) throw new Error('La base tiene recursos de su agencia asignados.');
+  return {id,name,area,lat,lng,...(kind==='bases'?{agency:agencyId}:{})};
+}
+function opsFormError(form,error) {
+  form.querySelector('.form-error').textContent=error?.message||String(error);
+}
+function opsSaveCatalog(form) {
+  const {kind,id}=form.dataset;
+  void withPreviewCases(async ()=>{
+    try {
+      if (!owner()||!opsCatalogs[kind]) return;
+      const config=opsCatalogs[kind];
+      const data=new FormData(form);
+      const old=opsRows(kind).find(item=>item.id===id);
+      let lines=[Object.fromEntries(data)];
+      if (form.id==='ops-import-form') {
+        const file=data.get('file');
+        const raw=file?.size?await file.text():opsToken(data.get('text'));
+        const [header,...values]=opsCSV(raw.replace(/^\uFEFF/,''));
+        if (header?.join(';')!==config.fields.join(';')||!values.length) throw new Error('Usa las columnas de la plantilla y añade al menos una fila.');
+        lines=values.map((row,index)=>{
+          if (row.length!==header.length) throw new Error('Revisa las columnas de la fila '+(index+2)+'.');
+          return Object.fromEntries(header.map((key,i)=>[key,row[i]]));
+        });
+      }
+      const existing=new Set((kind==='resources'?db.units:opsRows(kind)).map(item=>item.id));
+      const records=lines.map((values,index)=>{
+        try {
+          const record=opsCatalogRecord(kind,values,old);
+          if ((!old&&existing.has(record.id))||(old&&record.id!==old.id)) throw new Error('Código duplicado o cambiado.');
+          existing.add(record.id);
+          return record;
+        } catch(error) {throw new Error((lines.length>1?'Fila '+(index+2)+' · ':'')+error.message);}
+      });
+      if (old) Object.assign(old,records[0]);
+      else (kind==='resources'?db.units:opsRows(kind)).push(...records);
+      if (kind==='resources') for (const unit of old?[old]:records) if (unit.agency==='cbcm') opsFillCrew(unit);
+      dialog.close();
+      persist(records.length+' '+config.name.toLowerCase()+' · catálogo guardado');
+    } catch (error) {opsFormError(form,error);}
+  });
+}
+
+function opsUI(id) {
+  const target=windows.get(id)?.element.querySelector('.pc-ops');
+  if (!target||!opsCanUse()) return;
+  const state=opsState();
+  const agencies=opsAgencies.filter(opsAgencyAllowed);
+  const agencyId=agencies.includes(target.dataset.agency)?target.dataset.agency:agencies[0];
+  const units=db.units.filter(unit=>unit.agency===agencyId);
+  const top=owner()?'<div class="inline"><label>Agencia <select data-ops-agency aria-label="Agencia operativa">'+agencies.map(id=>option(id,opsAgencyName(id),agencyId)).join('')+'</select></label></div>':'';
+  let body='',action='';
+  if (id==='bases') {
+    body=opsAdminBody('bases',state.bases.filter(base=>base.agency===agencyId))
+      +'<h2>Hospitales del simulador</h2>'+opsAdminBody('hospitals');
+  } else if (id==='rrhh') {
+    action=btn('Generar personal','ops-people',agencyId,'person-plus','primary');
+    body=adminTable(['TIP','Persona','Categoría','Recurso'],opsPersonnel(agencyId).map(person=>'<tr><td>'+e(person.id)+'</td><td>'+e(person.name)+'</td><td>'
+      +e(person.role)+'</td><td>'+e(opsUnitForPerson(person.id)?.id||'Disponible')+'</td></tr>').join(''));
+  } else {
+    const active=db.incidents.filter(row=>row.agencies.includes(agencyId)&&!['Archivado','Finalizado'].includes(row.status)&&!row.sigeNotes?.tas_hidden);
+    action=btn('Despachar recurso','ops-dispatch',agencyId,'send','primary');
+    body=adminTable(['Indicativo','Tipo','Base','Dotación','Fase actual','Acciones'],units.map(unit=>{
+      const run=opsRun(unit);
+      const phase=run?opsStages[run.stage]+' · '+opsStamp(run.due):opsCrewReady(unit)?unit.status:'Dotación incompleta';
+      return '<tr><td><strong>'+e(unit.id)+'</strong></td><td>'+e(unit.resourceType)+'</td><td>'+e(opsBase(unit)?.name||'Sin base')
+        +'</td><td>'+e((unit.crew||[]).length+'/'+Object.values(unit.requirements||{}).reduce((a,b)=>a+b,0))
+        +'</td><td>'+e(phase)+(run?'<small>Exp. '+e(nativeNumber(opsCase(run.caseId)))+'</small>':'')+'</td><td>'
+        +(run?btn('Retirar','ops-cancel',unit.id,'x-lg','ghost'):btn('Dotación','ops-crew',unit.id,'people','ghost'))+'</td></tr>';
+    }).join(''));
+    body+='<h2>Avisos de la agencia</h2>'+adminTable(['Expediente','Incidente','Municipio','Acciones'],active.slice(0,160).map(row=>'<tr><td>'
+      +e(nativeNumber(row))+'</td><td>'+e(row.legacyType||type(row.type)?.name)+'</td><td>'+e(row.area)+'</td><td>'
+      +btn('Despachar','ops-dispatch',agencyId+':'+row.id,'send','ghost')
+      +(row.scenario?btn('Rellamar','ops-recall',row.scenario.phone,'telephone','ghost'):'')+'</td></tr>').join(''));
+  }
+  target.innerHTML='<div class="window-frame ops-layout"><header class="page-head"><div><h1>'+e(deskApp(id).name)+'</h1>'+top+'</div>'+action+'</header>'+body+'</div>';
+}
+function opsOpenDispatch(agencyId,caseId) {
+  const state=opsState();
+  const cases=db.incidents.filter(row=>row.agencies.includes(agencyId)&&!row.sigeNotes?.tas_hidden&&row.status!=='Archivado'&&!isAgencyFinished(previewAgencyState(row,agencyId)));
+  const units=db.units.filter(unit=>unit.agency===agencyId&&!opsRun(unit)&&unit.status!=='Fuera de servicio'&&opsCrewReady(unit));
+  showDialog('Despachar recurso · '+opsAgencyName(agencyId),'<form id="ops-dispatch-form" data-agency="'+agencyId+'"><div class="form-grid">'
+    +adminField('Expediente','<select name="incident" aria-label="Expediente" required>'+cases.map(row=>option(row.id,nativeNumber(row)+' · '+(row.legacyType||type(row.type)?.name)+' · '+row.area,caseId)).join('')+'</select>',true)
+    +adminField('Recurso','<select name="unit" aria-label="Recurso" required>'+units.map(unit=>option(unit.id,unit.id+' · '+unit.resourceType)).join('')+'</select>')
+    +(agencyId!=='cbcm'?adminField('Hospital','<select name="hospital" aria-label="Hospital">'+option('','Según el aviso')+state.hospitals.map(row=>option(row.id,row.name)).join('')+'</select>'):'')
+    +'</div>'+adminFooter()+'</form>');
+}
+function opsClick(action,id) {
+  const [key,value]=id.split(':');
+  if (action==='ops-menu'&&(opsCanUse()||permitted('sige'))) {
+    const state=opsState();
+    showDialog('Avisos de simulación','<form id="ops-rate-form" class="stack">'+adminField('Frecuencia de avisos','<select name="rate" aria-label="Frecuencia de avisos">'
+      +[[0,'Pausado'],[180,'Tranquilo · 3 minutos'],[60,'Normal · 1 minuto'],[20,'Rápido · 20 segundos'],[6,'Intensivo · 6 segundos'],[2,'Saturación · 2 segundos']]
+        .map(([n,label])=>option(n,label,state.rate)).join('')+'</select>')
+      +'<div class="form-actions">'+btn('Generar un aviso','ops-generate','', 'plus-lg')+'<button class="button primary">Aplicar frecuencia</button></div><p class="form-error" role="alert"></p></form>');
+    return;
+  }
+  if (action==='ops-generate'&&(opsCanUse()||permitted('sige'))) {
+    void opsLoadStreets().then(()=>withPreviewCases(()=>{
+      const row=opsGenerate(opsState(),Date.now(),opsRoles[ui.user?.id]?ui.user.id:'');
+      if (row) persist('Aviso de simulación · '+nativeNumber(row));
+    })).catch(()=>notify('El callejero aún no está disponible.'));
+    return;
+  }
+  if (action==='ops-recall') return opsRecall(id);
+  if (!opsCanUse()) return;
+  if (action==='ops-edit'&&owner()&&opsCatalogs[key]) return opsAdminForm(key,value);
+  if (action==='ops-template'&&owner()&&opsCatalogs[key]) {
+    const config=opsCatalogs[key];
+    const blob=new Blob(['\uFEFF'+config.fields.join(';')+'\r\n'+config.example.join(';')+'\r\n'],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const download=document.createElement('a');
+    download.href=url;
+    download.download='plantilla-'+key+'.csv';
+    download.click();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    return;
+  }
+  if (action==='ops-import'&&owner()&&opsCatalogs[key]) return showDialog('Importar '+opsCatalogs[key].name.toLowerCase(),
+    '<form id="ops-import-form" data-kind="'+key+'" class="stack">'+adminField('Archivo CSV','<input name="file" type="file" accept=".csv,text/csv">')
+    +adminField('O pega las filas con la cabecera','<textarea name="text" rows="7"></textarea>')+adminFooter()+'</form>');
+  if (action==='ops-people'&&opsAgencyAllowed(id)) return showDialog('Generar personal · '+opsAgencyName(id),
+    '<form id="ops-people-form" data-agency="'+id+'"><div class="form-grid">'
+    +adminField('Categoría','<select name="role" aria-label="Categoría">'+opsRoles[id].map(role=>option(role,role)).join('')+'</select>')
+    +adminField('Cantidad','<input name="count" type="number" min="1" max="1000" value="10" required>')
+    +'</div>'+adminFooter()+'</form>');
+  if (action==='ops-dispatch'&&opsAgencyAllowed(key)) return opsOpenDispatch(key,value);
+  const unit=db.units.find(row=>row.id===id);
+  if (!unit||!opsAgencyAllowed(unit.agency)) return;
+  if (action==='ops-cancel') {
+    void withPreviewCases(()=>{
+      const current=db.units.find(row=>row.id===id);
+      const run=current&&opsRun(current);
+      if (!run) return;
+      opsEndRun(opsState(),run,opsCase(run.caseId),current,Date.now(),true);
+      persist('Recurso retirado · '+id);
+    });
+  }
+  if (action==='ops-fill') {
+    void withPreviewCases(()=>{
+      const result=opsFillCrew(db.units.find(row=>row.id===id));
+      if (result) return notify(result);
+      dialog.close();
+      persist('Dotación completada · '+id);
+    });
+  }
+  if (action==='ops-crew'&&!opsRun(unit)) {
+    const crew=unit.crew||[];
+    const people=opsPersonnel(unit.agency).filter(person=>crew.includes(person.id)||!opsUnitForPerson(person.id));
+    return showDialog('Dotación · '+id,'<form id="ops-crew-form" data-unit="'+e(id)+'" class="stack"><p>Plazas · '+e(opsNeed(unit))+'</p>'
+      +'<div class="inline">'+btn('Completar con personal disponible','ops-fill',id,'people')+'</div>'
+      +adminField('Personal disponible','<select name="person" aria-label="Personal disponible" multiple size="8">'+people.map(person=>option(person.id,person.id+' · '+person.role+' · '+person.name,crew.includes(person.id)?person.id:'')).join('')+'</select>')
+      +adminFooter()+'</form>');
+  }
+}
+
+function opsSubmit(form) {
+  if (['ops-catalog-form','ops-import-form'].includes(form.id)) return opsSaveCatalog(form);
+  const data=new FormData(form);
+  void withPreviewCases(()=>{
+    try {
+      const state=opsState();
+      if (form.id==='ops-rate-form'&&(opsCanUse()||permitted('sige'))) {
+        const rate=Number(data.get('rate'));
+        if (![0,180,60,20,6,2].includes(rate)) return;
+        state.rate=rate;
+        state.nextCall=rate?Date.now()+rate*1000:0;
+        if (rate) void opsLoadStreets().catch(()=>{});
+      } else if (form.id==='ops-people-form'&&opsAgencyAllowed(form.dataset.agency)) {
+        const role=String(data.get('role'));
+        const count=Number(data.get('count'));
+        if (!opsRoles[form.dataset.agency].includes(role)||!Number.isInteger(count)||count<1||count>1000) throw new Error('Revisa la categoría y la cantidad.');
+        for (let index=0;index<count;index++) opsNewPerson(state,form.dataset.agency,role);
+      } else if (form.id==='ops-crew-form') {
+        const issue=opsSetCrew(db.units.find(row=>row.id===form.dataset.unit),data.getAll('person'));
+        if (issue) throw new Error(issue);
+      } else if (form.id==='ops-dispatch-form') {
+        const issue=opsDispatch(opsCase(data.get('incident')),[db.units.find(unit=>unit.id===data.get('unit'))],form.dataset.agency,String(data.get('hospital')||''));
+        if (issue) throw new Error(issue);
+      } else return;
+      dialog.close();
+      persist();
+    } catch (error) {opsFormError(form,error);}
+  });
+}
+document.addEventListener('change',event=>{
+  if (!event.target.matches('[data-ops-agency]')) return;
+  const target=event.target.closest('.pc-ops');
+  target.dataset.agency=event.target.value;
+  opsUI(target.closest('[data-window]').dataset.window);
+});
+
+const opsSamurBases=()=>opsState().bases.filter(base=>base.agency==='samur').map(base=>({...base,label:base.name}));
+const opsForApp={ste:'samur',summaApp:'summa',summaMobile:'summa',cecop:'cbcm'};
+const opsStageCodes={turnout:1,route:2,scene:3,hospital:4,handover:5,return:6};
+function opsSummaCase(row) {
+  const item=legacyCase(row);
+  const closed=item.closed||isAgencyFinished(previewAgencyState(row,'summa'));
+  return {...item,...row.summaData,sourceId:String(item.id),dateKey:row.created,address:row.address,municipality:row.area,
+    observations:row.description,classification:item.tipo,operatorClassification:item.tipo,priority:String(row.priority),
+    phone:item.telefono_alertante,caller:item.nombre_alertante,closed,pending:row.status==='Pendiente',
+    status:closed?'CERRADO':'ACTIVO',sitremStatus:closed?'CERRADO':row.status==='Pendiente'?'PENDIENTE':'ACTIVO',
+    assignedResources:opsAssignments(row,'summa'),incidentNotes:row.notes.map(note=>({text:note.text,time:note.time,author:note.user}))};
+}
+function opsSteCase(row) {
+  const item=legacyCase(row);
+  return {...item,id:String(item.id),address:row.address,district:row.area,municipality:row.area,type:item.tipo,description:row.description,
+    priority:row.priority,phone:item.telefono_alertante,caller:item.nombre_alertante,closed:['Archivado','Finalizado'].includes(row.status),location:casePosition(row)};
+}
+function opsCards(agencyId) {
+  return db.units.filter(unit=>unit.agency===agencyId).map(unit=>{
+    const run=opsRun(unit);
+    const incident=run&&opsCase(run.caseId);
+    const hospital=run&&opsState().hospitals.find(item=>item.id===run.hospital);
+    const stage=run?opsStageCodes[run.stage]:0;
+    return {id:unit.id,callsign:unit.id,indicativo:unit.id,name:unit.label,label:unit.label,number:unit.number||unit.id,
+      type:unit.resourceType,types:[unit.resourceType],resourceType:unit.resourceType,base:unit.baseId,
+      location:unit.zone||unit.baseId,zone:opsState().zones.find(zone=>zone.id===unit.zone)?.number||1,
+      canMoveZone:!run,status:unit.status,crew:unit.crew||[],componentCount:unit.crew?.length||0,
+      onGuardia:opsCrewReady(unit),guardStatus:opsCrewReady(unit)?'GUARDIA':'NO GUARDIA',baseName:opsBase(unit)?.name,
+      currentIncidentId:incident?String(nativeNumber(incident)):'',currentAddress:incident?.address||'',currentStatus:run?opsStages[run.stage]:unit.status,
+      incident:incident?opsSteCase(incident):null,stage,stageNumber:stage,
+      hospital:hospital?.name||'',destination:hospital?{kind:'public',code:hospital.id,name:hospital.name}:null,
+      tetra1:unit.tetra1||'',tetra2:unit.tetra2||'',mobile:unit.mobile||'',help:unit.help||'',...unit.keys};
+  });
+}
+function opsSteBoard() {
+  const state=opsState();
+  const resources=opsCards('samur');
+  return {ok:true,types:[...new Set(resources.map(unit=>unit.type))].filter(Boolean).map(id=>({id,label:id})),
+    pendingCrew:opsPersonnel('samur',true).map(person=>person.id),resources,zones:state.zones,bases:opsSamurBases(),
+    hospitals:state.hospitals.map(row=>({code:row.id,name:row.name,aliases:[]})),
+    incidents:nativeScope('ste').map(opsSteCase),imvs:[]};
+}
+const opsMutations=new Set([
+  'steSamurAssignCrew','steSamurAssignFleet','steSamurCancelFleetAssignment','steSamurConfigureOperationalZones',
+  'steSamurMoveResource','steSamurSetFleetDestination','steSamurChangeFleetStage','steSamurSaveFleetNote','steSamurSaveFleetNumber',
+  'steSamurCreateFleetIncident','steSamurEditFleetIncident','steSamurTrashIncident','steSamurRestoreIncidents','steSamurSetFleetUnitState',
+  'sitremAssignResourcesAction','sitremSummaRemoveAssignedResource','sitremSummaSetAssignedResourceState','sitremSummaFinalizeAssignedResource',
+  'sitremSummaCloseIncident','sitremSummaReopenIncident','sitremSummaUpdateCallDetails','sitremSummaUpdateMedical','sitremCreateManualIncident',
+  'sitremCbcmCreateIncident','sitremCbcmMutateIncident'
+]);
+function opsNativeRequest(app,endpoint,data,permissions) {
+  if (endpoint==='rellamadaOperador'&&data.phone&&opsRecall(data.phone)) return {ok:true};
+  const agencyId=opsForApp[app];
+  if (!agencyId||!opsAgencyAllowed(agencyId)) return;
+  switch (endpoint) {
+    case 'steSamurBoard':case 'steSamurFleet':case 'steSamurOperationalZones':return opsSteBoard();
+    case 'steSamurFleetIncident': {
+      const row=opsCase(data.id||data.incidentId);
+      return row?.agencies.includes(agencyId)?{ok:true,incident:opsSteCase(row)}:{ok:false};
+    }
+    case 'steSamurTrashList':return {ok:true,incidents:nativeScope('ste').filter(row=>row.status==='Archivado').map(opsSteCase)};
+    case 'sitremResourceReservationAction':return {ok:true};
+    case 'sitremSummaIncidents':return {ok:true,rows:nativeScope(app).map(opsSummaCase)};
+    case 'sitremSummaClosedIncidents':return {ok:true,rows:nativeScope(app).map(opsSummaCase).filter(row=>row.closed),page:1,totalPages:1};
+    case 'sitremSummaDispatchResources':case 'sitremSummaResourceCallDirectory':return {ok:true,resources:opsCards(agencyId)};
+    case 'sitremSummaCallResource':case 'sitremCbcmCallResource': {
+      const id=data.callsign||data.resource||data.unit;
+      const unit=opsCards(agencyId).find(item=>item.id===id);
+      if (!unit) return {ok:false,reason:'El recurso no está en el catálogo.'};
+      const phrase=unit.status==='Disponible'?'En base y disponible para un aviso.':unit.status+'.';
+      showDialog('Comunicación · '+id,'<p>'+e(phrase)+'</p>'+btn('Cerrar','dialog-close'));
+      return {ok:true};
+    }
+    case 'sitremCbcmGetParquesData':
+      return {ok:true,personnel:opsPersonnel('cbcm'),activeUnits:opsCards('cbcm'),posts:cecopPosts,cecopPosts,
+        bases:opsState().bases.filter(base=>base.agency==='cbcm'),records:[],groups:[],rosterHistory:[],capabilities:permissions};
+    default:
+      if (opsMutations.has(endpoint)) return withPreviewCases(()=>opsNativeWrite(agencyId,endpoint,data));
+  }
+}
+function opsNativeWrite(agencyId,endpoint,data) {
+  const state=opsState();
+  const action=data.action;
+  const unitId=data.resourceId||data.unit||data.callsign||(endpoint==='steSamurAssignCrew'||endpoint==='steSamurMoveResource'?data.id:'');
+  const unit=db.units.find(item=>item.agency===agencyId&&item.id===unitId);
+  let row=opsCase(data.incidentId||data.id);
+  if (!row?.agencies.includes(agencyId)) row=null;
+  const run=unit&&opsRun(unit);
+  const none='El expediente o el recurso no está disponible en esta agencia.';
+  const reject=reason=>({ok:false,reason,message:reason});
+  const saveUnit=()=>{
+    persist();
+    return {ok:true,resource:opsCards(agencyId).find(item=>item.id===unit?.id),...((agencyId==='samur')?{board:opsSteBoard()}:{})};
+  };
+
+  if (endpoint==='steSamurAssignCrew') {
+    const issue=opsSetCrew(unit,[...(unit?.crew||[]),...(Array.isArray(data.plates)?data.plates:[])]);
+    return issue?reject(issue):saveUnit();
+  }
+  if (endpoint==='steSamurMoveResource'||endpoint==='steSamurConfigureOperationalZones') {
+    if (action==='addZone') {
+      const number=Math.max(0,...state.zones.map(zone=>zone.number))+1;
+      state.zones.push({number,id:'zone-'+number,title:'Zona '+number,label:'Zona '+number});
+    } else if (action==='createResource') {
+      const zone=state.zones.find(item=>item.number===Number(data.zone));
+      const base=state.bases.find(item=>item.agency===agencyId);
+      const id=fieldText(data.resourceId,40).toUpperCase();
+      const resourceType=fieldText(data.resourceType,30).toUpperCase();
+      if (!id||!base||!zone||!resourceType||db.units.some(item=>item.id===id)) return reject('Indica un indicativo único, un tipo y una zona.');
+      const resource={id,agency:agencyId,label:id,resourceType,number:fieldText(data.number,30)||id,baseId:base.id,
+        zone:zone.id,requirements:resourceType==='SVA'?{TES:1,ENF:1,MED:1}:{TES:2},crew:[],speed:45,turnout:65,status:'Fuera de servicio'};
+      db.units.push(resource);
+    } else if (action==='rename') {
+      const zone=state.zones.find(item=>item.number===Number(data.zone));
+      const title=fieldText(data.title,50);
+      if (!zone||!title) return reject('Indica el nombre de la zona.');
+      Object.assign(zone,{title,label:title});
+    } else {
+      const base=state.bases.find(item=>item.id===data.destination&&item.agency===agencyId);
+      const zone=state.zones.find(item=>item.number===Number(data.zone)||item.id===data.destination);
+      if (!unit||run||(!base&&!zone&&!['parque','sin_base'].includes(data.destination))) return reject('Elige un recurso libre y una base o zona.');
+      if (base) unit.baseId=base.id;
+      unit.zone=zone?.id||(!base?data.destination:'');
+      for (const key of ['tetra1','tetra2','mobile','help']) if (Object.hasOwn(data,key)) unit[key]=fieldText(data[key],70);
+    }
+    return saveUnit();
+  }
+  if (['steSamurAssignFleet','sitremAssignResourcesAction'].includes(endpoint)||action==='assign_resource') {
+    if (!row) return reject(none);
+    const callsigns=Array.isArray(data.callsigns)?[...new Set(data.callsigns)]:[unitId];
+    const resources=callsigns.map(id=>db.units.find(item=>item.id===id&&item.agency===agencyId));
+    const issue=opsDispatch(row,resources,agencyId,String(data.hospital||''));
+    if (issue) return reject(issue);
+    persist();
+    return {ok:true,status:'ACTIVO',assigned:callsigns,assignments:opsAssignments(row,agencyId),incident:legacyCase(row)};
+  }
+  if (endpoint==='steSamurSetFleetDestination') {
+    const hospital=state.hospitals.find(item=>[item.id,item.name].some(value=>norm(value)===norm(data.value)));
+    if (!row||!run||!hospital||!['turnout','route','scene'].includes(run.stage)) return reject('Selecciona un hospital configurado antes de iniciar el traslado.');
+    run.hospital=hospital.id;
+    Object.assign(row.dispatches.find(record=>record.id===run.id),run);
+    return saveUnit();
+  }
+  if (['steSamurCancelFleetAssignment','sitremSummaRemoveAssignedResource','sitremSummaFinalizeAssignedResource'].includes(endpoint)||action==='remove_resource') {
+    if (!row||!run||run.caseId!==row.id) return reject(none);
+    if (endpoint==='sitremSummaFinalizeAssignedResource'&&run.stage!=='return') return reject('La unidad aún está atendiendo el aviso.');
+    opsEndRun(state,run,row,unit,Date.now(),endpoint!=='sitremSummaFinalizeAssignedResource');
+  } else if (['steSamurChangeFleetStage','sitremSummaSetAssignedResourceState'].includes(endpoint)||action==='key') {
+    if (!row||!run||run.caseId!==row.id) return reject(none);
+    if (action==='caller'&&row.sigeNotes) row.sigeNotes.nombre=fieldText(data.caller);
+    else if (action==='key') {
+      row.sigeNotes||={};
+      row.sigeNotes.claves||={};
+      row.sigeNotes.claves[unit.id]||={};
+      row.sigeNotes.claves[unit.id][fieldText(data.key,20)]=clock();
+    } else return {ok:true,assignments:opsAssignments(row,agencyId),resource:opsCards(agencyId).find(item=>item.id===unit.id)};
+  } else if (endpoint==='steSamurSaveFleetNumber'||endpoint==='steSamurSetFleetUnitState') {
+    if (!unit) return reject(none);
+    if (data.number) unit.number=fieldText(data.number,30);
+    if (!run&&data.state&&/fuera|dispon/i.test(data.state)) unit.status=fieldText(data.state,35);
+    return saveUnit();
+  } else if (['steSamurCreateFleetIncident','sitremCreateManualIncident','sitremCbcmCreateIncident'].includes(endpoint)) {
+    const address=fieldText(data.address||data.ubicacion||data.street||data.pointAddress);
+    const area=fieldText(data.municipality||data.municipio||data.district||'Madrid');
+    if (!address) return reject('Indica la ubicación del aviso.');
+    const id=db.next++;
+    const created=new Date();
+    row={id:'MDT-'+String(id).padStart(4,'0'),agencies:[agencyId],type:'SEG-02',legacyType:fieldText(data.type||data.tipo||data.classification||'Aviso manual'),
+      area,address,priority:2,status:'Pendiente',time:clock(),unit:'',notes:[],created:created.toISOString(),
+      geo:window.mdtMadridCatalog.point(data)||window.mdtMadridCatalog.resolve(address,area)?.point,
+      description:fieldText(data.description||data.observaciones||data.comment),operator:ui.user.user,
+      sigeNotes:{sige_status:'TAS',tas_hidden:false,telefono:fieldText(data.phone||data.telefono),nombre:fieldText(data.caller||data.alertante),municipio:area}};
+    db.incidents.unshift(row);
+  } else if (row) {
+    row.sigeNotes||={};
+    const comment=fieldText(data.comment||data.note||data.text||data.value);
+    if (action==='admit') row.sigeNotes.cecop_admitido=true;
+    else if (action==='archive'||['steSamurTrashIncident','sitremSummaCloseIncident'].includes(endpoint)) {
+      if (state.runs.some(item=>item.caseId===row.id&&item.agency===agencyId)) return reject('Aún hay recursos atendiendo el aviso.');
+      opsAgencyNote(row,agencyId,'Finalizado',Date.now());
+      if (endpoint==='steSamurTrashIncident'&&row.agencies.length===1) row.status='Archivado';
+    } else if (['steSamurRestoreIncidents','sitremSummaReopenIncident'].includes(endpoint)) {
+      opsAgencyNote(row,agencyId,'Pendiente de asignacion de recurso',Date.now());
+    } else if (action==='typification'&&Array.isArray(data.path)) row.legacyType=fieldText(data.path.join(' · '));
+    else if (endpoint==='sitremSummaUpdateMedical') {
+      row.summaData||={};
+      for (const key of ['medicalClassification','medicalPriority','medicalResolution','medicalCause','medicalInitial','medicalValidator']) {
+        if (Object.hasOwn(data,key)) row.summaData[key]=fieldText(data[key]);
+      }
+    } else if (action==='edit'||endpoint==='steSamurEditFleetIncident'||endpoint==='sitremSummaUpdateCallDetails') {
+      row.address=fieldText(data.address||data.ubicacion)||row.address;
+      row.area=fieldText(data.municipality||data.municipio)||row.area;
+      row.description=fieldText(data.description||data.observaciones||data.observations)||row.description;
+      row.sigeNotes.telefono=fieldText(data.phone||data.telefono)||row.sigeNotes.telefono;
+      row.sigeNotes.nombre=fieldText(data.caller||data.alertante)||row.sigeNotes.nombre;
+    }
+    if (comment) {
+      row.notes.push({text:comment,time:clock(),user:ui.user.user});
+      row.sigeNotes.log||=[];
+      row.sigeNotes.log.push({text:comment,time:clock(),author:ui.user.user,agency:originalAgency[agencyId]});
+    }
+  } else return reject(none);
+  persist();
+  return {ok:true,id:nativeNumber(row),assignments:opsAssignments(row,agencyId),incident:agencyId==='samur'?opsSteCase(row):agencyId==='summa'?opsSummaCase(row):legacyCase(row)};
+}
+
 const routes = {
   sige:{tab:'gestion112', job:'operador112',nativeFrame:true,regional:true},
   tas:{tab:'tas',job:'operador112',nativeFrame:true,regional:true},
@@ -653,6 +1432,9 @@ const routes = {
   civil:{action:'abrir_menu_civil',regional:true}
 };
 const extraApps = [
+  {id:'opsResources',name:'Recursos',icon:'truck',color:'blue',group:'Operaciones',jobs:opsAgencies},
+  {id:'bases',name:'Bases',icon:'buildings',color:'cyan',group:'Operaciones',jobs:opsAgencies},
+  {id:'rrhh',name:'RR.HH.',icon:'people',color:'violet',group:'Operaciones',jobs:opsAgencies},
   {id:'civil',name:'Emergencia APP',icon:'telephone-outbound',color:'orange',group:'Coordinación',desc:'Panel civil de la llamada al 112',jobs:[]},
   {id:'phone',name:'Teléfono',icon:'telephone-fill',color:'green',group:'Coordinación',desc:'Centralita de tres líneas',jobs:agencies.slice(1).map(item=>item.id)}
 ];
@@ -670,8 +1452,10 @@ function migratePreviewPermissions(saved) {
       permissions[item.id]=seed.permissions[item.id];
       continue;
     }
-    permissions[item.id]=[...new Set(grants.map(id=>id==='intercom'?'phone':id).filter(id=>ids.has(id)))];
+    const operational=opsRoles[item.id]&&!saved?.__opsV1?['opsResources','bases','rrhh']:[];
+    permissions[item.id]=[...new Set([...grants.map(id=>id==='intercom'?'phone':id).filter(id=>ids.has(id)),...operational])];
   }
+  permissions.__opsV1=true;
   return permissions;
 }
 const jobByAgency={owner:'operador112','112':'operador112',samur:'ambulance',summa:'ambulance',cbcm:'firefighter',ayto:'firefighter',pmm:'police',cnp:'police',gc:'sheriff'};
@@ -680,6 +1464,9 @@ const tasProfile={samur:'SAMUR',summa:'SUMMA EMER',cbcm:'BOMBEROS C.M',ayto:'BOM
 const nativeLogins={sige:'Usa el TIP de prueba y elige el perfil OPERADOR.',samurApp:'Usa el indicativo SAMUR-21 para la dotación de prueba.',summaApp:'El acceso de prueba al SITREM usa TIP 1120 y contraseña Puesto-Demo-26.',cecop:'Inicia sesión con el TIP de prueba que rellena el formulario.'};
 
 const adminSections=[
+  ['resources','Recursos','truck','Tipos, base y dotación de cada recurso.'],
+  ['bases','Bases','buildings','Bases operativas por agencia.'],
+  ['hospitals','Hospitales','hospital','Destinos de traslado de la simulación.'],
   ['users','Usuarios','people','Gestiona los accesos y las extensiones locales de cada agencia.'],
   ['incidents','Avisos','inbox','Alta, derivación y seguimiento de los avisos de prueba.'],
   ['types','Tipos de aviso','tags','Catálogo editable de la demostración.'],
@@ -721,6 +1508,8 @@ function drawAdmin() {
   const [,title,,detail]=adminSections.find(item=>item[0]===ui.admin);
   let action='',body='';
   switch (ui.admin) {
+    case 'resources':case 'bases':case 'hospitals':
+      action=opsAdminActions(ui.admin);body=opsAdminBody(ui.admin);break;
     case 'incidents':
       action=btn('Nuevo aviso','admin-incident','','plus-lg','primary');
       body=`<div class="toolbar"><label class="input-wrap">${ico('search')}${adminInput('search',ui.search,'id="admin-search" type="search" aria-label="Buscar avisos" placeholder="Número, calle o tipo"')}</label></div><div id="admin-case-table">${adminCases()}</div>`;
@@ -968,7 +1757,8 @@ let deskPhone=null;
 const deskApp=id=>id==='admin'?{name:'Administración',icon:'sliders',color:'gold'}:id==='sigeMap'?{name:'GIS · SIGE Modo 2',icon:'map',color:'blue'}:appBy(id);
 const canOpenProgram=id=>id==='admin'?owner():permitted(id==='sigeMap'?'sige':id);
 function deskTools() {
-  return (permitted('phone')?iconBtn('Teléfono','app','phone','telephone-fill','phone-toggle'):'')+
+  return ((opsCanUse()||permitted('sige'))?iconBtn('Frecuencia de avisos','ops-menu','','chevron-up','ops-toggle'):'')+
+    (permitted('phone')?iconBtn('Teléfono','app','phone','telephone-fill','phone-toggle'):'')+
     '<button class="display-toggle" title="Gestionar pantallas" aria-label="Pantallas" data-action="displays">'+ico('display')+'<span>'+displayNumber+'</span></button>';
 }
 function enterDesk(account) {
@@ -1092,7 +1882,8 @@ window.mdtDisplays={
     return {account:{...ui.user,key:undefined},app:entry.app};
   },
   list:activeDisplays,focus:showDisplay,close:closeDisplay,switchboard:()=>deskPhone,exit:logout,
-  sige:manageSigeMode,
+  sige:manageSigeMode,summaSession:()=>browserSession('summaApp'),
+  syncPrograms(){for (const entry of displays.values()) if (!entry.win.closed) entry.win.mdtDisplays?.refresh();},refresh:refreshOpenPrograms,
   attach:attachDisplay,
   launch(number,app){popupApp=app;launchOnDisplay(number);}
 };
@@ -1620,6 +2411,7 @@ function phoneStateChanged(state) {
 }
 function openPhone(number='',name='') {
   if (!deskPhone||!canOpenProgram('phone')) return;
+  if (number&&opsRecall(number)) return;
   openWindow('phone');
   if (number) {
     dialBuffer=String(number).replace(/[^0-9*#]/g,'').slice(0,18);
@@ -1630,6 +2422,7 @@ function openPhone(number='',name='') {
 }
 async function lineCommand(action,value='',label='') {
   if (!deskPhone) return;
+  if (action==='dial'&&opsRecall(value)) return '';
   const message=await deskPhone.command(action,value,label);
   if (message) notify(message);
   phoneMessage=message||'';
@@ -2113,6 +2906,7 @@ function refreshOpenPrograms() {
   validateDeskAccess();
   drawAdmin();
   for (const [id,entry] of windows) {
+    if (['opsResources','bases','rrhh'].includes(id)) opsUI(id);
     if (entry.frame && canOpenProgram(id)) entry.frame.contentWindow.dispatchEvent(new Event('mdt-preview-refresh'));
   }
 }
@@ -2359,10 +3153,14 @@ function openWindow(id) {
     mountPhone(screen);
   } else if (id==='admin') {
     drawAdmin();
+  } else if (['opsResources','bases','rrhh'].includes(id)) {
+    screen.classList.remove('loading');
+    screen.innerHTML='<div class="pc-admin pc-ops"></div>';
+    opsUI(id);
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=modo2`;
+    frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=operaciones`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
       if (!frame.contentWindow?.mdtNativeReady) {
@@ -2424,11 +3222,12 @@ document.addEventListener('click',event=>{
     case 'win-max':toggleProgramWindow(id);break;
     case 'dialog-close':dialog.close();break;
     case 'logout':logout();break;
-    default:if(owner()) adminClick(action,id);
+    default:if(action.startsWith('ops-')) opsClick(action,id);else if(owner()) adminClick(action,id);
   }
 });
 document.addEventListener('submit',event=>{
   if (event.target.id==='login-native-form') {event.preventDefault();login(event.target);}
+  else if (event.target.id.startsWith('ops-')) {event.preventDefault();opsSubmit(event.target);}
   else if (owner()) adminSubmit(event);
 });
 document.addEventListener('change',event=>{
@@ -2462,8 +3261,7 @@ queueMicrotask(bootDesk);
 
 const sampleDate=new Date().toISOString();
 const previewSessions=new Map();
-const cecopPosts=['JEFE DE SALA','OPERADOR','DESPACHO'].map(name=>({id:name,key:name,name,label:name}));
-const previewBases=[{id:'CENTRO',name:'Base Centro',label:'Base Centro'},{id:'NORTE',name:'Base Norte',label:'Base Norte'}];
+const cecopPosts=['OPERATIVO','RADIO','DESPACHO'];
 const previewRecordActions=new Set(['sigeSaveDraft','emitirAvisoTAS','actualizarRegistro112','sucedeCreateIncident','sigeArchiveIncident','archivarAvisoTAS','cambiarEstadoTAS','addTASComment','sigeUpdateIncidentAgencies','tasAddAgencyToIncident','borrarRegistro112','borrarAviso112']);
 const fieldText=(value,max=600)=>String(value??'').trim().replace(/[<>]/g,char=>char==='<'?'‹':'›').slice(0,max);
 const nativeNumber=row=>Number(row.id.replace(/^\D+/,''))||row.id;
@@ -2492,22 +3290,26 @@ function casePosition(row) {
 function legacyCase(row) {
   const options=type(row.type);
   const catalogName=fieldText(row.legacyType||options?.name||row.type);
-  const assignments=row.unit?[{callsign:row.unit,indicativo:row.unit,resource:row.unit}]:[];
+  const assignments=row.dispatches?opsAssignments(row):row.unit?[{callsign:row.unit,indicativo:row.unit,resource:row.unit}]:[];
   const targets=row.agencies.map(id=>originalAgency[id]).filter(Boolean);
   const point=casePosition(row);
   const position=point?{...row.sigeNotes?.direccion_regional,x:point[1],y:point[0],lat:point[0],lng:point[1],street:fieldText(row.address)}:null;
   const state={Pendiente:'PENDIENTE',Asignado:'ASIGNADO','En intervención':'EN CURSO',Finalizado:'FINALIZADO',Archivado:'FINALIZADO'}[row.status]||'PENDIENTE';
   return {id:nativeNumber(row),num_expediente:String(nativeNumber(row)),numero_expediente:String(nativeNumber(row)),
     tipo:catalogName,tipificacion:catalogName,clasificacion:catalogName,codigo:row.type,prioridad:'P'+row.priority,
+    telefono_alertante:row.sigeNotes?.telefono,nombre_alertante:row.sigeNotes?.nombre,
+    assignedResources:assignments,assigned_resources:assignments,closed:['Archivado','Finalizado'].includes(row.status),
     ubicacion:fieldText(row.address),direccion:fieldText(row.address),municipio:fieldText(row.area),
     descripcion:fieldText(row.description),observaciones:fieldText(row.description),operador:row.operator||'PUESTO DE DEMOSTRACIÓN',
     estado:state,fecha:row.created||sampleDate,hora:row.time,
     agencia:JSON.stringify(targets),agencias:targets,origen:'SIGE',...(position?{x:position.x,y:position.y}:{}),
     notas:JSON.stringify({states:{},tas_states:{},...row.sigeNotes,comments:row.notes,recursos:assignments,unidades_asignadas:assignments,prioridad:'P'+row.priority,
       municipio:fieldText(row.area),hora:row.sigeNotes?.hora||row.time,descripcion:fieldText(row.description),sige_pos:position,
-      cecop_admitido:row.agencies.includes('cbcm')&&row.status!=='Pendiente'})};
+      cecop_unidades_asignadas:assignments.filter(item=>!item.finalization).map(item=>item.callsign),
+      cecop_admitido:row.agencies.includes('cbcm')&&(row.sigeNotes?.cecop_admitido??row.status!=='Pendiente')})};
 }
 function nativeUnits(id) {
+  opsState();
   const candidates={
     samurApp:['samur'],ste:['samur'],summaApp:['summa'],summaMobile:['summa'],gis:['samur','summa'],
     cecop:['cbcm','ayto']
@@ -2517,7 +3319,7 @@ function nativeUnits(id) {
 const jobLabelForUnit=row=>jobByAgency[row.agency];
 function asUnits(id) {
   return Object.fromEntries(nativeUnits(id).map((row,index)=>[String(index+1),{
-    callsign:row.id,job:jobLabelForUnit(row),nombre:'Dotación de prueba '+row.id,
+    callsign:row.id,job:jobLabelForUnit(row),nombre:row.label,resourceType:row.resourceType,base:opsBase(row)?.name||row.base,
     nombreAgente:'Dotación de prueba '+row.id,status:row.status,agency:originalAgency[row.agency],
     rango:owner()?9:1,source:index+1,placa:String(1120+index)
   }]));
@@ -2656,17 +3458,20 @@ function managerFixture(id) {
 }
 function nativeRequest(id,endpoint,data,send) {
   const context=contextFor(id);
-  const current=browserSession(id);
+  const current=id==='summaApp'&&primaryDesk?primaryDesk.summaSession():browserSession(id);
   const records=()=>nativeScope(id).map(legacyCase);
   const unitRows=nativeUnits(id);
   const samurResources=()=>db.units.filter(row=>row.agency==='samur').map(row=>({id:row.id,callsign:row.id,nombre:row.label,location:row.base,base:row.base,status:row.status}));
   const unitCards=()=>unitRows.map(row=>({id:row.id,callsign:row.id,indicativo:row.id,status:row.status,location:row.base,base:row.base,name:row.label}));
-  const operations={view:true,dispatch:true,manage:true,operational:true,garaje:true,fleet:true,operations:true,admin:owner()};
+  const operations={view:true,dispatch:true,manage:true,operational:true,garaje:true,fleet:true,operations:true,editZones:true,
+    calls:true,create:true,edit:true,keys:true,notes:true,resources:true,tas_convert:true,typify:true,delete:false,admin:owner()};
   const answer=(action,fields={})=>{queueMicrotask(()=>send(action,fields));return 'ok';};
   const summaUnit=db.units.find(row=>row.agency==='summa')?.id||'SUMMA-08';
   const summaCrew={resource:summaUnit,callsign:summaUnit,driver:'',members:[],personnel:[]};
   const cecopSession={plate:context.plate,name:context.name,cecopAccess:true,isCecopAdmin:owner(),positions:current.positions||[],permissions:operations,canManagePersonnel:owner()};
   if (previewRecordActions.has(endpoint)) return withPreviewCases(()=>nativeChangeCase(id,endpoint,data||{}));
+  const operational=opsNativeRequest(id,endpoint,data,operations);
+  if (operational!==undefined) return operational;
   switch (endpoint) {
     case 'appManagerGetState':return managerFixture(id);
     case 'pedirRegistro112':return answer('cargar_registro_112',{datos:records()});
@@ -2702,9 +3507,9 @@ function nativeRequest(id,endpoint,data,send) {
       if (endpoint==='samurLogin') current.samur={active:1,callsign:fieldText(data.callsign),phone:fieldText(data.phone),issi:fieldText(data.issi),started_at:sampleDate};
       if (endpoint==='samurClave12') current.samur=null;
       return answer('samur_data',{payload:{callsign:current.samur?.callsign||'SAMUR-21',currentResource:'SAMUR-21',resources:samurResources(),incidents:records(),reports:[],session:current.samur}});
-    case 'steSamurContext':return {ok:true,plate:context.plate,operator:context.name,bases:previewBases,canSupervise:owner(),session:current.ste};
+    case 'steSamurContext':return {ok:true,plate:context.plate,operator:context.name,bases:opsSamurBases(),canSupervise:owner(),session:current.ste};
     case 'steSamurLogin':
-      current.ste={plate:context.plate,operator:context.name,role:data.role||'normal',coverage:data.coverage||'mirror',bases:data.bases||[],permissions:operations};
+      current.ste={plate:context.plate,operator:context.name,role:data.role||'normal',coverage:data.coverage||'mirror',bases:opsSamurBases(),permissions:operations};
       return {ok:true,session:current.ste};
     case 'steSamurLogout':current.ste=null;return {ok:true};
     case 'steSamurBoard':return {ok:true,types:[],resources:unitCards(),pendingCrew:[],zones:[]};
@@ -2717,8 +3522,9 @@ function nativeRequest(id,endpoint,data,send) {
     case 'sitremSummaLogin':
       if (String(data.tip)!=='1120'||data.password!==agencyDemoKey) return {ok:false,message:'Usa el TIP 1120 y la contraseña de demostración.'};
       current.summa={tip:context.plate,name:context.name,profile:data.profile||'LOCUTOR',connectedAt:clock()};
+      queueMicrotask(()=>{refreshOpenPrograms();(primaryDesk||window.mdtDisplays).syncPrograms();});
       return {ok:true,session:current.summa};
-    case 'sitremSummaLogout':current.summa=null;return {ok:true};
+    case 'sitremSummaLogout':current.summa=null;queueMicrotask(()=>{refreshOpenPrograms();(primaryDesk||window.mdtDisplays).syncPrograms();});return {ok:true};
     case 'sitremSummaIncidents':return {ok:true,rows:records()};
     case 'sitremSummaClosedIncidents':return {ok:true,rows:records().filter(row=>row.estado==='FINALIZADO'),page:1,totalPages:1};
     case 'sitremSummaContacts':case 'sitremSummaResourceCallDirectory':return {ok:true,contacts:[],resources:unitCards()};
@@ -2727,9 +3533,9 @@ function nativeRequest(id,endpoint,data,send) {
     case 'sitremCbcmGetLoginContext':case 'sitremCbcmLogin':
       return {ok:true,plate:context.plate,name:context.name,cecopAccess:true,isCecopAdmin:owner(),canManagePersonnel:owner(),session:cecopSession,posts:cecopPosts,allowedPosts:cecopPosts};
     case 'sitremCbcmSetPositions':
-      current.positions=Array.isArray(data.positions)?data.positions.map(value=>fieldText(value,35)):[];
+      current.positions=Array.isArray(data.positions)?data.positions.filter(value=>cecopPosts.includes(value)):[];
       return {ok:true,posts:cecopPosts,session:{...cecopSession,positions:current.positions}};
-    case 'sitremCbcmGetPosts':return {ok:true,posts:cecopPosts,session:cecopSession};
+    case 'sitremCbcmGetPosts':return {ok:true,posts:cecopPosts,session:cecopSession,rows:current.positions?.length?[cecopSession]:[]};
     case 'sitremCbcmGetParquesData':return {ok:true,personnel:[],records:[],groups:[],activeUnits:unitCards(),rosterHistory:[],posts:[],cecopPosts,capabilities:{canManagePersonnel:owner(),canAdminCecop:owner()}};
     case 'sitremCbcmLogout':return {ok:true};
     case 'sitremCbcmGetIncidentMap':return {ok:true};

@@ -745,6 +745,7 @@
             const data = await request(zonesRequested ? 'steSamurOperationalZones' : 'steSamurFleet');
             if (version !== current || zonesRequested !== operationalView) return;
             if (!data.ok) throw new Error(data.reason || 'No se ha podido cargar Gestión de flota.');
+            if (Array.isArray(data.hospitals)) hospitalDestinations.splice(0, hospitalDestinations.length, ...data.hospitals);
             incidents = collection(data.incidents);
             resources = collection(data.resources);
             activeImvs = collection(data.imvs);
@@ -1553,6 +1554,9 @@
         }
     });
 
+    window.addEventListener('mdt-preview-refresh', () => {
+        if (session && document.body.dataset.mdtProgram === 'ste') void refresh();
+    });
     function selectDestinationField(event) {
         const kind = Object.keys(destinationInputs).find(key => destinationInputs[key] === event.target);
         if (kind && !destinationSaving) destinationFields.destinationKind.value = kind;

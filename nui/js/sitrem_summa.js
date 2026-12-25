@@ -4152,6 +4152,17 @@ ZARZALEJO`.split('\n');
     }
 
     function showCallDetail(row, options = {}) {
+        if (document.body.dataset.mdtProgram === 'summaApp') {
+            const field = document.getElementById('sitrem-call-origin-phone');
+            if (field && !document.getElementById('ops-summa-recall')) {
+                const recall = document.createElement('button');
+                recall.id = 'ops-summa-recall';
+                recall.type = 'button';
+                recall.textContent = 'Rellamar';
+                recall.onclick = () => window.parent.openPhone(field.value);
+                field.after(recall);
+            }
+        }
         if (!row) return;
         closeIncidentAssociation();
         const readOnly = options.readOnly === true || row.closed === true;
@@ -4366,6 +4377,13 @@ ZARZALEJO`.split('\n');
         const password = document.getElementById('sitrem-summa-password');
         if (password) password.value = '';
     }
+
+    window.addEventListener('mdt-preview-refresh', async () => {
+        if (document.body.dataset.mdtProgram !== 'summaApp') return;
+        const result = await post('sitremSummaSession');
+        if (Boolean(result?.authenticated) !== state.authenticated) setScreen(Boolean(result?.authenticated), result?.session);
+        if (state.authenticated) void loadIncidents();
+    });
 
     window.sitremSummaOpen = async function () {
         const error = document.getElementById('sitrem-summa-login-error');

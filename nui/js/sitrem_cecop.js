@@ -477,6 +477,7 @@
     }
 
     function configuredResources() {
+        if (document.body.dataset.mdtProgram === "cecop") return Object.values(state.activeUnits || {}).map(row => row.callsign).filter(Boolean);
         const categories = typeof window.getUnitChannelCategories === 'function' ? window.getUnitChannelCategories('firefighter') : [];
         const list = [];
         (Array.isArray(categories) ? categories : []).filter(category => {
@@ -1721,6 +1722,7 @@
             return;
         }
         const incident = findIncident(state.selectedIncidentId);
+        if (incident && document.body.dataset.mdtProgram === "cecop" && window.parent.opsRecall(incidentPhone(incident))) return;
         if (!incident) return;
         const notes = parseNotes(incident.notas);
         const source = incidentSource(incident);
