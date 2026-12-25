@@ -489,11 +489,31 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .ops-log{background:#1b2c44;color:#e3ecf7;border:1px solid #485d78;padding:9px 13px;border-radius:6px;margin-bottom:12px;font-size:13px}
 .ops-log summary{cursor:pointer;font-weight:600}
 .ops-log p{margin:6px 0}
+#dialog:has(#ops-rate-form),#dialog:has(#ops-exercise-list){width:min(690px,96vw)}
+#ops-rate-form{gap:10px}
+.ops-case-bar,.ops-case-options,#ops-exercise-list .toolbar,.ops-exercise-rows article{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.ops-case-bar{border-top:1px solid #405672}
+.ops-case-bar small{font-weight:600;color:#b9dafb}
+.ops-case-options>.field:first-child,#ops-exercise-list .toolbar input{flex:1;min-width:0}
+.ops-case-options>.field:last-child{flex:0 0 135px}
+.ops-case-options select{max-width:100%;width:100%}
+.ops-exercise-rows{overflow:auto;max-height:52vh}
+.ops-exercise-rows article{padding:10px;border-bottom:1px solid #344965}
+.ops-exercise-rows article:nth-child(odd){background:#192a41}
+.ops-exercise-rows article>div{display:grid;gap:3px;min-width:0}
+.ops-exercise-rows small,.ops-catalog-source{font-size:12px;color:#c1d5ed}
+.ops-exercise-rows strong{font-size:15px}
+.ops-exercise-rows span,.ops-exercise-rows p,.ops-exercise-rows summary{font-size:13px}
+.ops-exercise-rows summary,.ops-catalog-source summary,.ops-catalog-source a{cursor:pointer;color:#92cafd}
+.ops-exercise-rows button{flex-shrink:0}
+#ops-exercise-list .toolbar{margin:0}
+@media(max-width:540px){.ops-case-options{flex-wrap:wrap}.ops-case-options>.field{flex-basis:100%}.ops-exercise-rows article{padding:9px 5px}}
 
 .bi-alt::before { content: "\f109"; }
 .bi-app::before { content: "\f10b"; }
 .bi-archive::before { content: "\f10d"; }
 .bi-arrow-left-right::before { content: "\f12b"; }
+.bi-arrow-left::before { content: "\f12f"; }
 .bi-arrow-repeat::before { content: "\f130"; }
 .bi-arrow-right::before { content: "\f138"; }
 .bi-arrow-up-right::before { content: "\f144"; }
@@ -510,6 +530,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .bi-chat-square-text::before { content: "\f264"; }
 .bi-chat::before { content: "\f268"; }
 .bi-check::before { content: "\f26e"; }
+.bi-chevron-left::before { content: "\f284"; }
 .bi-chevron-right::before { content: "\f285"; }
 .bi-chevron-up::before { content: "\f286"; }
 .bi-circle::before { content: "\f28a"; }
@@ -528,6 +549,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .bi-forward::before { content: "\f3dc"; }
 .bi-geo-alt::before { content: "\f3e8"; }
 .bi-geo::before { content: "\f3ea"; }
+.bi-github::before { content: "\f3ed"; }
 .bi-grid-fill::before { content: "\f3fb"; }
 .bi-hash::before { content: "\f40a"; }
 .bi-headset::before { content: "\f414"; }
@@ -536,6 +558,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .bi-key::before { content: "\f44f"; }
 .bi-lightning::before { content: "\f46f"; }
 .bi-link::before { content: "\f471"; }
+.bi-list-ul::before { content: "\f478"; }
 .bi-list::before { content: "\f479"; }
 .bi-lock::before { content: "\f47b"; }
 .bi-map::before { content: "\f47f"; }
@@ -891,8 +914,8 @@ function opsDispatch(row,units,agencyId,hospitalId='',automatic=false) {
     run.sceneMinutes=row.scenario?.minutes||[36,27,17,11][row.priority]||20;
     state.runs.push(run);
     row.dispatches.push({...run});
-    const location=fleetPatrol(unit)?'Movilización desde la zona de patrulla':'Movilización desde '+opsBase(unit).name;
-    opsPhase(row,run,unit,'turnout',now,unit.turnout||70,location);
+    const dispatchNote=fleetPatrol(unit)?'Movilización desde la zona de patrulla':'Movilización desde '+opsBase(unit).name;
+    opsPhase(row,run,unit,'turnout',now,unit.turnout||70,dispatchNote);
   }
   row.unit=units[0].id;
   opsAgencyNote(row,agencyId,'Envio recurso',now);
@@ -956,57 +979,95 @@ function opsAdvance(state,now) {
   return changed;
 }
 
-const opsScenarios=[
-  ['TRA-01',['samur','cbcm'],'Colisión con una persona herida', 'Dos vehículos han chocado. El alertante ve a una persona que necesita asistencia.', 'El acceso está despejado por el sentido contrario. La persona sigue acompañada.', 24,true],
-  ['SAN-02',['summa'],'Dificultad respiratoria', 'Una persona tiene dificultad para respirar. La familia espera a la dotación en el portal.', 'La persona sigue consciente. Hay un acompañante esperando en la entrada.', 19,true],
-  ['INC-01',['cbcm','summa'],'Humo en un edificio', 'Varios vecinos refieren humo en las zonas comunes. Se solicita comprobación.', 'El aviso procede de la escalera. Los vecinos pueden señalar el acceso a la llegada.', 38,false],
-  ['SAL-03',['cbcm'],'Ascensor bloqueado', 'El conserje comunica que el ascensor está detenido entre dos plantas.', 'Se mantiene contacto con las personas del ascensor. La llave del cuarto está con el conserje.', 18,false],
-  ['SAN-02',['samur'],'Caída en la vía pública', 'Un testigo comunica una caída. La persona se encuentra en la acera.', 'El testigo permanece con la persona. La entrada más cercana está junto al cruce.', 13,true],
-  ['SAN-02',['summa'],'Malestar en domicilio', 'El alertante da aviso por malestar de una persona adulta en su domicilio.', 'El portal es accesible y un familiar esperará en la calle.', 22,true],
-  ['SEG-02',['cbcm'],'Rama caída sobre la calzada', 'Una rama ha caído y ocupa parte de un carril. El alertante indica que no ve heridos.', 'La rama sigue en el carril. Hay espacio para aproximarse desde el cruce.', 21,false],
-  ['TRA-01',['summa','cbcm'],'Accidente con un vehículo inmovilizado', 'Un vehículo queda inmovilizado tras un impacto. Hay una persona que solicita asistencia.', 'Una segunda persona da referencias del punto y esperará cerca del acceso.', 32,true],
-  ['SAN-02',['samur'],'Asistencia en espacio público', 'El personal del lugar pide asistencia para una persona con malestar.', 'El responsable del recinto espera a la dotación en la entrada principal.', 16,false]
-];
+const opsCasesFile='nui/data/avisos-madrid.csv';
 let opsStreetData;
-function opsGenerate(state,now,target='') {
-  if (!opsStreetData?.streets.length) return null;
-  const choices=target?opsScenarios.filter(item=>item[1].includes(target)):opsScenarios;
-  const template=choices[Math.floor(Math.random()*choices.length)];
-  if (!template) return null;
-  const [typeId,targets,title,initial,followup,minutes,transport]=template;
-  const downtown=targets.includes('samur');
-  const streets=downtown?opsStreetData.madridStreets:opsStreetData.streets;
-  const street=streets[Math.floor(Math.random()*streets.length)];
-  const geo=window.mdtMadridCatalog.point(street.point);
-  if (!geo) return null;
+let opsCasesPending;
+function opsLoadStreets() {
+  if (opsStreetData) return Promise.resolve(opsStreetData);
+  if (!opsCasesPending) opsCasesPending=fetch(opsCasesFile).then(async response=>{
+    if (!response.ok) throw new Error('No se pudo cargar el catálogo de avisos.');
+    const [header,...lines]=opsCSV(await response.text());
+    const all=lines.map((values,index)=>{
+      const [code,ine,town,road,number,zip,address,lat,lng,portal,typeId,title,rank,targets,initial,followup,minutes,difficulty,transport]=values;
+      const geo=window.mdtMadridCatalog.point([Number(lat),Number(lng)]);
+      const agencies=targets?.split('|');
+      if (values.length!==header.length||!code||!road||!town||!Number(number)||!/^28\d{3}$/.test(zip)
+          ||!geo||!agencies?.every(id=>opsRoles[id])||!title||!initial||!followup||!Number(minutes)) {
+        throw new Error('Ficha de simulación incorrecta en la fila '+(index+2));
+      }
+      return {code,ine,town,road,number,zip,address,geo,portal,typeId,title,priority:Number(rank),agencies,
+        initial,followup,minutes:Number(minutes),difficulty,transport:transport==='Sí',
+        search:norm([code,town,road,number,zip,title,initial].join(' '))};
+    });
+    if (all.length<500||new Set(all.map(item=>item.address)).size!==all.length) throw new Error('Revisa el fichero de simulación.');
+    const byId=new Map(all.map(item=>[item.code,item]));
+    const towns=new Map(all.map(item=>[item.ine,item.town]));
+    opsStreetData={all,byId,towns};
+    return opsStreetData;
+  }).finally(()=>{opsCasesPending=null;});
+  return opsCasesPending;
+}
+function opsPool(target='',municipality='') {
+  return opsStreetData?.all.filter(item=>(!target||item.agencies.includes(target))&&(!municipality||item.ine===municipality))||[];
+}
+function opsPickCases(state,pool,count) {
+  if (!Number.isInteger(count)||count<=0||count>pool.length) return [];
+  const used=new Set(state.usedScenarios||[]);
+  const fresh=[],repeat=[];
+  for (const item of pool) (used.has(item.code)?repeat:fresh).push(item);
+  const chosen=[];
+  function take(items,n) {
+    for (let i=0;i<n;i++) {
+      const index=Math.floor(Math.random()*items.length);
+      const item=items[index];
+      items[index]=items.at(-1);
+      items.pop();
+      chosen.push(item);
+      used.add(item.code);
+    }
+  }
+  // En las tandas grandes se sortea primero un aviso por municipio y luego se completa la tanda.
+  const availableTowns=new Set(fresh.map(row=>row.ine));
+  if (count>=availableTowns.size&&availableTowns.size>1) {
+    const groups=new Map();
+    for (const item of fresh) {
+      if (!groups.has(item.ine)) groups.set(item.ine,[]);
+      groups.get(item.ine).push(item);
+    }
+    const representatives=Array.from(groups.values(),rows=>rows[Math.floor(Math.random()*rows.length)]);
+    take(representatives,representatives.length);
+  }
+  const unseen=fresh.filter(item=>!used.has(item.code));
+  take(unseen,Math.min(unseen.length,count-chosen.length));
+  if (chosen.length<count) {
+    for (const item of repeat) used.delete(item.code);
+    take(repeat,count-chosen.length);
+  }
+  state.usedScenarios=[...used];
+  return chosen;
+}
+function opsGenerate(state,now,target='',municipality='') {
+  const [scenario]=opsPickCases(state,opsPool(target,municipality),1);
+  return scenario?opsOpenExercise(scenario,now):null;
+}
+function opsOpenExercise(scenario,now) {
+  const {code,ine,town,road,number,zip,address,geo,portal,typeId,title,priority,agencies:targets,initial,followup,minutes:duration,difficulty,transport}=scenario;
   const id=db.next++;
-  const severity=Math.floor(Math.random()*3);
-  const difficulty=['Baja','Media','Alta'][severity];
-  const duration=Math.round(minutes*[.8,1,1.5][severity])+Math.floor(Math.random()*7);
   const phone='900'+String(id%1000000).padStart(6,'0');
-  const place=street.fullname+' ('+street.municipality.name+')';
   const iso=new Date(now).toISOString();
-  const restrictions=['Acceso directo desde la vía indicada.','El acceso principal queda a unos metros del punto comunicado.','Hay varios accesos. El alertante señala la entrada lateral.'][severity];
-  const summary=initial+' '+restrictions+' Dificultad '+difficulty.toLowerCase()+'.';
+  const summary=initial+' Dificultad '+difficulty.toLowerCase()+'.';
   const notes={sige_status:'TAS',tas_hidden:false,nombre:'Alertante simulado',telefono:phone,hora:opsStamp(now),
-    municipio:street.municipality.name,comentarios_op:summary,estado_global:'Activo',log:[],states:{},tas_states:{},
-    direccion_regional:{lat:geo[0],lng:geo[1],x:geo[1],y:geo[0]}};
-  const row={id:'MDT-'+String(id).padStart(4,'0'),type:typeId,legacyType:title,priority:type(typeId)?.priority??2,
-    agencies:[...targets],status:'Pendiente',area:street.municipality.name,address:place,description:summary,
-    notes:[],created:iso,time:opsStamp(now),operator:'SIGE · Simulador',unit:'',sigeNotes:notes,geo,
-    scenario:{phone,minutes:duration,difficulty,followup,transport}};
+    municipio:town,comentarios_op:summary,estado_global:'Activo',log:[],states:{},tas_states:{},
+    via:road,numero:number,codigo_postal:zip,provincia:'Madrid',
+    direccion_regional:{street:road,number,zip,municipality:town,code:ine,lat:geo[0],lng:geo[1],x:geo[1],y:geo[0]}};
+  const row={id:'MDT-'+String(id).padStart(4,'0'),type:typeId,legacyType:title,priority,
+    agencies:[...targets],status:'Pendiente',area:town,address,description:summary,
+    notes:[],created:iso,time:opsStamp(now),operator:'SIGE · Simulador',unit:'',sigeNotes:notes,geo:[...geo],
+    scenario:{code,ine,road,number,zip,portal,phone,minutes:duration,difficulty,followup,transport}};
   for (const agencyId of targets) opsAgencyNote(row,agencyId,'Pendiente de asignacion de recurso',now);
   row.status='Pendiente';
   db.incidents.unshift(row);
   return row;
-}
-function opsLoadStreets() {
-  if (opsStreetData) return Promise.resolve(opsStreetData);
-  return window.mdtMadridCatalog.load().then(data=>{
-    opsStreetData={streets:data.streets,madridStreets:data.streets.filter(street=>street.code==='28079')};
-    if (!opsStreetData.madridStreets.length) opsStreetData.madridStreets=data.streets.filter(street=>norm(street.municipality.name)==='madrid');
-    return opsStreetData;
-  });
 }
 let opsNextReview=0;
 function opsTick() {
@@ -1023,8 +1084,9 @@ function opsTick() {
     const state=opsState();
     const now=Date.now();
     const advanced=opsAdvance(state,now);
-    const generated=state.rate&&state.nextCall<=now&&opsGenerate(state,now,state.target||'');
+    const generated=state.rate&&state.nextCall<=now&&opsGenerate(state,now,state.target||'',state.caseTown||'');
     if (generated) state.nextCall=now+Math.round(state.rate*1000*(.8+Math.random()*.4));
+    if (state.rate&&opsStreetData&&state.nextCall<=now&&!generated) state.nextCall=now+10000;
     const simulated=fleetSimulate(state,now);
     if (advanced||generated||simulated||init) persist();
   });
@@ -1735,31 +1797,150 @@ function opsOpenDispatch(agencyId,caseId) {
     +'<small>'+e(record.scenario?'Dificultad '+record.scenario.difficulty+' · '+record.scenario.minutes+' min previstos en el lugar':'Duración según prioridad')+'</small></div>'
     +'</div>'+adminFooter()+'</form>');
 }
+// El catálogo permanece en el CSV. Solo se guardan en la partida los avisos emitidos.
+function opsExerciseLabel(n) {
+  return n===1?'Generar un aviso':'Generar '+n+' avisos';
+}
+function opsSetupExercises(form,state) {
+  const target=form.elements.target;
+  const locality=form.elements.municipality;
+  const quantity=form.elements.batch;
+  const generate=form.querySelector('[data-action="ops-generate"]');
+  const count=form.querySelector('.ops-catalog-size');
+  const button=form.querySelector('[data-action="ops-exercise-list"]');
+  const update=()=>{
+    if (!opsStreetData||!form.isConnected) return;
+    const cases=opsPool(target.value,locality.value);
+    const total=cases.length;
+    const current=quantity.value||1;
+    quantity.innerHTML=[1,5,10,25,50,100,250,500].filter(n=>n<=total)
+      .map(n=>option(n,n===1?'1 aviso':n+' avisos',current)).join('');
+    generate.innerHTML=ico('plus-lg')+e(opsExerciseLabel(Number(quantity.value||1)));
+    generate.disabled=button.disabled=!total;
+    count.textContent=total.toLocaleString('es-ES')+' avisos · '+new Set(cases.map(item=>item.ine)).size+' municipios';
+  };
+  const filter=()=>{
+    if (!opsStreetData||!form.isConnected) return;
+    const town=locality.value||state.caseTown||'';
+    const places=new Map(opsPool(target.value).map(row=>[row.ine,row.town]));
+    locality.innerHTML=option('','Toda la comunidad',town)+[...places].sort((a,b)=>a[1].localeCompare(b[1],'es'))
+      .map(([id,label])=>option(id,label,town)).join('');
+    locality.disabled=false;
+    update();
+  };
+  target.addEventListener('change',filter);
+  locality.addEventListener('change',update);
+  quantity.addEventListener('change',update);
+  if (opsStreetData) filter();
+  else void opsLoadStreets().then(filter).catch(error=>{if(form.isConnected) opsFormError(form,error);});
+}
+function opsBrowseCases(target,town) {
+  const view=opsPool(target,town);
+  showDialog('Catálogo de avisos','<div class="stack" id="ops-exercise-list">'
+    +'<div class="toolbar"><input type="search" aria-label="Buscar aviso" placeholder="Municipio, vía, código postal o motivo"><span role="status"></span></div>'
+    +'<div class="ops-exercise-rows"></div><div class="form-actions">'+btn('Anterior','ops-results-prev','','chevron-left')
+    +btn('Siguiente','ops-results-next','','chevron-right')+btn('Volver','ops-menu','','arrow-left')+'</div>'
+    +'<p class="form-error" role="alert"></p></div>');
+  const list=dialog.querySelector('#ops-exercise-list');
+  const input=list.querySelector('input');
+  let page=0;
+  let results=view;
+  function paint() {
+    const start=page*12;
+    const rows=results.slice(start,start+12);
+    list.querySelector('[role=status]').textContent=rows.length?(start+1)+'–'+(start+rows.length)+' de '+results.length:'Sin resultados';
+    list.querySelector('[data-action=ops-results-prev]').disabled=!page;
+    list.querySelector('[data-action=ops-results-next]').disabled=start+rows.length>=results.length;
+    list.querySelector('.ops-exercise-rows').innerHTML=rows.map(item=>
+      '<article><div><small>'+e(item.code+' · P'+item.priority+' · '+item.agencies.map(opsAgencyName).join(' / '))+'</small>'
+      +'<strong>'+e(item.title)+'</strong><span>'+e(item.address)+'</span><details><summary>Información de la llamada</summary><p>'+e(item.initial)+'</p></details></div>'
+      +btn('Enviar','ops-case',item.code,'send','secondary')+'</article>').join('');
+    list.querySelector('.ops-exercise-rows').scrollTop=0;
+  }
+  input.oninput=()=>{
+    const terms=norm(input.value).split(/\s+/).filter(Boolean);
+    results=view.filter(item=>terms.every(term=>item.search.includes(term)));
+    page=0;
+    paint();
+  };
+  list.querySelector('[data-action=ops-results-prev]').onclick=()=>{page--;paint();};
+  list.querySelector('[data-action=ops-results-next]').onclick=()=>{page++;paint();};
+  paint();
+}
+async function opsSendExercises(form,code='') {
+  if (!form||form.dataset.busy) return;
+  form.dataset.busy='1';
+  const controls=Array.from(form.querySelectorAll('[data-action="ops-generate"],[data-action="ops-case"]'));
+  controls.forEach(button=>button.disabled=true);
+  try {
+    await opsLoadStreets();
+    if (!form.isConnected||!dialog.open) return;
+    const batch=Number(form.querySelector('[name=batch]')?.value||1);
+    const agencyId=form.querySelector('[name=target]')?.value||'';
+    const area=form.querySelector('[name=municipality]')?.value||'';
+    if (!Number.isInteger(batch)||batch<1||batch>500) throw new Error('Selecciona de 1 a 500 avisos.');
+    await withPreviewCases(()=>{
+      if (!form.isConnected||!dialog.open||!ui.user||!(opsCanUse()||ui.user.id==='112')) return;
+      const state=opsState();
+      const before=state.usedScenarios;
+      const selected=code?[opsStreetData.byId.get(code)]:opsPickCases(state,opsPool(agencyId,area),batch);
+      if (!selected.length||selected.some(item=>!item)) throw new Error('Elige otro destino o reduce el tamaño de la tanda.');
+      if (code) state.usedScenarios=[...new Set([...(before||[]),code])];
+      const first=db.next;
+      const total=db.incidents.length;
+      const now=Date.now();
+      try {
+        for (const item of selected) opsOpenExercise(item,now);
+        if (!savePreview()) throw new Error('Espacio del navegador insuficiente. Reduce el tamaño de la tanda.');
+      } catch(error) {
+        db.incidents.splice(0,db.incidents.length-total);
+        db.next=first;
+        state.usedScenarios=before;
+        throw error;
+      }
+      dialog.close();
+      persist(batch===1?'Aviso de simulación · '+nativeNumber(db.incidents[0]):batch+' avisos de simulación enviados');
+    });
+  } catch(error) {
+    if (form.isConnected) opsFormError(form,error);
+  } finally {
+    delete form.dataset.busy;
+    controls.forEach(button=>button.disabled=false);
+  }
+}
+
 function opsClick(action,id) {
   const [key,value]=id.split(':');
   if (action==='ops-menu'&&(opsCanUse()||ui.user.id==='112')) {
     const state=opsState();
+    const defaultTarget=state.target??(opsRoles[ui.user?.id]?ui.user.id:'');
     showDialog('Avisos de simulación','<form id="ops-rate-form" class="stack">'+adminField('Frecuencia de avisos','<select name="rate" aria-label="Frecuencia de avisos">'
       +[[0,'Pausado'],[180,'Tranquilo · 3 minutos'],[60,'Normal · 1 minuto'],[20,'Rápido · 20 segundos'],[6,'Intensivo · 6 segundos'],[2,'Saturación · 2 segundos']]
         .map(([n,label])=>option(n,label,state.rate)).join('')+'</select>')
-      +adminField('Destino de los avisos','<select name="target" aria-label="Destino de los avisos">'+option('','Todas las agencias de la simulación',state.target||'')+opsAgencies.map(id=>option(id,opsAgencyName(id),state.target)).join('')+'</select>')
+      +adminField('Destino de los avisos','<select name="target" aria-label="Destino de los avisos">'+option('','Todas las agencias de la simulación',defaultTarget)+opsAgencies.map(id=>option(id,opsAgencyName(id),defaultTarget)).join('')+'</select>')
+      +'<div class="ops-case-bar"><small class="ops-catalog-size" aria-live="polite">Cargando avisos…</small>'+btn('Ver catálogo','ops-exercise-list','','list-ul','ghost')+'</div>'
+      +'<div class="ops-case-options">'+adminField('Municipio','<select name="municipality" aria-label="Municipio de los avisos" disabled><option value="">Toda la comunidad</option></select>')
+      +adminField('Tanda manual','<select name="batch" aria-label="Tanda manual">'+option(1,'1 aviso',1)+'</select>')+'</div>'
       +adminField('Incidencias de flota','<select name="faultInterval">'+[[0,'Desactivadas'],[900,'Ocasionales · 15 min'],[240,'Normal · 4 min'],[60,'Frecuentes · 1 min'],[15,'Intensivas · 15 s']]
         .map(([n,label])=>option(n,label,state.faultInterval??240)).join('')+'</select>')
       +'<label class="check"><input name="autoDispatch" type="checkbox" '+(state.autoDispatch!==false?'checked':'')+'> Despachar automáticamente si no hay operador de la agencia</label>'
       +'<label class="check"><input name="roadTimes" type="checkbox" '+(state.roadTimes?'checked':'')+'> Calcular trayectos por carretera con OSRM</label>'
       +'<p class="small">Al activar esta opción se envían las coordenadas del recorrido al <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">servidor OSRM de FOSSGIS</a>. Sin conexión se estima por distancia y velocidad. © <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">OpenStreetMap y colaboradores</a>.</p>'
+      +'<details class="ops-catalog-source"><summary>Descarga y fuentes</summary>'
+      +'<a href="'+opsCasesFile+'" download>Descargar 1.600 avisos en CSV</a>'
+      +'<p>Avisos ficticios de entrenamiento. Portales de la Comunidad de Madrid, IDEM, enero de 2026. Posiciones transformadas a WGS84. Códigos postales estimados con las áreas de <cite>Hernangómez, Diego (2026). Códigos postales de España</cite>.</p>'
+      +'<a target="_blank" rel="noopener" href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/direcciones.cm.xml">Callejero IDEM</a> · <a target="_blank" rel="noopener" href="https://dieghernan.github.io/codigospostales/">Áreas postales</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></details>'
       +'<div class="form-actions">'+btn('Generar un aviso','ops-generate','', 'plus-lg')+'<button class="button primary">Aplicar frecuencia</button></div><p class="form-error" role="alert"></p></form>');
+    opsSetupExercises(dialog.querySelector('#ops-rate-form'),state);
     return;
   }
-  if (action==='ops-generate'&&(opsCanUse()||ui.user.id==='112')) {
-    const selected=dialog.querySelector('[name=target]')?.value;
-    const target=opsAgencies.includes(selected)?selected:opsRoles[ui.user?.id]?ui.user.id:'';
-    void opsLoadStreets().then(()=>withPreviewCases(()=>{
-      const row=opsGenerate(opsState(),Date.now(),target);
-      if (row) persist('Aviso de simulación · '+nativeNumber(row));
-    })).catch(()=>notify('El callejero aún no está disponible.'));
+  if (action==='ops-exercise-list'&&(opsCanUse()||ui.user.id==='112')) {
+    const form=dialog.querySelector('#ops-rate-form');
+    if (form&&opsStreetData) opsBrowseCases(form.elements.target.value,form.elements.municipality.value);
     return;
   }
+  if (action==='ops-case'&&(opsCanUse()||ui.user.id==='112')) return opsSendExercises(dialog.querySelector('#ops-exercise-list'),id);
+  if (action==='ops-generate'&&(opsCanUse()||ui.user.id==='112')) return opsSendExercises(dialog.querySelector('#ops-rate-form'));
   if (!opsCanUse()) return;
   if (action==='ops-fault'&&opsAgencyAllowed(id)) {
     return withPreviewCases(()=>{
@@ -1831,6 +2012,8 @@ function opsSubmit(form) {
         state.autoDispatch=data.has('autoDispatch');
         state.rate=rate;
         state.target=opsAgencies.includes(data.get('target'))?data.get('target'):'';
+        state.caseTown=String(data.get('municipality')||'');
+        if (state.caseTown&&!opsPool(state.target,state.caseTown).length) throw new Error('Selecciona otro municipio.');
         state.roadTimes=data.has('roadTimes');
         state.nextCall=rate?Date.now()+rate*1000:0;
         if (rate) void opsLoadStreets().catch(()=>{});
@@ -2256,9 +2439,9 @@ function adminTable(headers,body) {
     ${body||`<tr><td colspan="${headers.length}">${empty('No hay registros.')}</td></tr>`}</tbody></table></div>`;
 }
 function adminCases() {
-  const found=db.incidents.filter(row=>norm([row.id,row.address,row.area,type(row.type)?.name].join(' ')).includes(norm(ui.search)));
+  const found=db.incidents.filter(row=>norm([row.id,row.address,row.area,row.scenario?.code,row.legacyType,type(row.type)?.name].join(' ')).includes(norm(ui.search)));
   return adminTable(['Expediente','Tipo y dirección','Agencias','Estado','Acciones'],found.map(row=>`<tr>
-    <td><code>${e(row.id)}</code></td><td><strong>${e(type(row.type)?.name||row.type)}</strong><small>${e(row.address)} · ${e(row.area)}</small></td>
+    <td><code>${e(row.id)}</code></td><td><strong>${e(row.legacyType||type(row.type)?.name||row.type)}</strong><small>${e(row.address)}${row.scenario?.code?'':' · '+e(row.area)}</small></td>
     <td>${e(row.agencies.map(id=>agency(id)?.short).join(' · '))}</td><td>${pill(row.status,'blue')}</td>
     <td class="actions">${btn('Editar','admin-incident',row.id,'pencil','ghost')}</td></tr>`).join(''));
 }
@@ -4084,6 +4267,7 @@ function legacyCase(row) {
     telefono_alertante:row.sigeNotes?.telefono,nombre_alertante:row.sigeNotes?.nombre,
     assignedResources:assignments,assigned_resources:assignments,closed:['Archivado','Finalizado'].includes(row.status),
     ubicacion:fieldText(row.address),direccion:fieldText(row.address),municipio:fieldText(row.area),
+    ...(row.scenario?.code?{calle:row.scenario.road,numero:row.scenario.number,codigo_postal:row.scenario.zip,provincia:'Madrid'}:{}),
     descripcion:fieldText(row.description),observaciones:fieldText(row.description),operador:row.operator||'PUESTO DE DEMOSTRACIÓN',
     estado:state,fecha:row.created||sampleDate,hora:row.time,
     agencia:JSON.stringify(targets),agencias:targets,origen:'SIGE',...(position?{x:position.x,y:position.y}:{}),
