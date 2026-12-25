@@ -1,0 +1,4 @@
+﻿id;agencia;nombre;tipo;base;dotacion;salida_seg;velocidad_kmh
+SAMUR-901;samur;Unidad de soporte vital;SVA;BASE-01;TES:1|ENF:1|MED:1;65;45
+SUMMA-901;summa;Unidad de ejemplo Sur;SVB;BASE-02;TES:2;60;48
+BCM-901;cbcm;Autobomba de ejemplo;BUP;BASE-03;J1:1|JD:2;100;44

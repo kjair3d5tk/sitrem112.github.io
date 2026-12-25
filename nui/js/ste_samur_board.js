@@ -44,6 +44,7 @@
     let resources = [];
     let zones = [];
     let pendingCrew = [];
+    let plateDirectory = {};
     let view = 'garage';
     let boardArea = 'bases';
     let selectedType = '';
@@ -161,7 +162,7 @@
 
         const resource = getResource();
         const assigned = array(resource?.crew);
-        const waiting = resource && !resource.practice ? pendingCrew.filter(plate => !assigned.includes(plate)) : [];
+        const waiting = resource && !resource.practice ? pendingCrew.filter(plate => !assigned.includes(plate) && resource.roles?.includes(plateDirectory[plate]?.split(' · ')[0])) : [];
         const entries = [...assigned.map(plate => ({ plate, pending: false })), ...waiting.map(plate => ({ plate, pending: true }))];
         listItems(register.crew, entries.map(({ plate, pending }) => {
             const option = node('label', 'ste-crew-option');
@@ -169,7 +170,7 @@
             checkbox.type = 'checkbox';
             checkbox.dataset.steCrew = plate;
             checkbox.checked = selectedCrew.has(plate);
-            option.append(checkbox, document.createTextNode(plate));
+            option.append(checkbox, document.createTextNode([plate, plateDirectory[plate]].filter(Boolean).join(' · ')));
             if (pending) option.append(node('small', '', 'Pendiente'));
             return option;
         }), selectedId ? 'Sin placas con login de servicio.' : 'Selecciona un número de flota.');
@@ -179,7 +180,7 @@
         const resource = getResource();
         const crew = [...selectedCrew];
         crewButton.disabled = !resource || resource.practice || !canMove() || loading
-            || !pendingCrew.some(plate => selectedCrew.has(plate));
+            || (array(resource.crew).length === selectedCrew.size && array(resource.crew).every(plate => selectedCrew.has(plate)));
         byId('ste-board-selected-type').value = selectedType;
         numberField.disabled = saveNumber.disabled = addNumber.disabled = !selectedType || !canMove() || loading;
         saveNumber.textContent = resource ? 'Guardar' : 'Añadir';
@@ -217,8 +218,7 @@
         if (previousType !== selectedType) numberDirty = false;
         if (previous !== selectedId) {
             selectedCrew.clear();
-            const firstPlate = array(resource?.crew)[0];
-            if (firstPlate) selectedCrew.add(firstPlate);
+            for (const plate of array(resource?.crew)) selectedCrew.add(plate);
             dirty = numberDirty = false;
         }
         armed = false;
@@ -371,7 +371,11 @@
         renderLocations();
     }
 
+    window.addEventListener('mdt-preview-refresh', () => {
+        if (session && !dirty && !saving && view === 'garage') void refresh(true);
+    });
     function updateBoard(data) {
+        plateDirectory = data.personnel || {};
         if (Array.isArray(data.bases)) session.bases = data.bases;
         types = array(data.types);
         zones = array(data.zones);
@@ -383,6 +387,10 @@
             dirty = numberDirty = false;
         }
         const availableCrew = [...array(resource?.crew), ...pendingCrew];
+        if (resource && !dirty) {
+            selectedCrew.clear();
+            for (const plate of array(resource.crew)) selectedCrew.add(plate);
+        }
         for (const plate of selectedCrew) {
             if (!availableCrew.includes(plate)) selectedCrew.delete(plate);
         }
@@ -547,7 +555,7 @@
         if (crewButton.disabled) return;
         const token = version;
         const id = selectedId;
-        const plates = pendingCrew.filter(plate => selectedCrew.has(plate));
+        const plates = [...selectedCrew];
         saving = true;
         setControls();
         let failure = '';

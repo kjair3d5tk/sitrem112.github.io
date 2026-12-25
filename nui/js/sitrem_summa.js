@@ -4382,7 +4382,12 @@ ZARZALEJO`.split('\n');
         if (document.body.dataset.mdtProgram !== 'summaApp') return;
         const result = await post('sitremSummaSession');
         if (Boolean(result?.authenticated) !== state.authenticated) setScreen(Boolean(result?.authenticated), result?.session);
-        if (state.authenticated) void loadIncidents();
+        if (state.authenticated) {
+            state.dispatchLoadedAt = 0;
+            await loadIncidents();
+            const row = selectedRow();
+            if (row) applyIncidentNotes(row.sourceId, row.incidentNotes || []);
+        }
     });
 
     window.sitremSummaOpen = async function () {

@@ -107,7 +107,7 @@
 
     const collator = new Intl.Collator('es-ES', { numeric: true, sensitivity: 'base' });
     const hospitalCatalog = window.MdtMadridSteSamurDestinations;
-    const hospitalDestinations = hospitalCatalog.public;
+    const hospitalDestinations = hospitalCatalog.public.slice();
     const km = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
     const collection = rows => Array.isArray(rows) ? rows : [];
     const key = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toUpperCase();
@@ -619,6 +619,20 @@
             ['Patología CIE', incident.psaPatient && [incident.psaPatient.pathology, incident.psaPatient.pathologyLabel].filter(Boolean).join(' · ')],
             ['Descripción', incident.description]
         ];
+        const fieldsNode = byId('ste-fleet-detail-fields');
+        const recall = document.createElement('button');
+        recall.type = 'button';
+        recall.textContent = 'Rellamar al alertante';
+        recall.hidden = !incident.phone;
+        recall.className = 'ste-fleet-button';
+        recall.id = 'ops-ste-recall';
+        recall.onclick = () => {
+            const phone = incident.phone;
+            if (dialog.open) dialog.close();
+            window.parent.openPhone(phone);
+        };
+        byId('ops-ste-recall')?.remove();
+        fieldsNode.after(recall);
         byId('ste-fleet-detail-fields').replaceChildren(...data.filter(([, value]) => value)
             .flatMap(([label, value]) => [node('dt', label), node('dd', value)]));
     }
@@ -745,7 +759,16 @@
             const data = await request(zonesRequested ? 'steSamurOperationalZones' : 'steSamurFleet');
             if (version !== current || zonesRequested !== operationalView) return;
             if (!data.ok) throw new Error(data.reason || 'No se ha podido cargar Gestión de flota.');
-            if (Array.isArray(data.hospitals)) hospitalDestinations.splice(0, hospitalDestinations.length, ...data.hospitals);
+            if (Array.isArray(data.bases)) session.bases = data.bases;
+            if (Array.isArray(data.hospitals)) {
+                hospitalDestinations.splice(0, hospitalDestinations.length, ...data.hospitals);
+                if (!destinationDialog.open) {
+                    const field = destinationInputs.public;
+                    const current = field.value;
+                    field.replaceChildren(new Option('', ''), ...data.hospitals.map(place=>new Option(place.name,place.code)));
+                    field.value = current;
+                }
+            }
             incidents = collection(data.incidents);
             resources = collection(data.resources);
             activeImvs = collection(data.imvs);
