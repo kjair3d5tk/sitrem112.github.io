@@ -206,6 +206,14 @@
         const from = resource?.position;
         const to = incident?.position;
         if (!from || !to) return null;
+        if (Array.isArray(from) && Array.isArray(to)) {
+            const rad = Math.PI / 180;
+            const lat = (to[0] - from[0]) * rad;
+            const lng = (to[1] - from[1]) * rad;
+            const arc = Math.sin(lat / 2) ** 2 + Math.cos(from[0] * rad) * Math.cos(to[0] * rad) * Math.sin(lng / 2) ** 2;
+            const meters = 12742000 * Math.asin(Math.min(1, Math.sqrt(arc)));
+            return Number.isFinite(meters) ? meters : null;
+        }
         const meters = Math.hypot(from.x - to.x, from.y - to.y);
         return Number.isFinite(meters) ? meters : null;
     }
@@ -425,6 +433,10 @@
             baseContents.append(note);
         }
         location.title = [zoneLabel ? base : '', resource.help, 'Mayús + clic derecho para editar la nota'].filter(Boolean).join(' · ');
+        const target = !zoneLabel && filters.has('near') ? selectedIncident() : incident;
+        const meters = distance(resource, target);
+        const distanceCell = cell(meters === null ? '' : km.format(meters / 1000) + ' km', 'ste-fleet-distance');
+        if (meters !== null) distanceCell.title = 'Distancia en línea recta al aviso ' + target.id;
         const spacer = cell('', 'ste-fleet-spacer');
         spacer.setAttribute('aria-hidden', 'true');
         if (!incident) {
@@ -433,12 +445,16 @@
             if (resource.samurPool === 'off') remaining.textContent = resource.status;
             if (resource.samurPool === 'waiting') renderDutyControls(remaining, resource);
             if (resource.samurPool === 'pull' && capabilities) remaining.textContent = capabilities;
-            row.append(number, location, spacer, remaining);
+            if (meters === null) {
+                row.append(number, location, spacer, remaining);
+            } else {
+                remaining.colSpan = 8;
+                const blank = cell();
+                blank.colSpan = 4;
+                row.append(number, location, spacer, blank, distanceCell, remaining);
+            }
             return row;
         }
-        const meters = distance(resource, incident);
-        const distanceCell = cell(meters === null ? '' : km.format(meters / 1000) + ' km', 'ste-fleet-distance');
-        if (meters !== null) distanceCell.title = 'Distancia en línea recta al aviso ' + incident.id;
         const notice = cell('', 'ste-fleet-su');
         notice.dataset.fleetReport = resource.id;
         notice.title = incident.id;
@@ -635,7 +651,7 @@
         if (!rows.some(row => row.id === assignmentResourceId && eligibleForAssignment(row))) assignmentResourceId = '';
         if (!rows.some(row => row.id === resourceId) && !imvForResource(selectedResource())) resourceId = '';
         const groups = [['waiting', 'Espera de Clave 0 · Base 0'], ['pull', 'PULL'], ['', ''], ['off', 'Fuera de turno']];
-        const organized = groups.flatMap(([group, label]) => {
+        const organized = filters.has('near') ? rows.map(resource => resourceRow(resource)) : groups.flatMap(([group, label]) => {
             const members = rows.filter(resource => (resource.samurPool || '') === group);
             const heading = node('tr', '', 'ste-fleet-duty-group');
             const title = node('th', label);
@@ -799,7 +815,7 @@
             renderHistory(result.comments, result.reportComments);
             codeEdit.value = detailIncident.code || '';
             const canComment = !detailIncident.closed && !detailIncident.declined;
-            codeEdit.disabled = !canComment || action !== 'edit' || !permissions?.dispatch;
+            codeEdit.disabled = !canComment || action === '112' || !permissions?.dispatch;
             observation.disabled = saveIncident.disabled = !canComment;
             detailFeedback(canComment ? '' : 'El aviso está en modo de consulta.');
             if (canComment && action === 'comment') observation.focus();
@@ -1950,6 +1966,7 @@
                 incidentId = '';
                 filters.delete('near');
             }
+            if (filter === 'near') gridScroll.scrollTop = 0;
             render();
             feedback('Aviso enviado a la papelera.');
             refresh();
@@ -2390,6 +2407,7 @@
                 filters.delete('near');
                 panel.querySelector('[data-ste-filter="near"]').setAttribute('aria-pressed', 'false');
             }
+            if (filters.has('near')) gridScroll.scrollTop = 0;
             renderResources();
             for (const row of inbox.rows) {
                 const selected = row.dataset.fleetIncident === incidentId;
