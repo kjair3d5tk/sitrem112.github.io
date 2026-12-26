@@ -975,7 +975,9 @@ function opsEndRun(state,run,row,unit,at,cancelled=false,reason='') {
     hospitalName:state.hospitals.find(h=>h.id===run.hospital)?.name||''});
   if (row.unit===run.unit) row.unit=state.runs.find(item=>item.caseId===row.id)?.unit||'';
   row.notes.push({text:run.unit+(reason?' · '+reason:cancelled?' · Retirada por el operador':' · Disponible en base'),time:opsStamp(at),user:'Simulador'});
-  if (!state.runs.some(item=>item.caseId===row.id&&item.agency===run.agency)) {
+  if (row.agencies.includes(run.agency)&&!['Archivado','Finalizado'].includes(row.status)
+      &&!isAgencyFinished(previewAgencyState(row,run.agency))
+      &&!state.runs.some(item=>item.caseId===row.id&&item.agency===run.agency)) {
     opsAgencyNote(row,run.agency,cancelled?'Pendiente de asignacion de recurso':'Finalizado',at);
   }
 }
@@ -984,7 +986,7 @@ function opsAdvance(state,now) {
   for (const run of [...state.runs]) {
     const row=opsCase(run.caseId);
     const unit=db.units.find(item=>item.id===run.unit);
-    if (!unit||!row||!fleetReady(unit)) {
+    if (!unit||!row||!fleetReady(unit)||(run.stage==='radio'&&!radioCanReceive(row,run))) {
       opsEndRun(state,run,row,unit,now,true,'Recurso sin operatividad');
       changed=true;
       continue;
@@ -3103,18 +3105,20 @@ let radioRecognition;
 let radioTalking=false;
 let radioRefreshSignature='';
 function radioPending() {
-  return opsState().runs.filter(run=>run.stage==='radio'&&opsAgencyAllowed(run.agency)&&opsCase(run.caseId));
+  return opsState().runs.filter(run=>run.stage==='radio'&&opsAgencyAllowed(run.agency)&&radioCanReceive(opsCase(run.caseId),run));
 }
 function radioMessage(run) {
   const row=opsCase(run.caseId);
   return row?'Unidad '+run.unit+', acuda al aviso '+nativeNumber(row)+'. '+row.address+'. '+(row.legacyType||type(row.type)?.name||''):null;
 }
+function radioCanReceive(row,run) {
+  return row&&!row.sigeNotes?.tas_hidden&&!['Archivado','Finalizado'].includes(row.status)
+    &&row.agencies.includes(run.agency)&&!isAgencyFinished(previewAgencyState(row,run.agency));
+}
 function radioReceived(state,run,reason) {
   const row=opsCase(run.caseId);
   const unit=db.units.find(item=>item.id===run.unit);
-  if (!row||!unit||run.stage!=='radio'||!fleetReady(unit)||row.sigeNotes?.tas_hidden
-      ||row.status==='Archivado'||!row.agencies.includes(run.agency)
-      ||isAgencyFinished(previewAgencyState(row,run.agency))) return false;
+  if (!radioCanReceive(row,run)||run.stage!=='radio'||!fleetReady(unit)) return false;
   const now=Date.now();
   run.radioReceived=now;
   opsPhase(row,run,unit,'turnout',now,unit.turnout||70,reason);
@@ -3184,7 +3188,7 @@ function radioAutoTalk() {
   const speak=async lock=>{
     if (!lock) return;
     const current=await withPreviewCases(()=>opsState().runs.find(item=>item.id===run.id&&item.stage==='radio'));
-    if (!current||fleetPresence(Date.now()).has(run.agency)) return;
+    if (!current||!radioCanReceive(opsCase(current.caseId),current)||fleetPresence(Date.now()).has(run.agency)) return;
     const heard=await radioSpeak(radioMessage(current));
     await withPreviewCases(()=>{
       const latest=opsState();
