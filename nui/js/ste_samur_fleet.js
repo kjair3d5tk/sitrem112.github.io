@@ -65,6 +65,8 @@
     let request = null;
     let incidents = [];
     let resources = [];
+    let deploymentBases = [];
+    const dutyBaseChoices = new Map();
     let activeImvs = [];
     let imvTarget = null;
     let imvFocusId = '';
@@ -209,8 +211,8 @@
     }
 
     function excludedFromService(resource) {
-        return resource.location === 'parque'
-            || /EN PARQUE|FUERA DE SERVICIO|NO OPERATIV|CLAVE 12|BAJA|NO DISPONIBLE/.test(key(resource.status));
+        return resource.location === 'parque' || ['waiting', 'off'].includes(resource.samurPool)
+            || /EN PARQUE|FUERA DE SERVICIO|NO OPERATIV|CLAVE 12|BAJA|NO DISPONIBLE|SIN DOTACI|DOTACI.N INCOMPLETA|SIN BASE/.test(key(resource.status));
     }
 
     function imvForResource(resource) {
@@ -319,6 +321,7 @@
     function eligibleForAssignment(resource) {
         const incident = incidents.find(item => item.id === assignmentIncidentId);
         return resource && incident && !excludedFromService(resource) && resource.incident?.id !== incident.id
+            && (resource.canTransport !== false || ((incident.priority ?? 2) >= 2 && !incident.transportNeeded))
             && Boolean(resource.practice) === Boolean(incident.practice);
     }
 
@@ -352,8 +355,10 @@
     function resourceRow(resource, zoneLabel) {
         const row = node('tr');
         row.dataset.fleetResource = resource.id;
+        if (resource.samurPool) row.dataset.samurPool = resource.samurPool;
         row.classList.toggle('is-selected', resource.id === (assignmentIncidentId ? assignmentResourceId : resourceId));
         row.classList.toggle('is-sva', resource.type === 'SVA');
+        row.classList.toggle('is-svb', /^SVBS?$/.test(resource.type));
         const statusClass = resourceStatusClass(resource);
         if (statusClass) row.classList.add(statusClass);
         const incident = resource.incident;
@@ -407,6 +412,8 @@
         if (!incident) {
             const remaining = cell('', 'ste-fleet-unassigned');
             remaining.colSpan = 13;
+            if (resource.samurPool === 'off') remaining.textContent = resource.status;
+            if (resource.samurPool === 'waiting') renderDutyControls(remaining, resource);
             row.append(number, location, spacer, remaining);
             return row;
         }
@@ -490,6 +497,46 @@
         return action;
     }
 
+    function renderDutyControls(target, resource) {
+        const controls = node('span', '', 'ste-fleet-duty-controls');
+        controls.append(node('span', resource.status));
+        target.append(controls);
+        if (!(session?.permissions?.operational || session?.permissions?.dispatch) || assignmentIncidentId) return;
+        const radio = button('SAMUR 2', 'fleetDutyRadio', resource.id);
+        radio.disabled = assigning;
+        controls.append(radio);
+        if (!resource.dutyContacted) return;
+        const select = node('select');
+        select.setAttribute('aria-label', 'Base asignada al recurso ' + (resource.number || resource.id));
+        select.append(new Option('Seleccionar base', ''), ...deploymentBases.map(base => new Option(base.label, base.id)));
+        select.value = dutyBaseChoices.get(resource.id) || resource.dutyBase;
+        select.disabled = assigning;
+        const mark = button('Marcar C0', 'fleetDutyBase', resource.id);
+        mark.disabled = assigning || !select.value;
+        select.onchange = () => {
+            dutyBaseChoices.set(resource.id, select.value);
+            mark.disabled = !select.value;
+        };
+        controls.append(select, mark);
+    }
+
+    async function openDutyRadio(id) {
+        try {
+            const result = await request('steSamurDutyRadio', { resourceId: id });
+            if (!result.ok) feedback(result.reason, true);
+        } catch (error) {
+            feedback(error.message, true);
+        }
+    }
+
+    function markDutyBase(id, control) {
+        const baseId = control.closest('.ste-fleet-duty-controls')?.querySelector('select')?.value;
+        if (!baseId || assigning) return;
+        dutyBaseChoices.delete(id);
+        return performResourceAction('steSamurSetFleetUnitState', { resourceId: id, state: 'dutyBase', baseId },
+            'Guardando base…', 'Base registrada para Clave 0.');
+    }
+
     const fleetTable = grid.closest('table');
     const fleetColumns = fleetTable.querySelector('colgroup');
     headerScroll.querySelector('table').append(fleetColumns.cloneNode(true), fleetTable.tHead.cloneNode(true));
@@ -568,7 +615,16 @@
         const rows = filteredResources();
         if (!rows.some(row => row.id === assignmentResourceId && eligibleForAssignment(row))) assignmentResourceId = '';
         if (!rows.some(row => row.id === resourceId) && !imvForResource(selectedResource())) resourceId = '';
-        grid.replaceChildren(...(rows.length ? rows.map(resource => resourceRow(resource))
+        const groups = [['waiting', 'Espera de Clave 0 · Base 0'], ['pull', 'PULL'], ['', ''], ['off', 'Fuera de turno']];
+        const organized = groups.flatMap(([group, label]) => {
+            const members = rows.filter(resource => (resource.samurPool || '') === group);
+            const heading = node('tr', '', 'ste-fleet-duty-group');
+            const title = node('th', label);
+            title.colSpan = 16;
+            heading.append(title);
+            return [...(label && members.length ? [heading] : []), ...members.map(resource => resourceRow(resource))];
+        });
+        grid.replaceChildren(...(rows.length ? organized
             : [emptyRow(loading ? 'Cargando recursos…' : 'Sin recursos para los filtros seleccionados.', 16)]));
         updateAssignmentControls(rows);
         syncFleetHeader();
@@ -777,6 +833,7 @@
             if (version !== current || zonesRequested !== operationalView) return;
             if (!data.ok) throw new Error(data.reason || 'No se ha podido cargar Gestión de flota.');
             if (Array.isArray(data.bases)) session.bases = data.bases;
+            deploymentBases = collection(data.deploymentBases);
             if (Array.isArray(data.hospitals)) {
                 hospitalDestinations.splice(0, hospitalDestinations.length, ...data.hospitals);
                 if (!destinationDialog.open) {
@@ -832,7 +889,7 @@
             if (version !== current) return;
             if (!result.ok) throw new Error(result.reason || 'No se ha podido actualizar el recurso.');
             afterSave?.();
-            feedback(success);
+            feedback(result.message || success);
         } catch (error) {
             if (version === current) feedback(error.name === 'AbortError' ? 'El MDT no ha respondido.' : error.message, true);
         } finally {
@@ -2250,6 +2307,8 @@
         if (data.fleetRadioKey && !choosingIncident) {
             return markRadioKey(resources.find(item => item.id === data.fleetRadioKey), data.radioKey);
         }
+        if (data.fleetDutyRadio) return openDutyRadio(data.fleetDutyRadio);
+        if (data.fleetDutyBase) return markDutyBase(data.fleetDutyBase, control);
         if (data.fleetClave29Button && event.detail === 0 && !choosingIncident) {
             return askClave29(resources.find(item => item.id === data.fleetClave29Button));
         }

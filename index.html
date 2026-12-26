@@ -508,8 +508,9 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .ops-exercise-rows button{flex-shrink:0}
 #ops-exercise-list .toolbar{margin:0}
 @media(max-width:540px){.ops-case-options{flex-wrap:wrap}.ops-case-options>.field{flex-basis:100%}.ops-exercise-rows article{padding:9px 5px}}
-#dialog:has(.mdt-radio){width:min(640px,96vw)}
-.mdt-radio{display:grid;grid-template-columns:154px minmax(0,1fr);gap:20px;align-items:center}
+.pc-window[data-window=radio]{border-color:#536478;box-shadow:0 14px 45px #06132ca6}
+.pc-window[data-window=radio] .pc-screen{background:radial-gradient(ellipse at 30% 20%,#2b405b,#141e2e 80%);container-type:inline-size;overflow:auto}
+.mdt-radio{display:grid;grid-template-columns:146px minmax(0,1fr);gap:18px;align-items:center;min-height:100%;padding:14px}
 .radio-terminal{position:relative;width:100%;aspect-ratio:264 / 800}
 .radio-terminal img{width:100%;height:100%;display:block}
 .radio-lcd{position:absolute;top:49.9%;left:25%;width:50.5%;height:11.5%;display:grid;align-content:center;gap:2px;text-align:center;padding:2px;background:#d9e8d8;color:#142f27;font:8px Consolas,monospace}
@@ -520,10 +521,10 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .mdt-radio[data-listening] .radio-controls [data-radio-ptt]{background:#b23845;color:white}
 .radio-instructions,.radio-status,.radio-incident{color:#c4d9f1;font-size:13px}
 .radio-instructions:empty,.radio-role:empty{display:none}
-.radio-report[hidden],.radio-incident:empty{display:none}
+.radio-report[hidden],.radio-incident:empty,[data-samur-shift][hidden]{display:none}
 .radio-status{min-height:44px;background:#172842;border:1px solid #3c526b;border-radius:6px;padding:8px 10px}
-@media(max-height:700px){.mdt-radio{grid-template-columns:117px minmax(0,1fr)}}
-@media(max-width:540px){.mdt-radio{grid-template-columns:100px minmax(0,1fr);gap:10px}}
+@container(max-width:470px){.mdt-radio{grid-template-columns:110px minmax(0,1fr);gap:10px;padding:8px}}
+@container(max-width:320px){.mdt-radio{grid-template-columns:80px minmax(0,1fr);gap:8px}}
 
 .bi-alt::before { content: "\f109"; }
 .bi-app::before { content: "\f10b"; }
@@ -770,6 +771,11 @@ const opsSummaShifts={
   VIR:{label:'08:00–20:00',start:480,end:1200},
   UAD:{label:'20:30–08:30',start:1230,end:510}
 };
+const samurShiftLabels={'24h':'24 h · Relevo 10:00, salida 10:30','17h':'17 h · 07:00–00:00',voluntario:'SVB voluntario'};
+const samurIsBasic=unit=>/^SVBS?$/i.test(unit.resourceType);
+const samurCanTransport=unit=>!/^UPR$/i.test(unit.resourceType);
+const samurShift=unit=>unit.samurShift||(unit.resourceType==='UPR'?'17h':'24h');
+const samurCanTake=(unit,row)=>samurCanTransport(unit)||((row.priority??2)>=2&&!row.scenario?.transport);
 function opsResourceTypes(agencyId) {
   const configured=db.units.filter(unit=>unit.agency===agencyId).map(unit=>unit.resourceType).filter(Boolean);
   const defaults=agencyId==='samur'?opsSamurTypes:agencyId==='summa'?Object.keys(opsSummaShifts):[];
@@ -788,11 +794,21 @@ const opsDefaultHospitals=[
   {id:'HOSP-CENTRO',name:'Hospital de simulación Centro',area:'Madrid',lat:40.419,lng:-3.672},
   {id:'HOSP-NORTE',name:'Hospital de simulación Norte',area:'Alcobendas',lat:40.545,lng:-3.63}
 ];
+function samurBaseZero(state) {
+  return state.bases.find(base=>base.agency==='samur'&&(/^(?:SAMUR[ _-]*)?BASE[ _-]*0$/i.test(base.id)||/^BASE[ _-]*0$/i.test(base.name)));
+}
+function samurEnsureBaseZero(state) {
+  if (state.samurBaseInitialized) return;
+  const place=state.bases.find(base=>base.agency==='samur')||opsDefaultBases.find(base=>base.agency==='samur');
+  if (!samurBaseZero(state)) state.bases.push({...place,id:'SAMUR-BASE-0',name:'Base 0'});
+  state.samurBaseInitialized=true;
+}
 
 function opsState() {
   if (db.operations) {
     const state=db.operations;
     if (!state.zones.some(zone=>zone.number===0)) state.zones.unshift({id:'zone-0',number:0,title:'Reserva'});
+    samurEnsureBaseZero(state);
     return state;
   }
   const state=db.operations={bases:structuredClone(opsDefaultBases),hospitals:structuredClone(opsDefaultHospitals),
@@ -800,6 +816,7 @@ function opsState() {
   for (const unit of db.units.filter(row=>opsRoles[row.agency])) {
     unit.baseId=state.bases.find(base=>base.agency===unit.agency).id;
     unit.resourceType=unit.agency==='cbcm'?'BUP':'SVA';
+    if (unit.agency==='samur') unit.samurShift=unit.id==='17'?'17h':'24h';
     unit.requirements=unit.agency==='cbcm'?{J1:1,JD:2}:{TES:1,ENF:1,MED:1};
     unit.turnout=unit.agency==='cbcm'?100:65;
     unit.speed=unit.agency==='cbcm'?44:47;
@@ -809,6 +826,7 @@ function opsState() {
     }
     unit.status='Disponible';
   }
+  samurEnsureBaseZero(state);
   for (const agencyId of opsAgencies) for (const role of opsRoles[agencyId]) {
     for (let index=0;index<4;index++) opsNewPerson(state,agencyId,role);
   }
@@ -825,7 +843,15 @@ function opsNewPerson(state,agencyId,role,name='') {
 }
 const opsCanUse=()=>owner()||opsAgencies.includes(ui.user?.id);
 const opsAgencyAllowed=id=>opsAgencies.includes(id)&&(owner()||ui.user?.id===id);
-const opsBase=unit=>opsState().bases.find(base=>base.id===unit.baseId);
+function opsBase(unit) {
+  const state=opsState();
+  const configured=state.bases.find(base=>base.id===unit.baseId);
+  if (unit.agency!=='samur') return configured;
+  if (unit.samurDuty?.released) {
+    return state.bases.find(base=>base.id===unit.samurDuty.baseId)||configured;
+  }
+  return unit.samurDuty?samurBaseZero(state)||configured:configured;
+}
 const opsUnitForPerson=id=>db.units.find(unit=>unit.crew?.includes(String(id)));
 const opsRun=unit=>opsState().runs.find(run=>run.unit===unit.id);
 const opsCase=id=>db.incidents.find(row=>String(row.id)===String(id)||String(nativeNumber(row))===String(id));
@@ -951,10 +977,10 @@ function opsPhase(row,run,unit,stage,at,duration,message) {
   row.sigeNotes.log||=[];
   row.sigeNotes.log.push({text,time:opsStamp(at),author:'Simulador',agency:originalAgency[unit.agency]});
 }
-function samurInitRadio(run,row) {
+function samurInitRadio(run,row,unit) {
   run.samurCalls=[];
   run.samurKeys={};
-  run.samurTransfer=row.scenario?.transport??true;
+  run.samurTransfer=samurCanTransport(unit)&&(row.scenario?.transport??true);
   run.hospital='';
 }
 function samurNextKey(run) {
@@ -1009,10 +1035,12 @@ function opsDispatch(row,units,agencyId,hospitalId='',automatic=false) {
       ||row.status==='Archivado'||isAgencyFinished(previewAgencyState(row,agencyId))) return 'El aviso no está disponible para esta agencia.';
   const point=casePosition(row);
   if (!point) return 'El aviso necesita una ubicación antes de enviar el recurso.';
+  if (agencyId==='samur'&&units.some(unit=>unit&&!samurCanTake(unit,row))) return 'Las UPR solo atienden avisos leves sin traslado.';
+  const state=opsState();
+  if (agencyId==='samur') samurSyncDuties(state,Date.now());
   if (!units.length||new Set(units).size!==units.length||units.some(unit=>!unit||unit.agency!==agencyId||!fleetAvailable(unit))) {
     return 'Selecciona recursos libres y dentro de turno con base y dotación completa.';
   }
-  const state=opsState();
   const selected=state.hospitals.find(item=>item.id===hospitalId);
   if (hospitalId&&!selected) return 'Selecciona un hospital del catálogo.';
   const nearest=selected||((agencyId==='summa'&&row.scenario?.transport)
@@ -1023,7 +1051,7 @@ function opsDispatch(row,units,agencyId,hospitalId='',automatic=false) {
   for (const unit of units) {
     const run={id:crypto.randomUUID(),caseId:row.id,unit:unit.id,agency:agencyId,at:now,point,origin:fleetPosition(unit,now),base:opsPoint(opsBase(unit)),
       hospital:nearest?.id||'',speed:unit.speed||45,stage:'radio'};
-    if (agencyId==='samur') samurInitRadio(run,row);
+    if (agencyId==='samur') samurInitRadio(run,row,unit);
     run.sceneMinutes=row.scenario?.minutes||[36,27,17,11][row.priority]||20;
     state.runs.push(run);
     row.dispatches.push({...run});
@@ -1056,7 +1084,7 @@ function opsAdvance(state,now) {
   for (const run of [...state.runs]) {
     const row=opsCase(run.caseId);
     const unit=db.units.find(item=>item.id===run.unit);
-    const shiftEnded=run.stage==='radio'&&unit&&!fleetOnShift(unit,now);
+    const shiftEnded=run.stage==='radio'&&unit&&run.agency!=='samur'&&!fleetOnShift(unit,now);
     if (!unit||!row||!fleetReady(unit)||shiftEnded||((run.stage==='radio'||run.samurCalls)&&!radioCanReceive(row,run))) {
       opsEndRun(state,run,row,unit,now,true,shiftEnded?'Fin de turno antes de transmitir el aviso':'Recurso sin operatividad');
       changed=true;
@@ -1256,7 +1284,7 @@ function fleetPresence(now) {
     for (const [id,entry] of windows) {
       if (id!=='gis'&&opsForApp[id]&&entry.frame?.isConnected) desks.add(opsForApp[id]);
     }
-    const radioAgency=dialog.open&&dialog.querySelector('#mdt-radio')?.dataset.agency;
+    const radioAgency=radioPanel()?.dataset.agency;
     if (radioAgency&&opsAgencyAllowed(radioAgency)) desks.add(radioAgency);
   }
   try {
@@ -1281,11 +1309,101 @@ function fleetDisconnect() {
 window.addEventListener('pagehide',fleetDisconnect);
 const fleetPatrol=unit=>unit.agency==='samur'||unit.agency==='cr'||[unit.id,unit.resourceType].some(value=>
   /^(CR|CRE)(?:$|[ ._-]|\d)/i.test(value||''))||/\bcruz roja\b/i.test(unit.label||'');
-const fleetMadridClock=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const fleetMadridClock=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',
+  hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 let fleetShiftSignature='';
-function fleetMadridMinute(at) {
-  const parts=fleetMadridClock.formatToParts(at);
-  return Number(parts.find(part=>part.type==='hour').value)*60+Number(parts.find(part=>part.type==='minute').value);
+function fleetMadridTime(at) {
+  const parts=Object.fromEntries(fleetMadridClock.formatToParts(at).map(part=>[part.type,Number(part.value)]));
+  return {day:Math.floor(Date.UTC(parts.year,parts.month-1,parts.day)/86400000),minute:parts.hour*60+parts.minute};
+}
+const fleetMadridMinute=at=>fleetMadridTime(at).minute;
+const samurClock=time=>time.day*1440+time.minute;
+const samurVolunteerWindows=[480,960,1410];
+function samurDutySlot(unit,time) {
+  const clock=samurClock(time);
+  const mode=samurShift(unit);
+  const seed=Array.from(unit.id).reduce((hash,char)=>(hash*31+char.charCodeAt(0))%65521,0);
+  for (const day of [time.day,time.day-1]) {
+    const offset=day*1440;
+    let start,departure,manualUntil,end;
+    if (mode==='voluntario') {
+      const window=samurVolunteerWindows[(seed+day)%samurVolunteerWindows.length];
+      start=offset+window+(seed+day*17)%60;
+      departure=start;
+      manualUntil=offset+window+60;
+      end=start+480;
+    } else if (mode==='17h') {
+      start=offset+420;
+      departure=start;
+      manualUntil=offset+450;
+      end=offset+1440;
+    } else {
+      start=offset+600;
+      departure=offset+630;
+      manualUntil=departure;
+      end=start+1440;
+    }
+    if (clock>=start&&clock<end) return {start,departure,manualUntil};
+  }
+  return null;
+}
+function samurDeploymentBases(state) {
+  const staging=samurBaseZero(state);
+  return state.bases.filter(base=>base.agency==='samur'&&base!==staging);
+}
+function samurReleaseDuty(unit,state,time) {
+  const duty=unit.samurDuty;
+  const slot=samurDutySlot(unit,time);
+  if (!duty||duty.released||slot?.start!==duty.slot||samurClock(time)<slot.departure
+      ||!duty.baseId||duty.baseId!==duty.spokenBase||!samurDeploymentBases(state).some(base=>base.id===duty.baseId)
+      ||!fleetReady(unit)) return false;
+  duty.released=true;
+  unit.status='Disponible';
+  return true;
+}
+function samurSyncDuties(state,now) {
+  const stationed=fleetPresence(now).has('samur');
+  const time=fleetMadridTime(now);
+  const clock=samurClock(time);
+  const options=samurDeploymentBases(state);
+  const units=db.units.filter(unit=>unit.agency==='samur');
+  const counts=new Map(options.map(base=>[base.id,0]));
+  for (const unit of units) {
+    const id=unit.samurDuty?.baseId;
+    if (counts.has(id)) counts.set(id,counts.get(id)+1);
+  }
+  const resumedLate=state.samurReview!=null&&clock-state.samurReview>3;
+  let changed=false,manualPending=false;
+  for (const unit of units) {
+    if (opsRun(unit)) continue;
+    const slot=samurDutySlot(unit,time);
+    if (!slot) {
+      if (unit.samurDuty) {delete unit.samurDuty;changed=true;}
+      continue;
+    }
+    if (unit.samurDuty?.slot!==slot.start) {
+      unit.samurDuty={slot:slot.start,at:now,manual:stationed&&clock<slot.manualUntil};
+      changed=true;
+    }
+    const duty=unit.samurDuty;
+    if (duty.released) continue;
+    if ((clock<slot.manualUntil||duty.waitOrder)&&stationed&&!duty.manual) {duty.manual=true;changed=true;}
+    if (clock>=slot.manualUntil&&(!duty.manual||!stationed||(resumedLate&&!duty.heard&&!duty.waitOrder))
+      &&(!duty.baseId||duty.baseId!==duty.spokenBase)) {
+      const base=options.find(item=>item.id===duty.baseId)||options.find(item=>item.id===unit.baseId)
+        ||[...options].sort((a,b)=>counts.get(a.id)-counts.get(b.id))[0];
+      if (base&&fleetReady(unit)) {
+        duty.baseId=base.id;
+        duty.spokenBase=base.id;
+        counts.set(base.id,counts.get(base.id)+1);
+        changed=true;
+      }
+    }
+    if (samurReleaseDuty(unit,state,time)) changed=true;
+    if (!duty.released&&duty.manual) manualPending=true;
+  }
+  if (manualPending&&state.samurReview!==clock) {state.samurReview=clock;changed=true;}
+  return changed;
 }
 function fleetResourceType(unit) {
   if (unit?.agency!=='summa') return unit?.resourceType;
@@ -1304,6 +1422,10 @@ function fleetShiftActive(shift,minute) {
   return shift.start<shift.end?minute>=shift.start&&minute<shift.end:minute>=shift.start||minute<shift.end;
 }
 function fleetOnShift(unit,at=Date.now()) {
+  if (unit?.agency==='samur') {
+    const slot=samurDutySlot(unit,fleetMadridTime(at));
+    return !!slot&&unit.samurDuty?.slot===slot.start&&unit.samurDuty.released===true;
+  }
   const shift=fleetShift(unit);
   return !shift||fleetShiftActive(shift,fleetMadridMinute(at));
 }
@@ -1317,6 +1439,15 @@ function fleetStatus(unit) {
   if (unit.fault) return 'Fuera de servicio · '+unit.fault.reason+' · hasta '+opsStamp(unit.fault.until);
   if (!opsCrewReady(unit)) return unit.crew?.length?'Dotación incompleta':'Sin dotación';
   if (!opsBase(unit)) return 'Sin base';
+  if (unit.agency==='samur'&&!opsRun(unit)) {
+    const time=fleetMadridTime(Date.now());
+    const slot=samurDutySlot(unit,time);
+    if (!slot) return 'Fuera de turno';
+    if (unit.samurDuty?.slot!==slot.start||!unit.samurDuty?.released) {
+      return unit.samurDuty?.baseId&&unit.samurDuty.baseId===unit.samurDuty.spokenBase&&samurClock(time)<slot.departure
+        ?'Salida a las 10:30':'Espera de Clave 0';
+    }
+  }
   if (!opsRun(unit)&&!fleetOnShift(unit)) return 'Fuera de turno';
   if (fleetAvailable(unit)&&fleetPatrol(unit)) return 'Disponible · en patrulla';
   return unit.status;
@@ -1441,9 +1572,11 @@ function fleetAutoDispatch(state,now) {
       let soonest=Infinity;
       for (let i=0;i<free.length;i++) {
         const candidate=free[i];
+        if (agencyId==='samur'&&!samurCanTake(candidate,row)) continue;
         const seconds=(candidate.turnout||70)+opsTravel(fleetPosition(candidate,now),point,candidate.speed);
         if (seconds<soonest) {soonest=seconds;best=i;}
       }
+      if (!Number.isFinite(soonest)) continue;
       const unit=free[best];
       if (opsDispatch(row,[unit],agencyId,'',true)) continue;
       free.splice(best,1);
@@ -1455,6 +1588,7 @@ function fleetAutoDispatch(state,now) {
 }
 function fleetSimulate(state,now) {
   let changed=fleetRecover(state,now);
+  if (samurSyncDuties(state,now)) changed=true;
   const interval=state.faultInterval??240;
   if (interval&&(!state.nextFault||state.nextFault<=now)) {
     if (state.nextFault) fleetIncident(state,'',now);
@@ -1777,12 +1911,19 @@ function opsAdminForm(kind,id,agencyId) {
       :adminInput(field,value??'',field==='id'&&row?'readonly required':'required');
     return adminField(opsFieldLabels[field],control);
   });
-  const location=kind==='resources'?'':opsMapFields();
+  const location=kind==='resources'
+    ?'<label class="field" data-samur-shift>Turno de SAMUR<select name="turno_samur">'+Object.entries(samurShiftLabels)
+      .map(([value,label])=>option(value,label,row?samurShift(row):'24h')).join('')+'</select></label>'
+    :opsMapFields();
   showDialog((row?'Editar ':'Añadir ')+config.singular,'<form id="ops-catalog-form" data-kind="'+kind+'" data-id="'+e(id)+'"><div class="form-grid">'+fields.join('')+location+'</div>'+adminFooter()+'</form>');
   const form=document.querySelector('#ops-catalog-form');
   if (kind==='resources') {
     const refresh=()=>{
       const selected=form.elements.agencia.value;
+      const shift=form.elements.turno_samur;
+      shift.closest('[data-samur-shift]').hidden=selected!=='samur';
+      shift.disabled=selected!=='samur';
+      shift.querySelector('[value=voluntario]').disabled=!samurIsBasic({resourceType:form.elements.tipo.value});
       form.querySelector('#ops-resource-types').innerHTML=opsResourceTypes(selected).map(type=>option(type,type)).join('');
       const bases=opsState().bases.filter(base=>base.agency===selected);
       form.elements.base.innerHTML=bases.length?bases.map(base=>option(base.id,base.name+' · '+base.area,values.base)).join(''):option('','Crea primero una base para la agencia');
@@ -1791,6 +1932,12 @@ function opsAdminForm(kind,id,agencyId) {
         'type="number" min="0" max="99" required aria-label="'+role+'"'))).join('');
     };
     form.elements.agencia.addEventListener('change',refresh);
+    form.elements.tipo.addEventListener('input',()=>{
+      const shift=form.elements.turno_samur;
+      const allowed=samurIsBasic({resourceType:form.elements.tipo.value});
+      shift.querySelector('[value=voluntario]').disabled=!allowed;
+      if (!allowed&&shift.value==='voluntario') shift.value='24h';
+    });
     refresh();
   } else opsLocationPicker(form,row);
 }
@@ -1840,6 +1987,12 @@ function opsCatalogRecord(kind,values,old) {
       return crew.slice(0,index+1).filter(id=>opsState().people.find(person=>person.id===id)?.role===role).length<=requirements[role];
     });
     const result={id,agency:agencyId,label:name,resourceType,baseId:base.id,base:base.name,requirements,turnout,speed,crew:retained};
+    if (agencyId==='samur') {
+      const shift=opsToken(values.turno_samur)||samurShift(old||result);
+      if (!Object.hasOwn(samurShiftLabels,shift)||shift==='voluntario'&&!samurIsBasic(result)) throw new Error('El turno de voluntariado solo se asigna a SVB.');
+      result.samurShift=shift;
+      result.samurDuty=old?.agency===agencyId&&shift===samurShift(old)&&base.id===old.baseId?old.samurDuty:null;
+    }
     result.status=fleetReady({...old,...result})?'Disponible':'Fuera de servicio';
     return result;
   }
@@ -1957,9 +2110,9 @@ function opsAddButton(kind,agencyId) {
 function opsOpenDispatch(agencyId,caseId) {
   const state=opsState();
   const cases=db.incidents.filter(row=>row.agencies.includes(agencyId)&&!row.sigeNotes?.tas_hidden&&row.status!=='Archivado'&&!isAgencyFinished(previewAgencyState(row,agencyId)));
-  const units=db.units.filter(unit=>unit.agency===agencyId&&fleetAvailable(unit));
   const record=opsCase(caseId);
   if (!cases.some(row=>row.id===caseId)) return notify('Selecciona un aviso activo de tu agencia en TAS.');
+  const units=db.units.filter(unit=>unit.agency===agencyId&&fleetAvailable(unit)&&(agencyId!=='samur'||samurCanTake(unit,record)));
   if (!units.length) return notify('No hay recursos disponibles con dotación completa.');
   showDialog('Despachar recurso · '+opsAgencyName(agencyId),'<form id="ops-dispatch-form" data-agency="'+agencyId+'"><div class="form-grid">'
      +adminField('Expediente','<select name="incident" aria-label="Expediente" required>'+cases.filter(row=>row.id===caseId).map(row=>option(row.id,nativeNumber(row)+' · '+(row.legacyType||type(row.type)?.name)+' · '+row.area,caseId)).join('')+'</select>',true)
@@ -2201,6 +2354,7 @@ function opsSubmit(form) {
         const issue=opsDispatch(opsCase(data.get('incident')),[db.units.find(unit=>unit.id===data.get('unit'))],form.dataset.agency,String(data.get('hospital')||''));
         if (issue) throw new Error(issue);
         persist('Selecciona el aviso en la radio para transmitirlo.');
+        dialog.close();
         radioOpen(state.runs.find(run=>run.unit===data.get('unit'))?.id);
         return;
       } else return;
@@ -2236,7 +2390,8 @@ function opsSteCase(row) {
   const item=legacyCase(row);
   return {...item,id:String(item.id),code:item.tipo,time:row.time,area:row.area,alertant:item.nombre_alertante,
     assignmentIds:(row.dispatches||[]).filter(x=>x.agency==='samur'&&!x.finished).map(x=>x.unit),address:row.address,district:row.area,municipality:row.area,type:item.tipo,description:row.description,
-    priority:row.priority,phone:item.telefono_alertante,caller:item.nombre_alertante,closed:['Archivado','Finalizado'].includes(row.status),location:casePosition(row)};
+    priority:row.priority,transportNeeded:row.scenario?.transport===true,phone:item.telefono_alertante,caller:item.nombre_alertante,
+    closed:['Archivado','Finalizado'].includes(row.status),location:casePosition(row)};
 }
 function opsCards(agencyId) {
   return db.units.filter(unit=>unit.agency===agencyId).map(unit=>{
@@ -2251,16 +2406,21 @@ function opsCards(agencyId) {
     const available=fleetAvailable(unit);
     const ready=fleetReady(unit)&&(!!run||available);
     const park=opsBase(unit)?.name||'Sin parque';
-    const status=available?'Disponible':run&&ready?unit.status:'Fuera de servicio';
+    const status=available?'Disponible':run&&ready?unit.status:agencyId==='samur'&&!run?fleetStatus(unit):'Fuera de servicio';
     const current=run&&incident?opsAssignments(incident,agencyId).find(item=>item.id===run.id):null;
     const resourceType=fleetResourceType(unit);
-    return {...current,id:unit.id,callsign:unit.id,indicativo:unit.id,name:unit.label,label:unit.label,number:unit.number||unit.id,
+    const duty=unit.samurDuty;
+    const deployment=agencyId==='samur'&&!run?{
+      samurPool:available?'pull':status==='Fuera de turno'?'off':duty&&!duty.released?'waiting':'',
+      dutyContacted:!!duty?.heard&&fleetReady(unit),dutyBase:duty?.baseId||'',canTransport:samurCanTransport(unit)
+    }:agencyId==='samur'?{canTransport:samurCanTransport(unit)}:{};
+    return {...current,...deployment,id:unit.id,callsign:unit.id,indicativo:unit.id,name:unit.label,label:unit.label,number:unit.number||unit.id,
       park,category:opsBase(unit)?.name||'',stages:steps.map(time=>time?opsStamp(time):''),stageCount:steps.filter(Boolean).length,
       ...(run?.samurCalls?{manualRadioKeys:true,radioKey,
         waitingHospital:run.stage==='awaitHospital',
         hospitalRequested:run.samurCalls.some(call=>call.stage==='awaitHospital'&&call.heard)}:{}),
       roles:Object.keys(unit.requirements||{}),type:resourceType,types:[resourceType],resourceType,base:unit.baseId,
-      location:unit.zone||unit.baseId,zone:opsState().zones.find(zone=>zone.id===unit.zone)?.number??1,
+      location:unit.zone||opsBase(unit)?.id||unit.baseId,zone:opsState().zones.find(zone=>zone.id===unit.zone)?.number??1,
       canMoveZone:!run,status,crew:unit.crew||[],componentCount:unit.crew?.length||0,
       onGuardia:ready,guardStatus:ready?'GUARDIA':'NO GUARDIA',
       baseName:park,
@@ -2280,6 +2440,7 @@ function opsSteBoard() {
   return {ok:true,types:opsResourceTypes('samur').map(id=>({id,label:''})),
     personnel:Object.fromEntries(opsPersonnel('samur').map(person=>[person.id,person.role+' · '+person.name])),
     pendingCrew:available.map(person=>person.id),resources,zones:state.zones.map(zone=>({...zone,label:zone.title})),bases:opsSamurBases(),
+    deploymentBases:samurDeploymentBases(state).map(base=>({id:base.id,label:base.name})),
     hospitals:state.hospitals.map(row=>({code:row.id,name:row.name,aliases:[],station:row.id})),
     incidents:nativeScope('ste').filter(row=>!['Archivado','Finalizado'].includes(row.status)&&!isAgencyFinished(previewAgencyState(row,'samur'))).map(opsSteCase),imvs:[]};
 }
@@ -2309,6 +2470,12 @@ function opsNativeRequest(app,endpoint,data,permissions,send) {
   });
   switch (endpoint) {
     case 'steSamurBoard':case 'steSamurFleet':case 'steSamurOperationalZones':return opsSteBoard();
+    case 'steSamurDutyRadio': {
+      const call=samurDutyRadioEntries().find(item=>item.unit===data.resourceId);
+      if (!call) return {ok:false,reason:'La unidad no tiene una llamada pendiente en SAMUR 2.'};
+      radioOpen(call.id);
+      return {ok:true};
+    }
     case 'steSamurFleetIncident': {
       const row=opsCase(data.id||data.incidentId);
       return row?.agencies.includes(agencyId)?{ok:true,incident:opsSteCase(row),comments:opsSummaNotes(row),reportComments:[]}:{ok:false};
@@ -2399,6 +2566,23 @@ function opsNativeWrite(agencyId,endpoint,data) {
     const issue=opsSetCrew(unit,data.plates);
     return issue?reject(issue):saveUnit();
   }
+  if (endpoint==='steSamurSetFleetUnitState'&&agencyId==='samur'&&['espera','dutyBase'].includes(data.state)) {
+    const now=Date.now();
+    const time=fleetMadridTime(now);
+    const slot=unit&&samurDutySlot(unit,time);
+    if (!unit||run||!slot||!fleetReady(unit)) return reject('La unidad debe estar de turno, libre y con dotación completa.');
+    if (data.state==='espera') {
+      unit.samurDuty={slot:slot.start,at:now,manual:true,waitOrder:true};
+      return saveUnit();
+    }
+    const duty=unit.samurDuty;
+    const base=samurDeploymentBases(state).find(item=>item.id===data.baseId);
+    if (!base||!duty?.heard||duty.released||duty.slot!==slot.start) return reject('Atiende su llamada de operatividad en SAMUR 2 y elige una base.');
+    duty.baseId=base.id;
+    const released=samurReleaseDuty(unit,state,time);
+    return {...saveUnit(),message:released?'Recurso operativo · '+base.name:duty.spokenBase===base.id
+      ?'Base confirmada. Salida a las 10:30.':'Base marcada. Comunícala por voz en SAMUR 2.'};
+  }
   if (endpoint==='steSamurSaveFleetNumber') {
     const number=fieldText(data.number,20);
     if (!/^[0-9]{1,20}$/.test(number)) return reject('Número de flota incorrecto.');
@@ -2443,7 +2627,15 @@ function opsNativeWrite(agencyId,endpoint,data) {
       const base=state.bases.find(item=>item.id===data.destination&&item.agency===agencyId);
       const zone=state.zones.find(item=>item.number===Number(data.zone)||item.id===data.destination);
       if (!unit||run||(!base&&!zone&&!['parque','sin_base'].includes(data.destination))) return reject('Elige un recurso libre y una base o zona.');
-      if (base) {unit.baseId=base.id;unit.base=base.name;}
+      if (base) {
+        const now=Date.now();
+        const slot=base===samurBaseZero(state)&&samurDutySlot(unit,fleetMadridTime(now));
+        if (slot) unit.samurDuty={slot:slot.start,at:now,manual:true,waitOrder:true};
+        else {
+          unit.baseId=base.id;unit.base=base.name;
+          if (unit.samurDuty?.released) unit.samurDuty.baseId=unit.samurDuty.spokenBase=base.id;
+        }
+      }
       if (data.resourceType&&data.resourceType!==unit.resourceType) {
         const sample=db.units.find(item=>item.agency===agencyId&&item.resourceType===data.resourceType);
         if (!sample||unit.crew.length) return reject('Cambia el tipo y la dotación en Recursos antes de mover la unidad.');
@@ -2947,11 +3139,13 @@ const displays=new Map();
 let primaryDesk=null;
 let popupApp='';
 let deskPhone=null;
-const deskApp=id=>id==='admin'?{name:'Administración',icon:'sliders',color:'gold'}:id==='sigeMap'?{name:'GIS · SIGE Modo 2',icon:'map',color:'blue'}:appBy(id);
-const canOpenProgram=id=>id==='admin'?owner():permitted(id==='sigeMap'?'sige':id);
+const radioApp={name:'Radio MTP3550',icon:'broadcast-pin',color:'blue'};
+const deskApp=id=>id==='admin'?{name:'Administración',icon:'sliders',color:'gold'}
+  :id==='sigeMap'?{name:'GIS · SIGE Modo 2',icon:'map',color:'blue'}:id==='radio'?radioApp:appBy(id);
+const canOpenProgram=id=>id==='admin'?owner():id==='radio'?opsCanUse():permitted(id==='sigeMap'?'sige':id);
 function deskTools() {
   return ((opsCanUse()||permitted('sige'))?iconBtn('Frecuencia de avisos','ops-menu','','chevron-up','ops-toggle'):'')+
-    (opsCanUse()?iconBtn('Radio MTP3550','radio-open','','broadcast-pin','radio-toggle'):'')+
+    (opsCanUse()?iconBtn('Radio MTP3550','app','radio','broadcast-pin','radio-toggle'):'')+
     (permitted('phone')?iconBtn('Teléfono','app','phone','telephone-fill','phone-toggle'):'')+
     '<button class="display-toggle" title="Gestionar pantallas" aria-label="Pantallas" data-action="displays">'+ico('display')+'<span>'+displayNumber+'</span></button>';
 }
@@ -3253,20 +3447,29 @@ function createVoiceLinks(me,channel,refresh) {
 let radioRecognition;
 let radioTalking=false;
 let radioRefreshSignature='';
+function radioPanel() {
+  const entry=windows.get('radio');
+  return entry&&!entry.element.hidden?entry.element.querySelector('#mdt-radio'):null;
+}
+function pauseRadio() {
+  radioRecognition?.abort();
+  fleetHeartbeatAt=0;
+  fleetPresence(Date.now());
+}
 function radioCanReceive(row,run) {
   return row&&!row.sigeNotes?.tas_hidden&&!['Archivado','Finalizado'].includes(row.status)
     &&row.agencies.includes(run.agency)&&!isAgencyFinished(previewAgencyState(row,run.agency));
 }
 function radioReady(run) {
   const unit=db.units.find(item=>item.id===run.unit);
-  return run.stage==='radio'&&fleetReady(unit)&&fleetOnShift(unit)&&radioCanReceive(opsCase(run.caseId),run);
+  return run.stage==='radio'&&fleetReady(unit)&&(run.agency==='samur'||fleetOnShift(unit))&&radioCanReceive(opsCase(run.caseId),run);
 }
 function radioReceived(state,run,reason) {
   if (!radioReady(run)) return false;
   const row=opsCase(run.caseId);
   const unit=db.units.find(item=>item.id===run.unit);
   const now=Date.now();
-  if (run.agency==='samur'&&!run.samurCalls) samurInitRadio(run,row);
+  if (run.agency==='samur'&&!run.samurCalls) samurInitRadio(run,row,unit);
   run.radioReceived=now;
   opsPhase(row,run,unit,'turnout',now,unit.turnout||70,reason);
   opsAgencyNote(row,run.agency,'Envio recurso',now);
@@ -3282,7 +3485,7 @@ for (const [i,word] of 'ciento doscientos trescientos cuatrocientos quinientos s
 radioNumbers.set('cien',100);
 radioNumbers.set('un',1);
 const radioLetters=Object.fromEntries('alfa bravo charlie delta eco foxtrot golf hotel india juliet kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu'.split(' ').map((word,i)=>[word,String.fromCharCode(97+i)]));
-Object.assign(radioLetters,{eme:'m',ene:'n',uve:'v',be:'b',ce:'c',de:'d',te:'t'});
+Object.assign(radioLetters,{eme:'m',ene:'n',uve:'v',be:'b',ce:'c',de:'d',te:'t',pe:'p',erre:'r',ese:'s'});
 const radioWords=text=>norm(text).replace(/[^a-z0-9]+/g,' ').replace(/\balpha\b/g,'alfa').trim();
 function radioNumber(value) {
   const words=value.split(/\s+/).filter(word=>word!=='y');
@@ -3411,8 +3614,7 @@ function radioProfile(run,row) {
   const incident=row.legacyType||type(row.type)?.name||row.type;
   const data={call:run.unit,address,incident};
   if (run.agency==='samur') {
-    const number=unit.number||run.unit;
-    data.call=/^SVB(?:S)?$/i.test(unit.resourceType)&&/^\d+$/.test(number)?'ALFA '+number:number;
+    data.call=samurRadioCall(unit);
     data.station='Central';
     return data;
   }
@@ -3430,7 +3632,33 @@ function radioProfile(run,row) {
   data.station='CECOP';
   return data;
 }
+function samurRadioCall(unit) {
+  const identifier=unit.number||unit.id;
+  const number=identifier.match(/^(?:SVA|SVBS?|ALFA|UPR)[ ._-]*(\d+)$/i)?.[1]||identifier;
+  if (!/^\d+$/.test(number)) return number;
+  return samurIsBasic(unit)?'ALFA '+number:!samurCanTransport(unit)?'UPR '+number:number;
+}
+function samurDutyRadioEntries() {
+  if (!opsAgencyAllowed('samur')) return [];
+  const time=fleetMadridTime(Date.now());
+  return db.units.filter(unit=>unit.agency==='samur'&&unit.samurDuty?.manual&&!unit.samurDuty.released
+    &&fleetReady(unit)&&!opsRun(unit)&&samurDutySlot(unit,time)?.start===unit.samurDuty.slot)
+    .map(unit=>({id:'samur-c0:'+unit.id,stage:'samurDuty',unit:unit.id,agency:'samur',duty:unit.samurDuty}));
+}
+function radioEntries() {
+  return [...opsState().runs.filter(radioSelectable),...samurDutyRadioEntries()];
+}
+function radioBase(phrase,callsign) {
+  const words=radioWords(phrase).replace(/\s+cambio$/,'').replace(/^(?:central(?: de samur)? (?:para|a) |samur )/,'');
+  const order=(radioSplitCall(words,callsign)??words).replace(/^de (?:central|cisem) /,'');
+  const match=order.match(/^(?:(?:os asigno|les asigno|dirijanse|vayan|pasen|salgan|cubr[ae]n|destino|base asignada)(?: (?:a la|a|la|al))?|a la|a|al) (.+)$/);
+  if (!match) return null;
+  const matches=samurDeploymentBases(opsState()).filter(base=>[base.name,base.id].some(value=>
+    radioCallMatches(match[1],value)||radioCallMatches('base '+match[1],value)));
+  return matches.length===1?matches[0]:null;
+}
 function radioCurrentReport(run) {
+  if (run.stage==='samurDuty') return run.duty;
   if (!run.samurCalls) return run.radioReport?.done?null:run.radioReport;
   return run.samurCalls.find(call=>!call.heard||(call.stage==='awaitHospital'&&run.stage==='awaitHospital'));
 }
@@ -3446,6 +3674,13 @@ function radioHospital(phrase,callsign) {
   return choices.length===1?choices[0]:null;
 }
 function radioExchange(run) {
+  if (run.stage==='samurDuty') {
+    const unit=db.units.find(item=>item.id===run.unit);
+    const base=opsState().bases.find(item=>item.id===run.duty.baseId);
+    const profile={call:samurRadioCall(unit),station:'Central',address:'Base 0',incident:'Operatividad · Clave 0'};
+    return {step:run.duty.heard?'dutyBase':'dutyContact',profile,report:run.duty,
+      prompt:run.duty.heard?profile.call+', a '+(base?.name||'[nombre de la base]'):'Adelante '+profile.call};
+  }
   const row=opsCase(run.caseId);
   const profile=radioProfile(run,row);
   const {call,address,incident,park,vehicle,kind}=profile;
@@ -3505,11 +3740,14 @@ function radioUnderstood(spoken,run,exchange) {
         if (match&&radioCallMatches(match[1],call)) payload=match[2];
       }
       break;
+    case 'dutyContact':
     case 'report':
       match=words.match(/^adelante(?: para)?(?: (?:samur )?(.+))?$/);
       return !!match&&(!match[1]||radioCallMatches(match[1],call));
     case 'hospitalOrder':
       return !!radioHospital(spoken,call);
+    case 'dutyBase':
+      return !!radioBase(spoken,call);
     case 'confirm':
       if (words==='recibido') return true;
       match=words.match(/^recibido (.+)$/);
@@ -3556,20 +3794,24 @@ function radioUnitReport(run) {
   return (key?'En clave '+key.slice(1)+'. ':'')+messages[report.stage]+'.';
 }
 function radioUnitCalling(run) {
+  if (run.stage==='samurDuty') {
+    const unit=db.units.find(item=>item.id===run.unit);
+    return 'Central de SAMUR '+samurRadioCall(unit)+' por SAMUR 2.';
+  }
   const {call}=radioProfile(run,opsCase(run.caseId));
   return run.agency==='cbcm'?'CECOP de '+call+'.':'Central de SAMUR '+call+'.';
 }
 function radioFindReport(id,report) {
-  const run=opsState().runs.find(run=>run.id===id&&radioSelectable(run));
+  const run=radioEntries().find(run=>run.id===id);
   const latest=run&&radioCurrentReport(run);
   return latest?.at===report.at&&latest.stage===report.stage?run:null;
 }
 function radioDeskTalk() {
   if (!ui.user||radioBusy()||!navigator.userActivation?.hasBeenActive||!window.speechSynthesis) return;
-  const run=db.operations?.runs.find(item=>{
+  const run=radioEntries().find(item=>{
     const report=radioCurrentReport(item);
-    return item.stage!=='radio'&&report&&!report.heard&&!report.announced&&(report.retry||0)<=Date.now()&&radioSelectable(item)
-      &&(!owner()||dialog.querySelector('#mdt-radio'));
+    return item.stage!=='radio'&&report&&!report.heard&&!report.announced&&(report.retry||0)<=Date.now()
+      &&(!owner()||radioPanel());
   });
   if (!run) return;
   const {id}=run;
@@ -3630,14 +3872,16 @@ function radioAutoTalk() {
   void task.catch(()=>{}).finally(()=>{radioTalking=false;});
 }
 function radioRefresh() {
-  const model=dialog.querySelector('#mdt-radio');
-  if (!model||!dialog.open||!ui.user) return;
-  const pending=opsState().runs.filter(radioSelectable);
+  const model=radioPanel();
+  if (!model||!ui.user) return;
+  const pending=radioEntries();
   const select=model.querySelector('select');
   const signature=pending.map(item=>item.id+item.stage).join('|');
   if (signature!==radioRefreshSignature) {
-    const keep=select.value||model.dataset.wanted;
-    select.replaceChildren(...(pending.length?pending.map(run=>new Option(run.unit+' · Aviso '+nativeNumber(opsCase(run.caseId))+' · '+(run.stage==='radio'?opsAgencyName(run.agency):'Llamada de unidad'),run.id,false,run.id===keep))
+    const keep=model.dataset.wanted||select.value;
+    delete model.dataset.wanted;
+    select.replaceChildren(...(pending.length?pending.map(run=>new Option(run.stage==='samurDuty'?run.unit+' · SAMUR 2 · Operatividad'
+      :run.unit+' · Aviso '+nativeNumber(opsCase(run.caseId))+' · '+(run.stage==='radio'?opsAgencyName(run.agency):'Llamada de unidad'),run.id,false,run.id===keep))
       :[new Option('Sin transmisiones pendientes','')]));
     radioRefreshSignature=signature;
   }
@@ -3651,22 +3895,22 @@ function radioRefresh() {
     fleetHeartbeatAt=0;
     fleetPresence(Date.now());
   }
-  model.querySelector('.radio-channel').textContent=picked?(picked.agency==='samur'?'TETRA · SAMUR':opsAgencyName(picked.agency)):'Radio de despacho';
+  model.querySelector('.radio-channel').textContent=picked?(picked.stage==='samurDuty'?'SAMUR 2':picked.agency==='samur'?'TETRA · SAMUR':opsAgencyName(picked.agency)):'Radio de despacho';
   model.querySelector('.radio-lcd-unit').textContent=exchange?.profile.call||'En escucha';
-  model.querySelector('.radio-lcd-case').textContent=row?'AVISO '+nativeNumber(row):'';
+  model.querySelector('.radio-lcd-case').textContent=row?'AVISO '+nativeNumber(row):picked?.stage==='samurDuty'?'CLAVE 0':'';
   model.querySelector('.radio-address').textContent=exchange?.profile.address||'Asigna un recurso desde tu aplicación para transmitir el aviso.';
   model.querySelector('.radio-incident').textContent=exchange?.profile.incident||'';
   model.querySelector('.radio-role').textContent=exchange?'Tu puesto · '+exchange.profile.station:'';
   model.querySelector('.radio-instructions').textContent=exchange?'Di «'+exchange.prompt+'».':'';
-  model.querySelector('.radio-report').hidden=exchange?.step!=='report';
+  model.querySelector('.radio-report').hidden=!['report','dutyContact'].includes(exchange?.step);
   model.querySelectorAll('[data-radio-ptt]').forEach(button=>{button.disabled=!picked;});
 }
 function radioHandlePhrase(model,run,expected,spoken) {
   const status=model.querySelector('[role=status]');
   void withPreviewCases(()=>{
-    if (!model.isConnected||!dialog.open||model.dataset.runId!==run.id) return;
+    if (model!==radioPanel()||model.dataset.runId!==run.id) return;
     const state=opsState();
-    const current=state.runs.find(item=>item.id===run.id&&radioSelectable(item));
+    const current=radioEntries().find(item=>item.id===run.id);
     const exchange=current&&radioExchange(current);
     if (!exchange||exchange.step!==expected.step||exchange.report?.at!==expected.report?.at||exchange.report?.stage!==expected.report?.stage) {
       status.textContent='La transmisión ha cambiado. Consulta la instrucción del canal.';
@@ -3685,6 +3929,19 @@ function radioHandlePhrase(model,run,expected,spoken) {
       else current.radioReport.done=true;
     } else if (step==='confirm') {
       current.radioReport.done=true;
+    } else if (step==='dutyContact') {
+      current.duty.heard=Date.now();
+      const base=samurBaseZero(state);
+      reply='En clave cero'+(base?', en '+base.name:'')+'. Estamos operativos. Indíquenos base.';
+    } else if (step==='dutyBase') {
+      const base=radioBase(spoken,call);
+      if (!base) return;
+      const unit=db.units.find(item=>item.id===current.unit);
+      current.duty.spokenBase=base.id;
+      const released=samurReleaseDuty(unit,state,fleetMadridTime(Date.now()));
+      reply='Recibido, '+base.name+'.';
+      if (!released) detail=current.duty.baseId===base.id?'Base confirmada. Salida a las 10:30.'
+        :'Marca esa base en STE para poner la unidad en el PULL.';
     } else if (step==='hospitalOrder') {
       const hospital=radioHospital(spoken,call);
       if (!hospital||current.stage!=='awaitHospital') return;
@@ -3715,7 +3972,7 @@ function radioPTT(model) {
     return;
   }
   if (radioBusy()) {status.textContent='El canal está ocupado. Espera al final de la transmisión.';return;}
-  const run=opsState().runs.find(item=>item.id===model.dataset.runId&&radioSelectable(item));
+  const run=radioEntries().find(item=>item.id===model.dataset.runId);
   if (!run) return;
   const exchange=radioExchange(run);
   const Recognizer=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -3729,7 +3986,7 @@ function radioPTT(model) {
   status.textContent='Escuchando…';
   let gotResult=false;
   recognition.onresult=event=>{
-    if (gotResult||!model.isConnected||!dialog.open) return;
+    if (gotResult||model!==radioPanel()) return;
     gotResult=true;
     const alternatives=Array.from(event.results[event.resultIndex]||[]);
     const phrase=alternatives.find(item=>radioUnderstood(item.transcript,run,exchange));
@@ -3740,7 +3997,7 @@ function radioPTT(model) {
     radioHandlePhrase(model,run,exchange,phrase.transcript);
   };
   recognition.onerror=event=>{
-    if (!model.isConnected||!dialog.open) return;
+    if (model!==radioPanel()) return;
     const errors={'not-allowed':'Permite el acceso al micrófono para transmitir.', 'audio-capture':'El navegador no ha encontrado un micrófono.', 'no-speech':'No se ha oído ninguna orden.', network:'El reconocimiento de voz no está disponible en este momento.'};
     status.textContent=errors[event.error]||'No se ha podido completar la transmisión.';
   };
@@ -3754,8 +4011,17 @@ function radioPTT(model) {
 }
 function radioOpen(wanted='') {
   if (!opsCanUse()) return;
+  openWindow('radio');
+  const model=radioPanel();
+  if (model&&wanted) {
+    radioRefreshSignature='?';
+    model.dataset.wanted=wanted;
+    radioRefresh();
+  }
+}
+function mountRadio(screen) {
   radioRefreshSignature='?';
-  showDialog('Radio MTP3550','<section id="mdt-radio" class="mdt-radio" data-wanted="'+e(wanted)+'">'
+  screen.innerHTML='<section id="mdt-radio" class="mdt-radio">'
     +'<div class="radio-terminal"><img src="nui/img/radio-mtp3550.png" alt="Motorola MTP3550">'
     +'<div class="radio-lcd"><span class="radio-channel"></span><strong class="radio-lcd-unit"></strong><small class="radio-lcd-case"></small></div>'
     +'<button type="button" class="radio-side-ptt" data-radio-ptt aria-label="Botón lateral PTT" title="Pulsar para hablar"></button></div>'
@@ -3763,22 +4029,17 @@ function radioOpen(wanted='') {
     +'<p class="radio-address"></p><p class="radio-incident"></p><strong class="radio-role"></strong><p class="radio-instructions"></p>'
     +'<button type="button" class="button secondary radio-report" hidden>Repetir llamada de la unidad</button>'
     +'<button type="button" data-radio-ptt class="button primary">'+ico('mic')+' Pulsar para hablar</button>'
-    +'<p class="radio-status" role="status">En escucha</p></div></section>');
-  const model=dialog.querySelector('#mdt-radio');
+    +'<p class="radio-status" role="status">En escucha</p></div></section>';
+  const model=screen.querySelector('#mdt-radio');
   model.querySelector('select').onchange=()=>{
     model.querySelector('[role=status]').textContent='En escucha';
     radioRefresh();
   };
   model.querySelectorAll('[data-radio-ptt]').forEach(button=>button.onclick=()=>radioPTT(model));
   model.querySelector('.radio-report').onclick=()=>{
-    const run=opsState().runs.find(item=>item.id===model.dataset.runId&&radioSelectable(item));
+    const run=radioEntries().find(item=>item.id===model.dataset.runId);
     if (run&&run.stage!=='radio'&&!radioBusy()) void radioTransmit(radioUnitCalling(run));
   };
-  dialog.addEventListener('close',()=>{
-    radioRecognition?.abort();
-    fleetHeartbeatAt=0;
-    fleetPresence(Date.now());
-  },{once:true});
   radioRefresh();
 }
 
@@ -4355,6 +4616,7 @@ const horizontalLayout = { width: 1210, height: 680, viewport: [1600, 900] };
 const windowLayouts = {
   admin: { width: 1140, height: 700 },
   phone: { width: 685, height: 640, maxWidth: 900 },
+  radio: { width: 580, height: 490, maxWidth: 720 },
   sigeMap: { width: 1280, height: 785, responsive: true, minContentWidth: 1 },
   civil: { width: 570, height: 735, maxWidth: 760, responsive: true, minContentWidth: 320 },
   summaMobile: { width: 1120, height: 630, viewport: [1600, 900] }
@@ -4816,6 +5078,7 @@ function focusWindow(id) {
   }
   ui.active=id;
   entry.element.style.zIndex=String(++ui.nextLayer);
+  if (id==='radio') radioRefresh();
   redrawTasks();
 }
 function updateOwnerWindow() {
@@ -4831,6 +5094,7 @@ function closeWindow(id) {
   entry.observer?.disconnect();
   if (id==='phone') unmountPhone();
   windows.delete(id);
+  if (id==='radio') pauseRadio();
   if (id==='sige'||id==='sigeMap') localSigeMode('close',id);
   entry.element.remove();
   updateOwnerWindow();
@@ -4839,6 +5103,7 @@ function minimizeWindow(id) {
   const entry=windows.get(id);
   if (!entry) return;
   entry.element.hidden=true;
+  if (id==='radio') pauseRadio();
   updateOwnerWindow();
 }
 function windowButton(id,action,icon,label) {
@@ -4865,8 +5130,11 @@ function openWindow(id) {
   fitProgramWindow(entry);
   const offset=(windows.size%5)*22;
   positionProgramWindow(element,(canvas.clientWidth-element.offsetWidth)/2+offset,(canvas.clientHeight-element.offsetHeight)/2+offset);
-  if (id==='phone') {
-    positionProgramWindow(element,canvas.clientWidth-element.offsetWidth-18,canvas.clientHeight-element.offsetHeight-14);
+  if (id==='phone'||id==='radio') {
+    const other=windows.get(id==='phone'?'radio':'phone')?.element;
+    const right=canvas.clientWidth-element.offsetWidth-18;
+    const left=other&&!other.hidden&&other.offsetLeft>=element.offsetWidth+10?other.offsetLeft-element.offsetWidth-10:right;
+    positionProgramWindow(element,left,canvas.clientHeight-element.offsetHeight-14);
   }
   windows.set(id,entry);
   installWindowResize(id,entry);
@@ -4885,6 +5153,9 @@ function openWindow(id) {
   if (id==='phone') {
     screen.classList.remove('loading');
     mountPhone(screen);
+  } else if (id==='radio') {
+    screen.classList.remove('loading');
+    mountRadio(screen);
   } else if (id==='admin') {
     drawAdmin();
   } else if (['opsResources','bases','rrhh'].includes(id)) {
@@ -4894,7 +5165,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    const revision=id==='ste'?'samur-claves-tetra':'cierre-cecop';
+    const revision=id==='ste'?'samur-turnos-base0':'cierre-cecop';
     frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=${revision}`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);

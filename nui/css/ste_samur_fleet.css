@@ -314,6 +314,16 @@
 .ste-fleet-resources tr.is-sva { --ste-fleet-number-color: #a3252a; }
 .ste-fleet-resources tr.is-c0 { --ste-fleet-number-color: #005c6a; }
 .ste-fleet-resources tr.is-unavailable { --ste-fleet-number-color: #505050; }
+.ste-fleet-resources tr[data-samur-pool="pull"].is-sva { --ste-fleet-number-color: #a3252a; }
+.ste-fleet-resources tr[data-samur-pool="pull"].is-svb { --ste-fleet-number-color: #142f69; }
+.ste-fleet-resources .ste-fleet-duty-group th {
+    padding: 3px 6px;
+    background: #d7ddcf;
+    color: #242d23;
+    text-align: left;
+}
+.ste-fleet-duty-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.ste-fleet-duty-controls select { max-width: 190px; }
 .ste-fleet-tas-tag { color: #284859; font-weight: 700; }
 .ste-fleet td.ste-fleet-empty { padding: 9px; color: #454e49; cursor: default; }
 
