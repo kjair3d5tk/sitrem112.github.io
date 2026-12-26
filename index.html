@@ -2149,6 +2149,10 @@ function opsNativeRequest(app,endpoint,data,permissions,send) {
   if (endpoint==='rellamadaOperador'&&data.phone&&opsRecall(data.phone)) return {ok:true};
   const agencyId=opsForApp[app];
   if (!agencyId||!opsAgencyAllowed(agencyId)) return;
+  if (app==='cecop'&&endpoint==='sitremCbcmMutateIncident') {
+    const permission={archive:'edit',delete:'delete'}[data.action];
+    if (permission&&permissions[permission]!==true) return {ok:false,reason:'El puesto no tiene permiso para esta acción.'};
+  }
   if (app==='summaApp'&&endpoint==='sitremNoteAction') return withPreviewCases(()=>{
     const row=opsCase(data.id||data.sourceId);
     const note=fieldText(data.text,1000);
@@ -2204,6 +2208,25 @@ function opsNativeRequest(app,endpoint,data,permissions,send) {
       if (opsMutations.has(endpoint)) return withPreviewCases(()=>opsNativeWrite(agencyId,endpoint,data));
   }
 }
+function opsCloseCecopIncident(state,row,remove) {
+  const now=Date.now();
+  const archive=row.status==='Archivado';
+  const reason=remove?'Borrado de CECOP':'Servicio finalizado por CECOP';
+  for (const run of state.runs.filter(run=>run.caseId===row.id&&run.agency==='cbcm')) {
+    opsEndRun(state,run,row,db.units.find(unit=>unit.id===run.unit),now,remove,reason);
+  }
+  opsAgencyNote(row,'cbcm','Finalizado',now);
+  if (archive) row.status='Archivado';
+  row.sigeNotes.cecop_admitido=true;
+  row.sigeNotes.cecop_inbox_archived=true;
+  if (remove) row.sigeNotes.cecop_deleted=true;
+  row.notes||=[];
+  row.notes.push({text:reason,time:clock(),user:ui.user.user});
+  row.sigeNotes.log||=[];
+  row.sigeNotes.log.push({text:reason,time:clock(),author:ui.user.user,agency:originalAgency.cbcm});
+  persist(reason+' · '+row.id);
+  return remove?{ok:true,deleted:true}:{ok:true,incident:legacyCase(row)};
+}
 function opsNativeWrite(agencyId,endpoint,data) {
   const state=opsState();
   const action=data.action;
@@ -2211,6 +2234,12 @@ function opsNativeWrite(agencyId,endpoint,data) {
   const unit=db.units.find(item=>item.agency===agencyId&&item.id===unitId);
   let row=opsCase(data.incidentId||data.id);
   if (!row?.agencies.includes(agencyId)) row=null;
+  if (endpoint==='sitremCbcmMutateIncident') {
+    if (!opsAgencyAllowed('cbcm')||!row||row.sigeNotes?.tas_hidden||row.sigeNotes?.cecop_deleted) {
+      return {ok:false,reason:'El expediente ya no está disponible en CECOP.'};
+    }
+    if (action==='archive'||action==='delete') return opsCloseCecopIncident(state,row,action==='delete');
+  }
   const run=unit&&opsRun(unit);
   const none='El expediente o el recurso no está disponible en esta agencia.';
   const reject=reason=>({ok:false,reason,message:reason});
@@ -4164,7 +4193,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=operativa6`;
+    frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=cierre-cecop`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
       if (!frame.contentWindow?.mdtNativeReady) {
@@ -4276,14 +4305,15 @@ const previewAgencyId=label=>Object.entries(originalAgency).find(([id,name])=>[i
 function previewAgencyState(row,id) {
   const notes=row.sigeNotes;
   for (const states of [notes?.tas_states,notes?.states]) {
-    const value=Object.entries(states||{}).find(([name])=>previewAgencyId(name)===id)?.[1];
+    const value=states?.[originalAgency[id]]||Object.entries(states||{}).find(([name])=>previewAgencyId(name)===id)?.[1];
     if (value) return value.estado||value;
   }
   return '';
 }
 const isAgencyFinished=value=>/finaliz|cerrad|^no envio recurso|^no aceptado/.test(norm(value));
 const nativeScope=id=>{
-  const exposed=db.incidents.filter(row=>!row.sigeNotes?.tas_hidden || id==='sige');
+  const exposed=db.incidents.filter(row=>(!row.sigeNotes?.tas_hidden||id==='sige')
+    &&(id!=='cecop'||!row.sigeNotes?.cecop_deleted));
   if (!owner()&&ui.user.id!=='112') return exposed.filter(row=>row.agencies.includes(ui.user.id));
   const filter={gis:['summa','samur'],summaApp:['summa'],summaMobile:['summa'],samurApp:['samur'],ste:['samur'],cecop:['cbcm','ayto']}[id];
   return filter?exposed.filter(row=>row.agencies.some(item=>filter.includes(item))):exposed;
@@ -4476,7 +4506,7 @@ function nativeRequest(id,endpoint,data,send) {
   const samurResources=()=>db.units.filter(row=>row.agency==='samur').map(row=>({id:row.id,callsign:row.id,nombre:row.label,location:row.base,base:row.base,status:row.status}));
   const unitCards=()=>unitRows.map(row=>({id:row.id,callsign:row.id,indicativo:row.id,status:row.status,location:row.base,base:row.base,name:row.label}));
   const operations={view:true,dispatch:true,manage:true,operational:true,garaje:true,fleet:true,operations:true,editZones:true,
-    calls:true,create:true,edit:true,keys:true,notes:true,resources:true,tas_convert:true,typify:true,delete:false,admin:owner()};
+    calls:true,create:true,edit:true,keys:true,notes:true,resources:true,tas_convert:true,typify:true,delete:id==='cecop'&&opsAgencyAllowed('cbcm'),admin:owner()};
   const answer=(action,fields={})=>{queueMicrotask(()=>send(action,fields));return 'ok';};
   const summaUnit=db.units.find(row=>row.agency==='summa')?.id||'';
   const summaCrew={resource:summaUnit,callsign:summaUnit,driver:'',members:[],personnel:[]};

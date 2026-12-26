@@ -200,7 +200,7 @@
     function allFireIncidents() {
         const merged = new Map();
         const append = list => (Array.isArray(list) ? list : []).forEach(item => {
-            if (item && item.id != null && isFireIncident(item)) merged.set(String(item.id), item);
+            if (item && item.id != null && isFireIncident(item) && !parseNotes(item.notas).cecop_deleted) merged.set(String(item.id), item);
         });
         append(window.registro112Local);
         append(window.avisosTASLocal);
@@ -223,6 +223,8 @@
     function incidentStatus(incident) {
         const notes = parseNotes(incident && incident.notas);
         const globalState = normalize(notes.estado_global || incident.estado || '');
+        if (document.body.dataset.mdtProgram === 'cecop'
+            && (incident.closed === true || /^FINALIZ/.test(normalize(incidentAgencyState(incident))))) return 'closed';
         if (notes.archivado_cecop === true || notes.archivado_cecop === 1 || notes.cecop_inbox_archived === true || globalState.includes('FINALIZ')) return 'closed';
         if (!isCecopClassified(incident)) return 'pending';
 
@@ -390,8 +392,7 @@
         }
     }
 
-    async function mutateIncident(action, payload) {
-        const incident = selectedIncident();
+    async function mutateIncident(action, payload, incident = selectedIncident()) {
         if (!incident) return { ok: false, reason: 'Selecciona primero un expediente.' };
         const result = await post('sitremCbcmMutateIncident', Object.assign({ action, id: incident.id }, payload || {}));
         if (result && result.incident) applyIncidentUpdate(result.incident);
@@ -887,13 +888,13 @@
         }
         const deleteButton = byId('cecop-detail-delete');
         if (deleteButton) {
-            deleteButton.classList.toggle('hidden', !managedIncident);
+            deleteButton.classList.toggle('hidden', !managedIncident && document.body.dataset.mdtProgram !== 'cecop');
             deleteButton.disabled = !can('delete');
         }
         const archiveButton = byId('cecop-detail-archive');
         if (archiveButton) {
-            archiveButton.classList.toggle('hidden', !managedIncident);
-            archiveButton.disabled = !can('edit');
+            archiveButton.classList.toggle('hidden', !managedIncident && document.body.dataset.mdtProgram !== 'cecop');
+            archiveButton.disabled = !can('edit') || (document.body.dataset.mdtProgram === 'cecop' && status === 'closed');
         }
         const operations = document.querySelector('#cecop-detail-view .cecop-v2-detail-operations');
         const unitsPanel = byId('cecop-detail-resources-panel');
@@ -1249,8 +1250,10 @@
         }
         const incident = selectedIncident();
         if (!incident) return;
-        requestConfirmation('Finalizar expediente', `¿Deseas finalizar y archivar el expediente ${incident.id}?`, async () => {
-            const result = await mutateIncident('archive').catch(() => null);
+        requestConfirmation('Finalizar expediente', document.body.dataset.mdtProgram === 'cecop'
+            ? 'Se cerrará el expediente ' + incident.id + ' en CECOP y se liberarán los recursos de Bomberos C.M. asignados. ¿Continuar?'
+            : `¿Deseas finalizar y archivar el expediente ${incident.id}?`, async () => {
+            const result = await mutateIncident('archive', {}, incident).catch(() => null);
             if (!result || !result.ok) {
                 showMessage('Finalizar expediente', (result && result.reason) || 'No se ha podido archivar el expediente.');
                 return;
@@ -1643,8 +1646,10 @@
     window.cecopV2DeleteIncident = function () {
         const incident = selectedIncident();
         if (!incident || !can('delete')) return;
-        requestConfirmation('Borrar expediente', `¿Deseas borrar definitivamente el expediente ${incident.id}?`, async () => {
-            const result = await mutateIncident('delete').catch(() => null);
+        requestConfirmation('Borrar expediente', document.body.dataset.mdtProgram === 'cecop'
+            ? 'Se borrará el expediente ' + incident.id + ' de CECOP y se liberarán sus recursos. Se conservará el registro en SIGE y TAS. ¿Continuar?'
+            : `¿Deseas borrar definitivamente el expediente ${incident.id}?`, async () => {
+            const result = await mutateIncident('delete', {}, incident).catch(() => null);
             if (!result || !result.ok) {
                 showMessage('Borrar expediente', (result && result.reason) || 'No se ha podido borrar el expediente.');
                 return;
