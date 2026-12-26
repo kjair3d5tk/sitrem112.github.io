@@ -508,6 +508,21 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .ops-exercise-rows button{flex-shrink:0}
 #ops-exercise-list .toolbar{margin:0}
 @media(max-width:540px){.ops-case-options{flex-wrap:wrap}.ops-case-options>.field{flex-basis:100%}.ops-exercise-rows article{padding:9px 5px}}
+#dialog:has(.mdt-radio){width:min(640px,96vw)}
+.mdt-radio{display:grid;grid-template-columns:154px minmax(0,1fr);gap:20px;align-items:center}
+.radio-terminal{position:relative;width:100%;aspect-ratio:264 / 800}
+.radio-terminal img{width:100%;height:100%;display:block}
+.radio-lcd{position:absolute;top:49.9%;left:25%;width:50.5%;height:11.5%;display:grid;align-content:center;gap:2px;text-align:center;padding:2px;background:#d9e8d8;color:#142f27;font:8px Consolas,monospace}
+.radio-lcd-unit{font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.radio-side-ptt{position:absolute;top:48.6%;left:9.6%;width:13%;height:13%;border:1px solid #87b3be55;border-radius:4px;background:#98b8c018;cursor:pointer}
+.radio-side-ptt:hover,.mdt-radio[data-listening] .radio-side-ptt{background:#ff543466;border-color:#ee755b}
+.radio-side-ptt:disabled{opacity:.5;cursor:default}
+.mdt-radio[data-listening] .radio-controls [data-radio-ptt]{background:#b23845;color:white}
+.radio-instructions,.radio-status{color:#c4d9f1;font-size:13px}
+.radio-instructions:empty{display:none}
+.radio-status{min-height:44px;background:#172842;border:1px solid #3c526b;border-radius:6px;padding:8px 10px}
+@media(max-height:700px){.mdt-radio{grid-template-columns:117px minmax(0,1fr)}}
+@media(max-width:540px){.mdt-radio{grid-template-columns:100px minmax(0,1fr);gap:10px}}
 
 .bi-alt::before { content: "\f109"; }
 .bi-app::before { content: "\f10b"; }
@@ -753,7 +768,7 @@ function opsResourceTypes(agencyId) {
   const configured=db.units.filter(unit=>unit.agency===agencyId).map(unit=>unit.resourceType).filter(Boolean);
   return [...new Set(agencyId==='samur'?[...opsSamurTypes,...configured]:configured)];
 }
-const opsStages={turnout:'Preparando salida',route:'En ruta',scene:'En el lugar',hospital:'Traslado al hospital',handover:'En el hospital',return:'Regreso a base'};
+const opsStages={radio:'Pendiente de radio',turnout:'Preparando salida',route:'En ruta',scene:'En el lugar',hospital:'Traslado al hospital',handover:'En el hospital',return:'Regreso a base'};
 const opsDefaultBases=[
   {id:'SUMMA-BASE',agency:'summa',name:'Base SUMMA Getafe',area:'Getafe',lat:40.306,lng:-3.729},
   {id:'BCM-BASE',agency:'cbcm',name:'Parque C.M. Alcobendas',area:'Alcobendas',lat:40.547,lng:-3.642},
@@ -895,7 +910,7 @@ function opsAssignments(row,agencyId) {
     classification:row.legacyType||type(row.type)?.name,agency:originalAgency[record.agency],
     callsign:record.unit,indicativo:record.unit,resource:record.unit,nombre:record.unit,
     status:record.finished?'FINALIZADO':opsStages[record.stage],estado:record.finished?'Finalizado':opsStages[record.stage],
-    transmitted:opsStamp(record.at),mobilization:record.departed?opsStamp(record.departed):'',
+    transmitted:record.radioReceived?opsStamp(record.radioReceived):record.stage==='radio'?'':opsStamp(record.at),mobilization:record.departed?opsStamp(record.departed):'',
     intervention:record.arrived?opsStamp(record.arrived):'',departure:record.left?opsStamp(record.left):'',
     transfer:record.transferred?opsStamp(record.transferred):'',finalization:record.finished?opsStamp(record.finished):'',
     destination:record.hospitalName||opsState().hospitals.find(h=>h.id===record.hospital)?.name||'',stage:record.stage,cancelled:record.cancelled===true
@@ -912,7 +927,7 @@ function opsPhase(row,run,unit,stage,at,duration,message) {
   opsCecopKey(row,run,{turnout:'Alarma',route:'C2',scene:'C3',return:'C5'}[stage],at);
   run.stage=stage;
   run.started=at;
-  run.due=at+duration*1000;
+  run.due=duration===null?null:at+duration*1000;
   Object.assign(row.dispatches.find(record=>record.id===run.id),run);
   unit.status=opsStages[stage];
   const text=unit.id+' · '+message;
@@ -939,19 +954,14 @@ function opsDispatch(row,units,agencyId,hospitalId='',automatic=false) {
   row.notes||=[];
   for (const unit of units) {
     const run={id:crypto.randomUUID(),caseId:row.id,unit:unit.id,agency:agencyId,at:now,point,origin:fleetPosition(unit,now),base:opsPoint(opsBase(unit)),
-      hospital:nearest?.id||'',speed:unit.speed||45,stage:'turnout'};
-    if (state.roadTimes && !location.protocol.startsWith('file')) {
-      run.routing='Consultando carretera';
-      void opsRoadTimes(run,nearest);
-    }
+      hospital:nearest?.id||'',speed:unit.speed||45,stage:'radio'};
     run.sceneMinutes=row.scenario?.minutes||[36,27,17,11][row.priority]||20;
     state.runs.push(run);
     row.dispatches.push({...run});
-    const dispatchNote=fleetPatrol(unit)?'Movilización desde la zona de patrulla':'Movilización desde '+opsBase(unit).name;
-    opsPhase(row,run,unit,'turnout',now,unit.turnout||70,dispatchNote);
+    opsPhase(row,run,unit,'radio',now,null,'Pendiente de recibir el aviso por radio');
   }
   row.unit=units[0].id;
-  opsAgencyNote(row,agencyId,'Envio recurso',now);
+  opsAgencyNote(row,agencyId,'Pendiente de radio',now);
   return '';
 }
 function opsEndRun(state,run,row,unit,at,cancelled=false,reason='') {
@@ -979,7 +989,7 @@ function opsAdvance(state,now) {
       changed=true;
       continue;
     }
-    while (run.due<=now&&state.runs.includes(run)) {
+    while (run.stage!=='radio'&&run.due<=now&&state.runs.includes(run)) {
       changed=true;
       const at=run.due;
       const hospital=state.hospitals.find(item=>item.id===run.hospital);
@@ -1109,9 +1119,9 @@ function opsTick() {
   const now=Date.now();
   if (now>=fleetHeartbeatAt) fleetPresence(now);
   if (local?.rate&&!opsStreetData) void opsLoadStreets().catch(()=>{});
-  if (now<opsNextReview&&!(local?.rate&&local.nextCall<=now&&opsStreetData)&&!local?.runs.some(run=>run.due<=now)) return;
+  if (now<opsNextReview&&!(local?.rate&&local.nextCall<=now&&opsStreetData)&&!local?.runs.some(run=>run.stage!=='radio'&&run.due<=now)) return;
   opsNextReview=now+5000;
-  void withPreviewCases(()=>{
+  void Promise.resolve(withPreviewCases(()=>{
     if (!ui.user&&!db.operations) return;
     const init=!db.operations;
     const state=opsState();
@@ -1123,7 +1133,7 @@ function opsTick() {
     if (state.rate&&opsStreetData&&state.nextCall<=now&&!generated) state.nextCall=now+10000;
     const simulated=fleetSimulate(state,now);
     if (staffed||advanced||generated||simulated||init) persist();
-  });
+  })).then(radioAutoTalk).catch(()=>{});
 }
 setInterval(opsTick,1500);
 
@@ -1198,7 +1208,7 @@ function fleetPosition(unit,now=Date.now()) {
     const share=Math.max(0,Math.min(1,(now-start)/Math.max(1,run.due-start)));
     const leg=(a,b)=>a.map((value,i)=>value+(b[i]-value)*share);
     switch (run.stage) {
-      case 'turnout':return origin;
+      case 'radio':case 'turnout':return origin;
       case 'route':return leg(origin,run.point);
       case 'scene':return run.point;
       case 'hospital':return hospital?leg(run.point,hospital):run.point;
@@ -1313,7 +1323,7 @@ function fleetAutoDispatch(state,now) {
       const unit=free[best];
       if (opsDispatch(row,[unit],agencyId,'',true)) continue;
       free.splice(best,1);
-      fleetLog(unit,now,'Despacho automático · '+row.id);
+      fleetLog(unit,now,'Despacho automático pendiente de radio · '+row.id);
       changed=true;
     }
   }
@@ -1802,11 +1812,11 @@ function opsUI(id) {
       +opsBatch(opsList('resources',adminTable(['Elegir','Indicativo','Nombre','Tipo','Base','Dotación','Estado','Acciones'],units.map(unit=>{
       const run=opsRun(unit);
       const patrol=!run&&fleetAvailable(unit)&&fleetPatrol(unit);
-      const phase=run&&fleetReady(unit)?opsStages[run.stage]+' · '+opsStamp(run.due):patrol?'Disponible':fleetStatus(unit);
+      const phase=run&&fleetReady(unit)?opsStages[run.stage]+(run.due==null?'':' · '+opsStamp(run.due)):patrol?'Disponible':fleetStatus(unit);
       return '<tr>'+opsPick('resources',unit)+'<td><strong>'+e(unit.id)+'</strong></td><td>'+e(unit.label)+'</td><td>'+e(unit.resourceType)+'</td><td>'+e(opsBase(unit)?.name||'Sin base')
         +'</td><td>'+e((unit.crew||[]).length+'/'+Object.values(unit.requirements||{}).reduce((a,b)=>a+b,0))
-        +'</td><td>' +'<span>'+e(phase)+'</span>'+(patrol?'<small>En patrulla</small>':'')+(run?'<small>'+e(opsEstimate(run))+'</small>':'')+'</td><td>'
-        +(run?'':btn('Editar','ops-edit','resources:'+unit.id,'pencil','ghost')+btn('Dotación','ops-crew',unit.id,'people','ghost'))+'</td></tr>';
+        +'</td><td>' +'<span>'+e(phase)+'</span>'+(patrol?'<small>En patrulla</small>':'')+(run&&run.stage!=='radio'?'<small>'+e(opsEstimate(run))+'</small>':'')+'</td><td>'
+        +(run?.stage==='radio'?btn('Radio','radio-open',run.id,'broadcast-pin','ghost'):run?'':btn('Editar','ops-edit','resources:'+unit.id,'pencil','ghost')+btn('Dotación','ops-crew',unit.id,'people','ghost'))+'</td></tr>';
     }).join(''))));
   }
   target.innerHTML='<div class="window-frame ops-layout"><header class="page-head"><div><h1>'+e(deskApp(id).name)+'</h1>'+top+'</div>'+action+'</header>'+body+'</div>';
@@ -2064,6 +2074,9 @@ function opsSubmit(form) {
       } else if (form.id==='ops-dispatch-form') {
         const issue=opsDispatch(opsCase(data.get('incident')),[db.units.find(unit=>unit.id===data.get('unit'))],form.dataset.agency,String(data.get('hospital')||''));
         if (issue) throw new Error(issue);
+        persist('Selecciona el aviso en la radio para transmitirlo.');
+        radioOpen(state.runs.find(run=>run.unit===data.get('unit'))?.id);
+        return;
       } else return;
       dialog.close();
       persist();
@@ -2105,7 +2118,7 @@ function opsCards(agencyId) {
     const incident=run&&opsCase(run.caseId);
     const hospital=run&&opsState().hospitals.find(item=>item.id===run.hospital);
     const stage=run?opsStageCodes[run.stage]:0;
-    const steps=run?[run.at,run.departed,run.arrived,run.left,run.transferred].map(time=>time?opsStamp(time):''):[];
+    const steps=run?[run.radioReceived||(run.stage==='radio'?null:run.at),run.departed,run.arrived,run.left,run.transferred].map(time=>time?opsStamp(time):''):[];
     const ready=fleetReady(unit)&&(!!run||unit.status==='Disponible');
     const park=opsBase(unit)?.name||'Sin parque';
     const available=fleetAvailable(unit);
@@ -2321,6 +2334,7 @@ function opsNativeWrite(agencyId,endpoint,data) {
     const issue=opsDispatch(row,resources,agencyId,String(data.hospital||''));
     if (issue) return reject(issue);
     if (state.reservations) state.reservations=state.reservations.filter(entry=>!callsigns.includes(entry.callsign));
+    notify('Despacho pendiente de transmisión por radio');
     persist();
     return {ok:true,status:'ACTIVO',assigned:callsigns,assignments:opsAssignments(row,agencyId),incident:legacyCase(row)};
   }
@@ -2342,6 +2356,7 @@ function opsNativeWrite(agencyId,endpoint,data) {
     opsEndRun(state,run,row,unit,Date.now(),endpoint!=='sitremSummaFinalizeAssignedResource');
   } else if (['steSamurChangeFleetStage','sitremSummaSetAssignedResourceState'].includes(endpoint)||action==='key') {
     if (!row||!run||run.caseId!==row.id) return reject(none);
+    if (run.stage==='radio') return reject('La unidad espera la transmisión por radio.');
     if (action==='forward'||action==='back') {
       const expected=opsStageCodes[run.stage];
       if (Number(data.expectedStage)!==expected) return reject('La unidad ha cambiado de fase. Actualiza la flota.');
@@ -2785,6 +2800,7 @@ const deskApp=id=>id==='admin'?{name:'Administración',icon:'sliders',color:'gol
 const canOpenProgram=id=>id==='admin'?owner():permitted(id==='sigeMap'?'sige':id);
 function deskTools() {
   return ((opsCanUse()||permitted('sige'))?iconBtn('Frecuencia de avisos','ops-menu','','chevron-up','ops-toggle'):'')+
+    (opsCanUse()?iconBtn('Radio MTP3550','radio-open','','broadcast-pin','radio-toggle'):'')+
     (permitted('phone')?iconBtn('Teléfono','app','phone','telephone-fill','phone-toggle'):'')+
     '<button class="display-toggle" title="Gestionar pantallas" aria-label="Pantallas" data-action="displays">'+ico('display')+'<span>'+displayNumber+'</span></button>';
 }
@@ -3080,6 +3096,199 @@ function createVoiceLinks(me,channel,refresh) {
       for (const id of links.keys()) remove(id);
     }
   };
+}
+
+// Radio del escritorio. Los recursos simulados esperan la recepción antes de arrancar.
+let radioRecognition;
+let radioTalking=false;
+let radioRefreshSignature='';
+function radioPending() {
+  return opsState().runs.filter(run=>run.stage==='radio'&&opsAgencyAllowed(run.agency)&&opsCase(run.caseId));
+}
+function radioMessage(run) {
+  const row=opsCase(run.caseId);
+  return row?'Unidad '+run.unit+', acuda al aviso '+nativeNumber(row)+'. '+row.address+'. '+(row.legacyType||type(row.type)?.name||''):null;
+}
+function radioReceived(state,run,reason) {
+  const row=opsCase(run.caseId);
+  const unit=db.units.find(item=>item.id===run.unit);
+  if (!row||!unit||run.stage!=='radio'||!fleetReady(unit)||row.sigeNotes?.tas_hidden
+      ||row.status==='Archivado'||!row.agencies.includes(run.agency)
+      ||isAgencyFinished(previewAgencyState(row,run.agency))) return false;
+  const now=Date.now();
+  run.radioReceived=now;
+  opsPhase(row,run,unit,'turnout',now,unit.turnout||70,reason);
+  opsAgencyNote(row,run.agency,'Envio recurso',now);
+  if (state.roadTimes && !location.protocol.startsWith('file')) {
+    run.routing='Consultando carretera';
+    void opsRoadTimes(run,state.hospitals.find(hospital=>hospital.id===run.hospital));
+  }
+  return true;
+}
+const radioNumbers=new Map(('cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve').split(' ').map((word,i)=>[word,i]));
+for (const [i,word] of 'treinta cuarenta cincuenta sesenta setenta ochenta noventa'.split(' ').entries()) radioNumbers.set(word,30+i*10);
+for (const [i,word] of 'ciento doscientos trescientos cuatrocientos quinientos seiscientos setecientos ochocientos novecientos'.split(' ').entries()) radioNumbers.set(word,100+i*100);
+radioNumbers.set('cien',100);
+radioNumbers.set('un',1);
+const radioLetters=Object.fromEntries('alfa bravo charlie delta eco foxtrot golf hotel india juliet kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu'.split(' ').map((word,i)=>[word,String.fromCharCode(97+i)]));
+function radioNumber(value) {
+  const words=value.split(/\s+/).filter(word=>word!=='y');
+  if (!words.length||words.some(word=>!/^(\d+|mil)$/.test(word)&&!radioNumbers.has(word))) return null;
+  const numbers=words.map(word=>word==='mil'?1000:radioNumbers.get(word)??Number(word));
+  if (numbers.every(value=>value<10)) return String(Number(numbers.join('')));
+  let total=0,part=0;
+  for (const number of numbers) {
+    if (number===1000) {total+=(part||1)*1000;part=0;}
+    else part+=number;
+  }
+  return String(total+part);
+}
+const radioWords=text=>norm(text).replace(/[^a-z0-9]+/g,' ').trim();
+function radioMatches(spoken,run,ref) {
+  const call=radioWords(run.unit).replaceAll(' ','');
+  const match=radioWords(spoken).match(/^(?:moviliza|movilice|movilizar|despacha|despachar|envia|envie|envio)\s+(?:(?:al|el|la)\s+)?(?:(?:recurso|unidad)\s+)?(.+?)(?:\s+(?:al|para(?: el)?|en el))?\s+(?:aviso|expediente)\s+(.+?)(?:\s+cambio)?$/);
+  const number=match?.[2].split(/\s+(?:en|direccion|ubicacion|calle|avenida|plaza|paseo|carretera)\s+/)[0];
+  if (!number||radioNumber(number)!==radioNumber(String(ref))) return false;
+  const spokenCall=match[1];
+  if (spokenCall.replaceAll(' ','')===call) return true;
+  if (/^\d+$/.test(call)) return radioNumber(spokenCall)===radioNumber(call);
+  const parts=call.match(/^([a-z]+)(\d+)$/);
+  if (!parts) return false;
+  const words=spokenCall.split(' ');
+  for (let split=1;split<words.length;split++) {
+    const letters=words.slice(0,split).map(word=>radioLetters[word]||word).join('');
+    if (letters===parts[1]&&radioNumber(words.slice(split).join(' '))===radioNumber(parts[2])) return true;
+  }
+  return false;
+}
+function radioSpeak(message) {
+  if (!message||!window.speechSynthesis||!window.SpeechSynthesisUtterance) return Promise.resolve(false);
+  return new Promise(resolve=>{
+    const speech=new SpeechSynthesisUtterance(message);
+    speech.lang='es-ES';
+    speech.rate=.98;
+    const timeout=setTimeout(()=>{speechSynthesis.cancel();resolve(false);},26000);
+    speech.onend=()=>{clearTimeout(timeout);resolve(true);};
+    speech.onerror=()=>{clearTimeout(timeout);resolve(false);};
+    speechSynthesis.speak(speech);
+  });
+}
+function radioAutoTalk() {
+  if (radioTalking||radioRecognition||!navigator.userActivation?.hasBeenActive||!window.speechSynthesis||speechSynthesis.speaking) return;
+  const state=db.operations;
+  if (!state||state.autoDispatch===false) return;
+  const staffed=fleetPresence(Date.now());
+  const run=state.runs.find(item=>item.stage==='radio'&&(item.radioRetry||0)<=Date.now()&&!staffed.has(item.agency));
+  if (!run) return;
+  radioTalking=true;
+  const speak=async lock=>{
+    if (!lock) return;
+    const current=await withPreviewCases(()=>opsState().runs.find(item=>item.id===run.id&&item.stage==='radio'));
+    if (!current||fleetPresence(Date.now()).has(run.agency)) return;
+    const heard=await radioSpeak(radioMessage(current));
+    await withPreviewCases(()=>{
+      const latest=opsState();
+      const pending=latest.runs.find(item=>item.id===run.id&&item.stage==='radio');
+      if (!pending) return;
+      if (heard&&latest.autoDispatch!==false&&!fleetPresence(Date.now()).has(run.agency)) radioReceived(latest,pending,'Aviso recibido por radio automática');
+      else pending.radioRetry=Date.now()+15000;
+      persist();
+    });
+  };
+  const task=navigator.locks?.request('mdt-radio-autoplay',{ifAvailable:true},speak)??speak(true);
+  void task.catch(()=>{}).finally(()=>{radioTalking=false;});
+}
+function radioRefresh() {
+  const model=dialog.querySelector('#mdt-radio');
+  if (!model||!dialog.open||!ui.user) return;
+  const pending=radioPending();
+  const select=model.querySelector('select');
+  const signature=pending.map(item=>item.id).join('|');
+  if (signature!==radioRefreshSignature) {
+    const keep=select.value||model.dataset.wanted;
+    select.replaceChildren(...(pending.length?pending.map(run=>new Option(run.unit+' · Aviso '+nativeNumber(opsCase(run.caseId))+' · '+opsAgencyName(run.agency),run.id,false,run.id===keep))
+      :[new Option('Sin avisos pendientes','')]));
+    radioRefreshSignature=signature;
+  }
+  const picked=pending.find(run=>run.id===select.value);
+  const row=picked&&opsCase(picked.caseId);
+  model.querySelector('.radio-channel').textContent=picked?opsAgencyName(picked.agency):'Radio de despacho';
+  model.querySelector('.radio-lcd-unit').textContent=picked?picked.unit:'En escucha';
+  model.querySelector('.radio-lcd-case').textContent=row?'AVISO '+nativeNumber(row):'';
+  model.querySelector('.radio-address').textContent=row?row.address:'Asigna un recurso desde tu aplicación para transmitir el aviso.';
+  model.querySelector('.radio-instructions').textContent=row?'Di «Moviliza '+picked.unit+' al aviso '+nativeNumber(row)+'».':'';
+  model.querySelectorAll('[data-radio-ptt]').forEach(button=>{button.disabled=!picked;});
+}
+function radioPTT(model) {
+  const status=model.querySelector('[role=status]');
+  if (radioRecognition) {
+    radioRecognition.stop();
+    return;
+  }
+  if (radioTalking||window.speechSynthesis?.speaking) {status.textContent='El canal está ocupado. Espera al final de la transmisión.';return;}
+  const run=radioPending().find(item=>item.id===model.querySelector('select').value);
+  if (!run) return;
+  const id=nativeNumber(opsCase(run.caseId));
+  const Recognizer=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if (!Recognizer) {status.textContent='Este navegador no ofrece reconocimiento de voz. El aviso sigue pendiente.';return;}
+  const recognition=new Recognizer();
+  recognition.lang='es-ES';
+  recognition.maxAlternatives=3;
+  recognition.interimResults=false;
+  radioRecognition=recognition;
+  model.dataset.listening='true';
+  status.textContent='Escuchando…';
+  let gotResult=false;
+  recognition.onresult=event=>{
+    if (gotResult||!model.isConnected||!dialog.open) return;
+    gotResult=true;
+    const alternatives=Array.from(event.results[event.resultIndex]||[]);
+    const phrase=alternatives.find(item=>radioMatches(item.transcript,run,id));
+    if (!phrase) {
+      status.textContent='Orden no reconocida. '+(alternatives[0]?.transcript?'Se oyó «'+alternatives[0].transcript+'». ':'')+'El aviso sigue pendiente.';
+      return;
+    }
+    void withPreviewCases(()=>{
+      if (!model.isConnected||!dialog.open||!opsAgencyAllowed(run.agency)) return;
+      const state=opsState();
+      const pending=state.runs.find(item=>item.id===run.id&&item.stage==='radio');
+      if (!pending||!radioReceived(state,pending,'Aviso recibido por radio')) {
+        status.textContent='El aviso o el recurso ya no están disponibles para transmitir.';
+        return;
+      }
+      status.textContent=run.unit+' · Recibido. Preparando salida.';
+      persist('Radio · '+run.unit+' recibió el aviso '+id);
+      void radioSpeak(run.unit+' recibido. Salimos al aviso '+id+'.');
+    });
+  };
+  recognition.onerror=event=>{
+    if (!model.isConnected||!dialog.open) return;
+    const errors={'not-allowed':'Permite el acceso al micrófono para transmitir.', 'audio-capture':'El navegador no ha encontrado un micrófono.', 'no-speech':'No se ha oído ninguna orden.', network:'El reconocimiento de voz no está disponible en este momento.'};
+    status.textContent=(errors[event.error]||'No se ha podido completar la transmisión.')+' El aviso sigue pendiente.';
+  };
+  recognition.onend=()=>{
+    if (radioRecognition===recognition) radioRecognition=null;
+    delete model.dataset.listening;
+    if (status.textContent==='Escuchando…') status.textContent='Sin transmisión confirmada.';
+  };
+  try {recognition.start();}
+  catch {radioRecognition=null;delete model.dataset.listening;status.textContent='No se pudo iniciar el reconocimiento.';}
+}
+function radioOpen(wanted='') {
+  if (!opsCanUse()) return;
+  radioRefreshSignature='?';
+  showDialog('Radio MTP3550','<section id="mdt-radio" class="mdt-radio" data-wanted="'+e(wanted)+'">'
+    +'<div class="radio-terminal"><img src="nui/img/radio-mtp3550.png" alt="Motorola MTP3550">'
+    +'<div class="radio-lcd"><span class="radio-channel"></span><strong class="radio-lcd-unit"></strong><small class="radio-lcd-case"></small></div>'
+    +'<button type="button" class="radio-side-ptt" data-radio-ptt aria-label="Botón lateral PTT" title="Pulsar para hablar"></button></div>'
+    +'<div class="stack radio-controls"><label class="field">Aviso pendiente de radio<select aria-label="Aviso pendiente de radio"></select></label>'
+    +'<p class="radio-address"></p><p class="radio-instructions"></p><button type="button" data-radio-ptt class="button primary">'+ico('mic')+' Pulsar para hablar</button>'
+    +'<p class="radio-status" role="status">En escucha</p></div></section>');
+  const model=dialog.querySelector('#mdt-radio');
+  model.querySelector('select').onchange=radioRefresh;
+  model.querySelectorAll('[data-radio-ptt]').forEach(button=>button.onclick=()=>radioPTT(model));
+  dialog.addEventListener('close',()=>radioRecognition?.abort(),{once:true});
+  radioRefresh();
 }
 
 // Las extensiones pertenecen a los usuarios del escritorio. Estos accesos agrupan puestos por agencia.
@@ -3942,6 +4151,7 @@ function refreshOpenPrograms() {
     if (entry.frame && canOpenProgram(id)) entry.frame.contentWindow.dispatchEvent(new Event('mdt-preview-refresh'));
   }
   opsRestoreSelections(selections);
+  radioRefresh();
 }
 function persist(note) {
   if (note) db.audit.unshift({time:new Date().toLocaleString('es-ES'),user:ui.user.user,agency:ui.user.short,action:note});
@@ -4253,6 +4463,7 @@ document.addEventListener('click',event=>{
     case 'win-min':minimizeWindow(id);break;
     case 'win-close':closeWindow(id);break;
     case 'win-max':toggleProgramWindow(id);break;
+    case 'radio-open':radioOpen(id);break;
     case 'ops-remove':opsConfirmRemoval(button.closest('.ops-batch'));break;
     case 'dialog-close':dialog.close();break;
     case 'logout':logout();break;
