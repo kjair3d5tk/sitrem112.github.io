@@ -302,6 +302,7 @@
             if (canTrash) link.title = 'Arrastra el aviso a la papelera';
             link.setAttribute('aria-pressed', String(incident.id === incidentId));
             idCell.append(link);
+            const care = incident.care;
             const comment = incident.observation || incident.description || '';
             const commentCell = cell();
             const commentButton = button(comment || 'Añadir', 'fleetObservation', incident.id);
@@ -310,9 +311,22 @@
             commentButton.title = comment || 'Añadir comentario';
             commentButton.setAttribute('aria-label', 'Comentar aviso ' + incident.id);
             commentCell.append(commentButton);
-            row.append(first, cell(incident.priority || index + 1), cell(incident.manual ? '' : '112', 'ste-fleet-tas-tag'),
+            if (care) {
+                const demand = node('span', care.required, 'ste-fleet-demand');
+                const status = node('span', care.status, 'ste-fleet-patient-state');
+                status.classList.toggle('is-stable', care.stable);
+                status.classList.toggle('is-waiting', !care.stable && !!care.shortage && !!care.coverage);
+                commentCell.classList.add('ste-fleet-medical');
+                commentCell.prepend(demand, status);
+                commentCell.title = [care.details, care.coverage, care.pending, care.bonus, care.transportLabel].filter(Boolean).join('\n');
+            }
+            row.append(first, cell(incident.priority ?? index + 1), cell(incident.manual ? '' : '112', 'ste-fleet-tas-tag'),
                 cell(incident.time), cell(incident.code), addressCell(incident), cell(incident.district),
                 cell(incident.caller), commentCell, idCell);
+            if (care) {
+                row.cells[1].append(node('small', care.severity, 'ste-fleet-severity'));
+                row.cells[1].title = care.details;
+            }
             return row;
         });
         inbox.replaceChildren(...(rows.length ? rows : [emptyRow(loading ? 'Cargando avisos TAS…' : 'Sin avisos TAS activos para SAMUR-PC.', 10)]));
@@ -320,8 +334,9 @@
 
     function eligibleForAssignment(resource) {
         const incident = incidents.find(item => item.id === assignmentIncidentId);
-        return resource && incident && !excludedFromService(resource) && resource.incident?.id !== incident.id
-            && (resource.canTransport !== false || ((incident.priority ?? 2) >= 2 && !incident.transportNeeded))
+        return resource && incident && !excludedFromService(resource) && !resource.incident
+            && !(incident.care?.stable && (!incident.care.transport || !incident.care.needsCarrier))
+            && (resource.type !== 'UPR' || ((incident.priority ?? 2) >= 2 && !incident.transportNeeded && !incident.care?.requiresSva))
             && Boolean(resource.practice) === Boolean(incident.practice);
     }
 
@@ -334,7 +349,7 @@
         const available = rows.some(eligibleForAssignment);
         assignmentConfirm.disabled = assigning || !eligibleForAssignment(chosen);
         assignmentCancel.disabled = assigning;
-        byId('ste-fleet-assignment-target').textContent = [incident.id, incident.address].filter(Boolean).join(' · ');
+        byId('ste-fleet-assignment-target').textContent = [incident.id, incident.care?.required, incident.address].filter(Boolean).join(' · ');
         byId('ste-fleet-assignment-hint').textContent = chosen
             ? (chosen.incident ? 'Se reasignará el vehículo ' + (chosen.number || chosen.id) + '.'
                 : 'Vehículo ' + (chosen.number || chosen.id) + ' seleccionado.')
@@ -369,7 +384,10 @@
             ? 'Doble clic para dar de alta el PSA en el punto'
             : resource.manualRadioKeys ? (resource.radioKey ? 'Doble clic para marcar ' + resource.radioKey : 'En espera de clave por TETRA')
                 : stage === 5 ? 'Doble clic para cerrar el aviso' : 'Doble clic para C' + (stage + 1);
-        choose.title = [resource.id, resource.status,
+        const role = resource.medicalRole;
+        const capabilities = role && [role.sva && 'SVA', role.svb && 'SVB', role.logistics && 'Logística',
+            role.command && 'Jefatura', role.physicians.length && 'MED × ' + role.physicians.length].filter(Boolean).join(' · ');
+        choose.title = [resource.id, resource.status, capabilities,
             (canUpdateAssignedResource(resource) || (zoneLabel && resource.isPsa)) && stageAction,
             'Clic derecho para estado de unidad'].filter(Boolean).join(' · ');
         if (!zoneLabel) number.dataset.fleetShortcutUnit = resource.id;
@@ -414,6 +432,7 @@
             remaining.colSpan = 13;
             if (resource.samurPool === 'off') remaining.textContent = resource.status;
             if (resource.samurPool === 'waiting') renderDutyControls(remaining, resource);
+            if (resource.samurPool === 'pull' && capabilities) remaining.textContent = capabilities;
             row.append(number, location, spacer, remaining);
             return row;
         }
@@ -692,6 +711,7 @@
             ['Patología CIE', incident.psaPatient && [incident.psaPatient.pathology, incident.psaPatient.pathologyLabel].filter(Boolean).join(' · ')],
             ['Descripción', incident.description]
         ];
+        if (incident.care) data.splice(3, 0, ...careRows(incident.care));
         const fieldsNode = byId('ste-fleet-detail-fields');
         const recall = document.createElement('button');
         recall.type = 'button';
@@ -707,7 +727,19 @@
         byId('ops-ste-recall')?.remove();
         fieldsNode.after(recall);
         byId('ste-fleet-detail-fields').replaceChildren(...data.filter(([, value]) => value)
-            .flatMap(([label, value]) => [node('dt', label), node('dd', value)]));
+            .flatMap(([label, value]) => {
+                const field = node('dd', value);
+                if (incident.care && careRows(incident.care).some(([title]) => title === label)) field.dataset.careLabel = label;
+                return [node('dt', label), field];
+            }));
+    }
+
+    function careRows(care) {
+        return [
+            ['Gravedad', care.severity], ['Necesidades', care.required],
+            ['Paciente', care.status], ['Dotación', [care.coverage || 'Sin recursos en el lugar', care.pending].filter(Boolean).join(' · ')],
+            ['Apoyo', care.bonus || 'Sin apoyo en el lugar'], ['Traslado', care.transportLabel]
+        ];
     }
 
     const reportTime = new Intl.DateTimeFormat('es-ES', {
@@ -844,6 +876,15 @@
                 }
             }
             incidents = collection(data.incidents);
+            if (dialog.open && detailIncident) {
+                const care = incidents.find(incident => incident.id === detailIncident.id)?.care;
+                if (care) {
+                    const values = new Map(careRows(care));
+                    for (const field of dialog.querySelectorAll('[data-care-label]')) {
+                        field.textContent = values.get(field.dataset.careLabel);
+                    }
+                }
+            }
             resources = collection(data.resources);
             activeImvs = collection(data.imvs);
             if (imvRoster.open) renderImvRoster();

@@ -2548,9 +2548,9 @@ ZARZALEJO`.split('\n');
             const fullAddress = incidentFullAddress(row);
             return `<tr data-dispatch-incident="${escapeHtml(row.sourceId)}" class="${classes}">
                 <td>${selected ? '▶' : ''}</td><td>${escapeHtml(row.displayId)}</td><td>${escapeHtml(row.time)}</td><td>${escapeHtml(resourceProposalTime(latestProposal))}</td>
-                <td>${escapeHtml(row.operator)}</td><td>${escapeHtml(proposed ? proposed.resourceType : '')}</td><td>${escapeHtml(row.priority)}</td>
+                <td>${escapeHtml(row.operator)}</td><td title="${escapeHtml(row.care?.details || '')}">${escapeHtml(proposed ? proposed.resourceType : row.care?.required || '')}</td><td>${escapeHtml(row.priority)}</td>
                 <td title="${escapeHtml(fullAddress)}">${escapeHtml(fullAddress)}</td><td>${escapeHtml(row.municipality)}</td>
-                <td>${escapeHtml(row.sitremStatus || 'PENDIENTE')}</td><td>${escapeHtml(row.incidentAgency || 'INCIDENTE 112')}</td>
+                <td title="${escapeHtml(row.care?.details || '')}">${escapeHtml(row.care?.status || row.sitremStatus || 'PENDIENTE')}</td><td>${escapeHtml(row.incidentAgency || 'INCIDENTE 112')}</td>
             </tr>`;
         }).join('');
     }

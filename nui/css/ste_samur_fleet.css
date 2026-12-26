@@ -192,6 +192,19 @@
 }
 .ste-fleet-alerts .ste-fleet-observation:focus-visible { outline: 1px solid var(--ste-fleet-blue); outline-offset: -1px; }
 .ste-fleet-alerts .ste-fleet-observation.is-empty { color: var(--ste-fleet-blue); text-decoration: underline; }
+.ste-fleet-alerts .ste-fleet-medical { padding: 3px 4px; line-height: 1.16; }
+.ste-fleet-medical :is(.ste-fleet-demand,.ste-fleet-patient-state) {
+    display: block;
+    overflow: hidden;
+    font-weight: 700;
+    font-size: 11px;
+    text-overflow: ellipsis;
+}
+.ste-fleet-demand { color: #172f5b; }
+.ste-fleet-patient-state { color: #3b413f; }
+.ste-fleet-patient-state.is-waiting { color: #831818; }
+.ste-fleet-patient-state.is-stable { color: #125422; }
+.ste-fleet-severity { display: block; font-size: 10px; }
 
 .ste-fleet-resource-col { width: var(--ste-fleet-resource-width); }
 .ste-fleet-base-col { width: var(--ste-fleet-base-width); }
