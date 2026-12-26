@@ -1128,7 +1128,8 @@ window.enviarFichaOficial = window.enviarFichaTAS = async function() {
     }
 
     if(typeof window.mostrarNotificacion === 'function') {
-        window.mostrarNotificacion(esActualizacion ? "Ficha actualizada en el TAS." : "Aviso emitido con éxito.", "exito");
+        const success = esActualizacion ? "Ficha actualizada en el TAS." : "Aviso emitido con éxito.";
+        window.mostrarNotificacion(response.warning || success, response.warning ? 'info' : 'exito');
     }
 };
 
@@ -3456,6 +3457,10 @@ function tasPrioridadClass(prioridad) {
     return 'bg-white text-black';
 }
 
+function outsideSamurArea(aviso, agency) {
+    return agency === 'SAMUR-PC' && !window.mdtMadridCatalog.isCapital(aviso?.municipio);
+}
+
 function tasAgenciasAviso(aviso) {
     const raw = aviso && (aviso.agencias != null ? aviso.agencias : aviso.agencia);
     let ags = Array.isArray(raw) ? raw.slice() : [];
@@ -3587,8 +3592,9 @@ window.tasOpenAddAgencyModal = function() {
         const hasResource = typeof window.tasAgencyHasActiveResource === 'function' ? window.tasAgencyHasActiveResource(normal) : false;
         const already = actuales.includes(normal);
         const canAddWithoutResource = POLICE_AGENCIES_112.includes(normal);
-        const disabled = already || (!hasResource && !canAddWithoutResource);
-        const estado = already ? 'YA ANADIDA' : (hasResource ? 'RECURSO ACTIVO' : 'SIN RECURSO');
+        const outside = outsideSamurArea(aviso, normal);
+        const disabled = outside || already || (!hasResource && !canAddWithoutResource);
+        const estado = outside ? 'FUERA DE MUNICIPIO' : already ? 'YA ANADIDA' : (hasResource ? 'RECURSO ACTIVO' : 'SIN RECURSO');
         const cls = disabled ? 'bg-[#d9d9d9] text-gray-500 cursor-not-allowed' : 'bg-[#0b4ea2] hover:bg-[#063b7b] text-white cursor-pointer';
         const stateCls = already ? 'bg-[#b7c7df] text-black' : (hasResource ? 'bg-[#b8f2a2] text-black' : 'bg-[#ffb3b3] text-black');
         return `<tr class="border-b border-gray-400 text-[11px] h-9 odd:bg-white even:bg-[#f2f2df]">
@@ -3620,11 +3626,15 @@ window.tasOpenAddAgencyModal = function() {
     `);
 };
 
-window.tasAddAgencyToIncident = function(id, agency) {
-    fetch(`https://${GetParentResourceName()}/tasAddAgencyToIncident`, {
+window.tasAddAgencyToIncident = async function(id, agency) {
+    const reply = await fetch(`https://${GetParentResourceName()}/tasAddAgencyToIncident`, {
         method: 'POST',
         body: JSON.stringify({ id, agency })
-    }).catch(() => {});
+    }).then(response => response.json()).catch(() => null);
+    if (!reply || reply.ok === false) {
+        window.mostrarNotificacion?.(reply?.reason || 'No se ha podido añadir la agencia.', 'error');
+        return;
+    }
     window.tasCloseModal('tas-add-agency-modal');
     if (typeof window.mostrarNotificacion === 'function') window.mostrarNotificacion("Agencia enviada al expediente.", "exito");
 };
@@ -5088,12 +5098,14 @@ window.contestarYTriangular = function(idLlamada, sourceId) {
             ? agenciesFromRecord(aviso)
             : ((window.estadoWizard && window.estadoWizard.agenciasSeleccionadas) || []).map(normalizarAgencia112);
         selected = [...new Set(selected.filter(agency => agency && agency !== 'Madrid 112'))];
+        const outside = alreadyEmitted && outsideSamurArea(aviso, 'SAMUR-PC');
+        if (outside) selected = selected.filter(agency => agency !== 'SAMUR-PC');
 
         const options = AGENCIES.map((agency, index) => `
             <label class="sige-agency-editor-option">
                 <img src="img/${sigeLogoAgencia(agency)}" alt="">
-                <span><input type="checkbox" data-sige-agency-index="${index}" ${selected.includes(agency) ? 'checked' : ''} onchange="this.closest('.sige-agency-editor-option').querySelector('small').textContent=this.checked?'ACTIVADA':'DISPONIBLE'"> ${sigeEscape(agency)}</span>
-                <small>${selected.includes(agency) ? 'ACTIVADA' : 'DISPONIBLE'}</small>
+                <span><input type="checkbox" data-sige-agency-index="${index}" ${selected.includes(agency) ? 'checked' : ''} ${outside && agency === 'SAMUR-PC' ? 'disabled' : ''} onchange="this.closest('.sige-agency-editor-option').querySelector('small').textContent=this.checked?'ACTIVADA':'DISPONIBLE'"> ${sigeEscape(agency)}</span>
+                <small>${outside && agency === 'SAMUR-PC' ? 'FUERA DE MUNICIPIO' : selected.includes(agency) ? 'ACTIVADA' : 'DISPONIBLE'}</small>
             </label>`).join('');
 
         document.body.insertAdjacentHTML('beforeend', `

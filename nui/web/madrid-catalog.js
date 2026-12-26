@@ -7,6 +7,16 @@
     .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const streetKey = value => norm(value).replace(/\bavda\b/g,'avenida').replace(/\bctra\b/g,'carretera');
   const munKey = value => norm(value).replace(/^boadilla$/,'boadilla del monte');
+  const capitalCode = '28079';
+  const capitalDistricts = Object.freeze(['', 'Centro', 'Arganzuela', 'Retiro', 'Salamanca', 'Chamartín', 'Tetuán', 'Chamberí',
+    'Fuencarral-El Pardo', 'Moncloa-Aravaca', 'Latina', 'Carabanchel', 'Usera', 'Puente de Vallecas', 'Moratalaz',
+    'Ciudad Lineal', 'Hortaleza', 'Villaverde', 'Villa de Vallecas', 'Vicálvaro', 'San Blas-Canillejas', 'Barajas']);
+  const capitalNames = new Set([capitalCode, 'madrid', ...capitalDistricts.filter(Boolean).map(munKey)]);
+  function isCapital(name,code) {
+    const area=munKey(name);
+    const id=String(code??'').trim();
+    return (!id||id===capitalCode)&&(area?capitalNames.has(area):id===capitalCode);
+  }
   const streetReference = value => streetKey(value).replace(/\b(?:de|del|la|las|los|el)\b/g,'').replace(/\s+/g,' ').trim();
   let state;
   let pending;
@@ -153,5 +163,6 @@
     field.setAttribute('list',list.id);
     field.after(list);
   }
-  window.mdtMadridCatalog={load,loadBoundaries,municipality,resolve,resolveStreet,matches,point,portalNumber,findPortals,attach,attachMunicipalities,bounds,norm};
+  window.mdtMadridCatalog={load,loadBoundaries,municipality,resolve,resolveStreet,matches,point,portalNumber,findPortals,attach,attachMunicipalities,bounds,norm,
+    capitalCode,capitalDistricts,isCapital};
 })();

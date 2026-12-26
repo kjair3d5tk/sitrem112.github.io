@@ -651,7 +651,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
   <main id="root"></main>
   <dialog id="dialog"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <link rel="stylesheet" href="nui/vendor/leaflet/leaflet.css"><script src="nui/vendor/leaflet/leaflet.js"></script><script src="nui/web/madrid-catalog.js"></script><script src="nui/web/madrid-map.js?v=modo2"></script>
+  <link rel="stylesheet" href="nui/vendor/leaflet/leaflet.css"><script src="nui/vendor/leaflet/leaflet.js"></script><script src="nui/web/madrid-catalog.js?v=samur-madrid"></script><script src="nui/web/madrid-map.js?v=modo2"></script>
   <noscript>Activa JavaScript en tu navegador para abrir el escritorio de demostración.</noscript>
   <script></script>
   <script>const agencies = [
@@ -776,6 +776,15 @@ const samurIsBasic=unit=>/^SVBS?$/i.test(unit.resourceType);
 const samurCanTransport=unit=>!/^UPR$/i.test(unit.resourceType);
 const samurShift=unit=>unit.samurShift||(unit.resourceType==='UPR'?'17h':'24h');
 const samurCanTake=(unit,row)=>samurCanTransport(unit)||((row.priority??2)>=2&&!row.scenario?.transport);
+const samurCoverageMessage='SAMUR-PC solo atiende avisos del municipio de Madrid.';
+function samurCovers(row) {
+  const location=row?.sigeNotes?.direccion_regional;
+  const code=location?.code||row?.scenario?.ine;
+  const town=row?.area||row?.sigeNotes?.municipio||location?.municipality;
+  return window.mdtMadridCatalog.isCapital(town,code)
+    &&(!location?.municipality||window.mdtMadridCatalog.isCapital(location.municipality,code));
+}
+const caseHasAgency=(row,agency)=>!!row?.agencies?.includes(agency)&&(agency!=='samur'||samurCovers(row));
 function opsResourceTypes(agencyId) {
   const configured=db.units.filter(unit=>unit.agency===agencyId).map(unit=>unit.resourceType).filter(Boolean);
   const defaults=agencyId==='samur'?opsSamurTypes:agencyId==='summa'?Object.keys(opsSummaShifts):[];
@@ -934,7 +943,7 @@ function opsAgencyNote(row,id,value,time) {
   const state={agencia:label,estado:value,cambio:opsStamp(time),operador:'Simulador'};
   row.sigeNotes.tas_states[label]=state;
   row.sigeNotes.states[label]=state;
-  const assigned=row.agencies.filter(id=>id!=='112');
+  const assigned=row.agencies.filter(id=>id!=='112'&&caseHasAgency(row,id));
   row.status=assigned.length&&assigned.every(id=>isAgencyFinished(previewAgencyState(row,id)))?'Finalizado':'En intervención';
 }
 function opsAssignments(row,agencyId) {
@@ -1031,6 +1040,7 @@ function samurAutomaticRadio(state,run,row,unit,at) {
   return changed;
 }
 function opsDispatch(row,units,agencyId,hospitalId='',automatic=false) {
+  if (agencyId==='samur'&&row&&!samurCovers(row)) return samurCoverageMessage;
   if (!row||(!automatic&&!opsAgencyAllowed(agencyId))||!row.agencies.includes(agencyId)||row.sigeNotes?.tas_hidden
       ||row.status==='Archivado'||isAgencyFinished(previewAgencyState(row,agencyId))) return 'El aviso no está disponible para esta agencia.';
   const point=casePosition(row);
@@ -1072,7 +1082,7 @@ function opsEndRun(state,run,row,unit,at,cancelled=false,reason='') {
     hospitalName:state.hospitals.find(h=>h.id===run.hospital)?.name||''});
   if (row.unit===run.unit) row.unit=state.runs.find(item=>item.caseId===row.id)?.unit||'';
   row.notes.push({text:run.unit+(reason?' · '+reason:cancelled?' · Retirada por el operador':' · Disponible en base'),time:opsStamp(at),user:'Simulador'});
-  if (row.agencies.includes(run.agency)&&!['Archivado','Finalizado'].includes(row.status)
+  if (caseHasAgency(row,run.agency)&&!['Archivado','Finalizado'].includes(row.status)
       &&!isAgencyFinished(previewAgencyState(row,run.agency))
       &&!state.runs.some(item=>item.caseId===row.id&&item.agency===run.agency)) {
     opsAgencyNote(row,run.agency,cancelled?'Pendiente de asignacion de recurso':'Finalizado',at);
@@ -1164,7 +1174,9 @@ function opsLoadStreets() {
   return opsCasesPending;
 }
 function opsPool(target='',municipality='') {
-  return opsStreetData?.all.filter(item=>(!target||item.agencies.includes(target))&&(!municipality||item.ine===municipality))||[];
+  return opsStreetData?.all.filter(item=>(!municipality||item.ine===municipality)
+    &&item.agencies.some(agency=>(!target||agency===target)
+      &&(agency!=='samur'||window.mdtMadridCatalog.isCapital(item.town,item.ine))))||[];
 }
 function opsPickCases(state,pool,count) {
   if (!Number.isInteger(count)||count<=0||count>pool.length) return [];
@@ -1207,7 +1219,9 @@ function opsGenerate(state,now,target='',municipality='') {
   return scenario?opsOpenExercise(scenario,now):null;
 }
 function opsOpenExercise(scenario,now) {
-  const {code,ine,town,road,number,zip,address,geo,portal,typeId,title,priority,agencies:targets,initial,followup,minutes:duration,difficulty,transport}=scenario;
+  const {code,ine,town,road,number,zip,address,geo,portal,typeId,title,priority,agencies,initial,followup,minutes:duration,difficulty,transport}=scenario;
+  const targets=agencies.filter(agency=>agency!=='samur'||window.mdtMadridCatalog.isCapital(town,ine));
+  if (!targets.length) return null;
   const id=db.next++;
   const phone='900'+String(id%1000000).padStart(6,'0');
   const iso=new Date(now).toISOString();
@@ -1262,7 +1276,7 @@ setInterval(opsTick,1500);
 function opsRecall(phone) {
   const digits=String(phone??'').replace(/\D/g,'');
   const row=db.incidents.find(item=>item.scenario?.phone===digits
-    && (owner()||ui.user.id==='112'||item.agencies.includes(ui.user.id)));
+    && (owner()||ui.user.id==='112'||caseHasAgency(item,ui.user.id)));
   if (!row) return false;
   const caller=originalAgency[ui.user.id]||'Madrid 112';
   const agencyInfo={cbcm:'El alertante puede señalar la entrada que debe usar la dotación.',
@@ -1565,7 +1579,7 @@ function fleetAutoDispatch(state,now) {
     const assigned=new Set(state.runs.filter(run=>run.agency===agencyId).map(run=>run.caseId));
     for (const row of pending) {
       if (!free.length) break;
-      if (!row.agencies.includes(agencyId)||assigned.has(row.id)||isAgencyFinished(previewAgencyState(row,agencyId))) continue;
+      if (!caseHasAgency(row,agencyId)||assigned.has(row.id)||isAgencyFinished(previewAgencyState(row,agencyId))) continue;
       const point=casePosition(row);
       if (!point) continue;
       let best=0;
@@ -2109,7 +2123,7 @@ function opsAddButton(kind,agencyId) {
 }
 function opsOpenDispatch(agencyId,caseId) {
   const state=opsState();
-  const cases=db.incidents.filter(row=>row.agencies.includes(agencyId)&&!row.sigeNotes?.tas_hidden&&row.status!=='Archivado'&&!isAgencyFinished(previewAgencyState(row,agencyId)));
+  const cases=db.incidents.filter(row=>caseHasAgency(row,agencyId)&&!row.sigeNotes?.tas_hidden&&row.status!=='Archivado'&&!isAgencyFinished(previewAgencyState(row,agencyId)));
   const record=opsCase(caseId);
   if (!cases.some(row=>row.id===caseId)) return notify('Selecciona un aviso activo de tu agencia en TAS.');
   const units=db.units.filter(unit=>unit.agency===agencyId&&fleetAvailable(unit)&&(agencyId!=='samur'||samurCanTake(unit,record)));
@@ -2148,8 +2162,9 @@ function opsSetupExercises(form,state) {
     if (!opsStreetData||!form.isConnected) return;
     const town=locality.value||state.caseTown||'';
     const places=new Map(opsPool(target.value).map(row=>[row.ine,row.town]));
-    locality.innerHTML=option('','Toda la comunidad',town)+[...places].sort((a,b)=>a[1].localeCompare(b[1],'es'))
-      .map(([id,label])=>option(id,label,town)).join('');
+    locality.innerHTML=target.value==='samur'?option(window.mdtMadridCatalog.capitalCode,'Madrid',window.mdtMadridCatalog.capitalCode)
+      :option('','Toda la comunidad',town)+[...places].sort((a,b)=>a[1].localeCompare(b[1],'es'))
+        .map(([id,label])=>option(id,label,town)).join('');
     locality.disabled=false;
     update();
   };
@@ -2215,7 +2230,9 @@ async function opsSendExercises(form,code='') {
       const total=db.incidents.length;
       const now=Date.now();
       try {
-        for (const item of selected) opsOpenExercise(item,now);
+        for (const item of selected) {
+          if (!opsOpenExercise(item,now)) throw new Error(samurCoverageMessage);
+        }
         if (!savePreview()) throw new Error('Espacio del navegador insuficiente. Reduce el tamaño de la tanda.');
       } catch(error) {
         db.incidents.splice(0,db.incidents.length-total);
@@ -2238,7 +2255,7 @@ function opsClick(action,id) {
   const [key,value]=id.split(':');
   if (action==='ops-menu'&&(opsCanUse()||ui.user.id==='112')) {
     const state=opsState();
-    const defaultTarget=state.target??(opsRoles[ui.user?.id]?ui.user.id:'');
+    const defaultTarget=ui.user.id==='samur'?'samur':state.target??(opsRoles[ui.user?.id]?ui.user.id:'');
     showDialog('Avisos de simulación','<form id="ops-rate-form" class="stack">'+adminField('Frecuencia de avisos','<select name="rate" aria-label="Frecuencia de avisos">'
       +[[0,'Pausado'],[180,'Tranquilo · 3 minutos'],[60,'Normal · 1 minuto'],[20,'Rápido · 20 segundos'],[6,'Intensivo · 6 segundos'],[2,'Saturación · 2 segundos']]
         .map(([n,label])=>option(n,label,state.rate)).join('')+'</select>')
@@ -2389,7 +2406,8 @@ function opsSummaNotes(row) {
 function opsSteCase(row) {
   const item=legacyCase(row);
   return {...item,id:String(item.id),code:item.tipo,time:row.time,area:row.area,alertant:item.nombre_alertante,
-    assignmentIds:(row.dispatches||[]).filter(x=>x.agency==='samur'&&!x.finished).map(x=>x.unit),address:row.address,district:row.area,municipality:row.area,type:item.tipo,description:row.description,
+    assignmentIds:(row.dispatches||[]).filter(x=>x.agency==='samur'&&!x.finished).map(x=>x.unit),address:row.address,
+    district:row.sigeNotes?.samurDistrict||row.area,municipality:row.area,type:item.tipo,description:row.description,
     priority:row.priority,transportNeeded:row.scenario?.transport===true,phone:item.telefono_alertante,caller:item.nombre_alertante,
     closed:['Archivado','Finalizado'].includes(row.status),location:casePosition(row)};
 }
@@ -2478,7 +2496,7 @@ function opsNativeRequest(app,endpoint,data,permissions,send) {
     }
     case 'steSamurFleetIncident': {
       const row=opsCase(data.id||data.incidentId);
-      return row?.agencies.includes(agencyId)?{ok:true,incident:opsSteCase(row),comments:opsSummaNotes(row),reportComments:[]}:{ok:false};
+      return caseHasAgency(row,agencyId)?{ok:true,incident:opsSteCase(row),comments:opsSummaNotes(row),reportComments:[]}:{ok:false};
     }
     case 'steSamurTrashList':return {ok:true,incidents:nativeScope('ste').filter(row=>row.status==='Archivado').map(opsSteCase)};
     case 'sitremResourceReservationAction':return withPreviewCases(()=>{
@@ -2546,7 +2564,7 @@ function opsNativeWrite(agencyId,endpoint,data) {
   const unitId=data.resourceId||data.unit||data.callsign||(endpoint==='steSamurAssignCrew'||endpoint==='steSamurMoveResource'?data.id:'');
   const unit=db.units.find(item=>item.agency===agencyId&&item.id===unitId);
   let row=opsCase(data.incidentId||data.id);
-  if (!row?.agencies.includes(agencyId)) row=null;
+  if (!caseHasAgency(row,agencyId)) row=null;
   if (endpoint==='sitremCbcmMutateIncident') {
     if (!opsAgencyAllowed('cbcm')||!row||row.sigeNotes?.tas_hidden||row.sigeNotes?.cecop_deleted) {
       return {ok:false,reason:'El expediente ya no está disponible en CECOP.'};
@@ -2721,8 +2739,13 @@ function opsNativeWrite(agencyId,endpoint,data) {
     if (!run&&data.state&&/fuera|dispon/i.test(data.state)) unit.status=/dispon/i.test(data.state)&&fleetReady(unit)?'Disponible':'Fuera de servicio';
     return saveUnit();
   } else if (['steSamurCreateFleetIncident','sitremCreateManualIncident','sitremCbcmCreateIncident'].includes(endpoint)) {
-    const address=fieldText(data.address||data.ubicacion||data.street||data.pointAddress);
-    const area=fieldText(data.municipality||data.municipio||data.district||'Madrid');
+    const manualAddress=data.streetName?[data.streetType,data.streetName,data.numberType==='KM'?'km':'',data.streetNumber,
+      data.crossingName?'con':'',data.crossingType,data.crossingName].filter(Boolean).join(' '):'';
+    const address=fieldText(data.address||data.ubicacion||data.street||data.pointAddress||manualAddress);
+    const district=fieldText(data.district);
+    const submittedArea=fieldText(data.municipality||data.municipio||district||'Madrid');
+    if (agencyId==='samur'&&(!window.mdtMadridCatalog.isCapital(submittedArea)||district&&!window.mdtMadridCatalog.isCapital(district))) return reject(samurCoverageMessage);
+    const area=agencyId==='samur'?'Madrid':submittedArea;
     if (!address) return reject('Indica la ubicación del aviso.');
     const id=db.next++;
     const created=new Date();
@@ -2730,7 +2753,8 @@ function opsNativeWrite(agencyId,endpoint,data) {
       area,address,priority:2,status:'Pendiente',time:clock(),unit:'',notes:[],created:created.toISOString(),
       geo:window.mdtMadridCatalog.point(data)||window.mdtMadridCatalog.resolve(address,area)?.point,
       description:fieldText(data.description||data.observaciones||data.comment),operator:ui.user.user,
-      sigeNotes:{sige_status:'TAS',tas_hidden:false,telefono:fieldText(data.phone||data.telefono),nombre:fieldText(data.caller||data.alertante),municipio:area}};
+      sigeNotes:{sige_status:'TAS',tas_hidden:false,telefono:fieldText(data.phone||data.telefono),nombre:fieldText(data.caller||data.alertante),municipio:area,
+        ...(agencyId==='samur'&&district?{samurDistrict:district}:{})}};
     db.incidents.unshift(row);
   } else if (row) {
     row.sigeNotes||={};
@@ -2754,6 +2778,8 @@ function opsNativeWrite(agencyId,endpoint,data) {
         if (Object.hasOwn(data,source)) row.summaData[key]=fieldText(data[source],1000);
       }
     } else if (action==='edit'||endpoint==='steSamurEditFleetIncident'||endpoint==='sitremSummaUpdateCallDetails') {
+      const submittedArea=fieldText(data.municipality||data.municipio);
+      if (agencyId==='samur'&&submittedArea&&!window.mdtMadridCatalog.isCapital(submittedArea)) return reject(samurCoverageMessage);
       if (endpoint==='sitremSummaUpdateCallDetails') {
         row.summaData||={};
         for (const key of ['streetName','streetType','numberType','streetNumber','placeType','block','stair','floor','door','district','suh','sue','suhFinal','locationObservations']) {
@@ -2761,7 +2787,7 @@ function opsNativeWrite(agencyId,endpoint,data) {
         }
       }
       row.address=fieldText(data.address||data.ubicacion)||row.address;
-      row.area=fieldText(data.municipality||data.municipio)||row.area;
+      row.area=submittedArea||row.area;
       if (endpoint==='sitremSummaUpdateCallDetails'&&Object.hasOwn(data,'observations')) row.description=fieldText(data.observations,1000);
       row.description=fieldText(data.description||data.observaciones||data.observations)||row.description;
       row.sigeNotes.telefono=fieldText(data.phone||data.telefono)||row.sigeNotes.telefono;
@@ -2966,9 +2992,21 @@ function adminSubmit(event) {
     const targets=data.getAll('agency').filter(id=>id!=='owner'&&agency(id));
     if (!targets.length) {error('Selecciona al menos una agencia.');return;}
     if (!type(text('type'))||!text('address')||!text('area')) {error('Completa el tipo, la dirección y el municipio.');return;}
+    if (targets.includes('samur')&&!window.mdtMadridCatalog.isCapital(text('area'))) {error(samurCoverageMessage);return;}
     const fields={type:text('type'),address:text('address'),area:text('area'),priority:Number(text('priority')),status:text('status'),agencies:targets,description:text('description')};
     let id=current?.id;
-    if (current) Object.assign(current,fields);
+    if (current) {
+      if (norm(current.area)!==norm(fields.area)) {
+        current.geo=null;
+        if (current.scenario) delete current.scenario.ine;
+        if (current.sigeNotes) {
+          current.sigeNotes.municipio=fields.area;
+          delete current.sigeNotes.direccion_regional;
+          delete current.sigeNotes.sige_pos;
+        }
+      }
+      Object.assign(current,fields);
+    }
     else {
       id='MDT-'+String(db.next++).padStart(4,'0');
       db.incidents.unshift({...fields,id,time:clock(),unit:'',notes:[],created:new Date().toISOString()});
@@ -3458,7 +3496,7 @@ function pauseRadio() {
 }
 function radioCanReceive(row,run) {
   return row&&!row.sigeNotes?.tas_hidden&&!['Archivado','Finalizado'].includes(row.status)
-    &&row.agencies.includes(run.agency)&&!isAgencyFinished(previewAgencyState(row,run.agency));
+    &&caseHasAgency(row,run.agency)&&!isAgencyFinished(previewAgencyState(row,run.agency));
 }
 function radioReady(run) {
   const unit=db.units.find(item=>item.id===run.unit);
@@ -5165,7 +5203,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    const revision=id==='ste'?'samur-turnos-base0':'cierre-cecop';
+    const revision=['ste','sige','tas'].includes(id)?'samur-madrid':'cierre-cecop';
     frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=${revision}`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
@@ -5288,9 +5326,9 @@ const isAgencyFinished=value=>/finaliz|cerrad|^no envio recurso|^no aceptado/.te
 const nativeScope=id=>{
   const exposed=db.incidents.filter(row=>(!row.sigeNotes?.tas_hidden||id==='sige')
     &&(id!=='cecop'||!row.sigeNotes?.cecop_deleted));
-  if (!owner()&&ui.user.id!=='112') return exposed.filter(row=>row.agencies.includes(ui.user.id));
+  if (!owner()&&ui.user.id!=='112') return exposed.filter(row=>caseHasAgency(row,ui.user.id));
   const filter={gis:['summa','samur'],summaApp:['summa'],summaMobile:['summa'],samurApp:['samur'],ste:['samur'],cecop:['cbcm','ayto']}[id];
-  return filter?exposed.filter(row=>row.agencies.some(item=>filter.includes(item))):exposed;
+  return filter?exposed.filter(row=>filter.some(item=>caseHasAgency(row,item))):exposed;
 };
 function casePosition(row) {
   const catalog=window.mdtMadridCatalog;
@@ -5300,7 +5338,13 @@ function legacyCase(row) {
   const options=type(row.type);
   const catalogName=fieldText(row.legacyType||options?.name||row.type);
   const assignments=row.dispatches?opsAssignments(row):row.unit?[{callsign:row.unit,indicativo:row.unit,resource:row.unit}]:[];
-  const targets=row.agencies.map(id=>originalAgency[id]).filter(Boolean);
+  const targets=row.agencies.filter(id=>caseHasAgency(row,id)).map(id=>originalAgency[id]).filter(Boolean);
+  const notes={...row.sigeNotes};
+  if (!targets.includes(originalAgency.samur)) {
+    for (const key of ['states','tas_states']) {
+      if (notes[key]) notes[key]=Object.fromEntries(Object.entries(notes[key]).filter(([agency])=>previewAgencyId(agency)!=='samur'));
+    }
+  }
   const point=casePosition(row);
   const position=point?{...row.sigeNotes?.direccion_regional,x:point[1],y:point[0],lat:point[0],lng:point[1],street:fieldText(row.address)}:null;
   const state={Pendiente:'PENDIENTE',Asignado:'ASIGNADO','En intervención':'EN CURSO',Finalizado:'FINALIZADO',Archivado:'FINALIZADO'}[row.status]||'PENDIENTE';
@@ -5313,7 +5357,7 @@ function legacyCase(row) {
     descripcion:fieldText(row.description),observaciones:fieldText(row.description),operador:row.operator||'PUESTO DE DEMOSTRACIÓN',
     estado:state,fecha:row.created||sampleDate,hora:row.time,
     agencia:JSON.stringify(targets),agencias:targets,origen:'SIGE',...(position?{x:position.x,y:position.y}:{}),
-    notas:JSON.stringify({states:{},tas_states:{},...row.sigeNotes,comments:row.notes,recursos:assignments,unidades_asignadas:assignments,prioridad:'P'+row.priority,
+    notas:JSON.stringify({states:{},tas_states:{},...notes,comments:row.notes,recursos:assignments,unidades_asignadas:assignments,prioridad:'P'+row.priority,
       municipio:fieldText(row.area),hora:row.sigeNotes?.hora||row.time,descripcion:fieldText(row.description),sige_pos:position,
       cecop_unidades_asignadas:assignments.filter(item=>!item.cancelled).map(item=>item.callsign),
       cecop_admitido:row.agencies.includes('cbcm')&&(row.sigeNotes?.cecop_admitido??row.status!=='Pendiente')})};
@@ -5382,11 +5426,20 @@ function nativeChangeCase(id,endpoint,data) {
     catch {targets=targets.split(',').map(text=>text.trim());}
   }
   const lookup=previewAgencyId;
-  const mapped=Array.isArray(targets)?targets.map(lookup).filter(Boolean):[];
+  let mapped=Array.isArray(targets)?targets.map(lookup).filter(Boolean):[];
   const extra=lookup(data.agency||data.targetAgency||data.agenciaNueva);
   const incomingNotes=sige?notesOfData(data):null;
   const dispatch=sige&&(endpoint==='emitirAvisoTAS'||incomingNotes.sige_status==='TAS');
   const coordinates=dispatch?window.mdtMadridCatalog.point(incomingNotes.direccion_regional):null;
+  const submittedArea=fieldText(incomingNotes?.municipio||incomingNotes?.direccion_regional?.municipality||data.municipio||data.distrito||data.area);
+  const destination=creation?{area:submittedArea||row?.area,sigeNotes:incomingNotes}:row;
+  let warning='';
+  if (endpoint==='tasAddAgencyToIncident'&&extra==='samur'&&!samurCovers(row)) return {ok:false,reason:samurCoverageMessage};
+  if ((dispatch||endpoint==='sucedeCreateIncident'||endpoint==='sigeUpdateIncidentAgencies')&&mapped.includes('samur')&&!samurCovers(destination)) {
+    mapped=mapped.filter(agency=>agency!=='samur');
+    if (!mapped.some(agency=>agency!=='112')) return {ok:false,reason:samurCoverageMessage};
+    warning='Aviso enviado a las demás agencias. '+samurCoverageMessage;
+  }
   if (dispatch&&!mapped.some(agency=>agency!=='112')) return {ok:false,reason:'Selecciona una agencia operativa para emitir.'};
   if (dispatch&&!coordinates) return {ok:false,reason:'Localiza el portal o marca la dirección en el mapa antes de emitir.'};
   const isNew=!row;
@@ -5398,7 +5451,7 @@ function nativeChangeCase(id,endpoint,data) {
   }
   if (creation&&mayCreate) {
     row.address=fieldText(data.ubicacion||data.direccion||data.address)||row.address;
-    row.area=fieldText(incomingNotes?.municipio||data.municipio||data.distrito||data.area)||row.area;
+    row.area=submittedArea||row.area;
     row.description=fieldText(incomingNotes?.comentarios_op||data.descripcion||data.observaciones||data.description)||row.description;
     row.legacyType=fieldText(data.tipo||data.tipificacion||data.clasificacion)||row.legacyType;
     const priority=String(data.prioridad??'').match(/[0-3]/);
@@ -5431,7 +5484,7 @@ function nativeChangeCase(id,endpoint,data) {
     const update=data.estado && typeof data.estado==='object'?data.estado:{estado:data.estado||data.status||data.newState};
     const declared=lookup(update.agencia||data.agencia||data.agency);
     const target=mayCreate?declared||ui.user.id:ui.user.id;
-    if (!row.agencies.includes(target)||!update.estado) return {ok:false,reason:'La agencia no está asignada a este aviso.'};
+    if (!caseHasAgency(row,target)||!update.estado) return {ok:false,reason:'La agencia no está asignada a este aviso.'};
     const agencyName=originalAgency[target];
     const state={...update,agencia:agencyName,estado:fieldText(update.estado,120)};
     row.sigeNotes||={};
@@ -5440,7 +5493,7 @@ function nativeChangeCase(id,endpoint,data) {
       row.sigeNotes[key]=Object.fromEntries(Object.entries(current).filter(([name])=>lookup(name)!==target));
       row.sigeNotes[key][agencyName]=state;
     }
-    const assigned=row.agencies.filter(id=>id!=='112');
+    const assigned=row.agencies.filter(id=>id!=='112'&&caseHasAgency(row,id));
     const states=(assigned.length?assigned:row.agencies).map(id=>previewAgencyState(row,id));
     if (row.status!=='Archivado') {
       if (states.every(isAgencyFinished)) row.status='Finalizado';
@@ -5453,7 +5506,7 @@ function nativeChangeCase(id,endpoint,data) {
   if (note) row.notes.push({text:note,time:clock(),user:ui.user.user});
   persist((isNew?'Aviso creado':'Aviso actualizado')+' · '+row.id);
   const formatted=legacyCase(row);
-  return {ok:true,id:formatted.id,incident:formatted,aviso:formatted,expediente:formatted.num_expediente};
+  return {ok:true,id:formatted.id,incident:formatted,aviso:formatted,expediente:formatted.num_expediente,...(warning?{warning}:{})};
 }
 function managerFixture(id) {
   const jobs=['firefighter','ambulance','operador112','police'];

@@ -18,12 +18,7 @@
     const feedback = byId('ste-manual-feedback');
     const catalogue = byId('ste-manual-catalog');
     const selectedCode = byId('ste-manual-code');
-    const districts = [
-        '', 'Centro', 'Arganzuela', 'Retiro', 'Salamanca', 'Chamartín', 'Tetuán', 'Chamberí',
-        'Fuencarral-El Pardo', 'Moncloa-Aravaca', 'Latina', 'Carabanchel', 'Usera',
-        'Puente de Vallecas', 'Moratalaz', 'Ciudad Lineal', 'Hortaleza', 'Villaverde',
-        'Villa de Vallecas', 'Vicálvaro', 'San Blas-Canillejas', 'Barajas'
-    ];
+    const districts = window.mdtMadridCatalog.capitalDistricts;
 
     const normalize = value => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toUpperCase();
     const codeButtons = new Map();
@@ -167,13 +162,12 @@
             })))
             .then(async capital => {
                 const regional = await window.mdtMadridCatalog.load();
-                const regionalStreets = regional.streets.map(item => ({
+                const regionalStreets = regional.streets.filter(item => item.code === window.mdtMadridCatalog.capitalCode).map(item => ({
                     type: item.type.toUpperCase(), name: item.name, municipality: item.municipality.name,
                     ranges: [], search: normalize(item.fullname + ' ' + item.municipality.name)
                 }));
                 const capitalKeys = new Set(capital.map(item => item.search));
-                return [...capital, ...regionalStreets.filter(item => item.municipality !== 'Madrid' ||
-                    !capitalKeys.has(normalize(item.type + ' ' + item.name)))];
+                return [...capital, ...regionalStreets.filter(item => !capitalKeys.has(normalize(item.type + ' ' + item.name)))];
             })
             .catch(error => {
                 streetCatalog = null;
