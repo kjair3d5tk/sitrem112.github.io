@@ -1833,12 +1833,12 @@ function fleetSimulate(state,now) {
   }
   return fleetAutoDispatch(state,now)||changed;
 }
-function opsGisFeed() {
+function opsGisFeed(agencies=opsAgencies) {
   const positions=Object.create(null);
   const resources=[];
   const now=Date.now();
   const byId=new Map(db.units.map(unit=>[unit.id,unit]));
-  for (const id of opsAgencies) {
+  for (const id of agencies) {
     for (const card of opsCards(id)) {
       const unit=byId.get(card.id);
       const point=fleetPosition(unit,now);
@@ -1853,6 +1853,25 @@ function opsGisFeed() {
     }
   }
   return {resources,positions};
+}
+
+function opsSucedeFleet() {
+  const {resources,positions}=opsGisFeed(['samur']);
+  const people=new Map(opsPersonnel('samur').map(person=>[person.id,person]));
+  const steResources=resources.map(card=>{
+    const [alert_time,c2_time,c3_time,c4_time,c5_time]=card.stages;
+    return {
+      callsign:card.callsign,positionSource:card.src,faction:'SAMUR-PC',district:'MADRID',
+      resource_type:card.resourceType,resource_number:card.number,base_name:card.baseName,status:card.statusText,
+      incident_id:card.currentIncidentId,incident_code:card.currentIncidentId,incident_address:card.currentAddress,
+      report_number:card.reportNumber,hospital:card.hospital,tetra1:card.tetra1,tetra2:card.tetra2,
+      mobile:card.mobile,help:card.help,alert_time,c2_time,c3_time,c4_time,c5_time,
+      activeCrew:card.crew.map(id=>people.get(id)).filter(Boolean).map(person=>({
+        name:person.name,person_name:person.name,plate:person.id,role:person.role
+      }))
+    };
+  });
+  return {steResources,positions};
 }
 
 // Una solicitud explícita por movilización, con todas las etapas en la misma ruta.
@@ -5450,7 +5469,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    const revision=['ste','sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
+    const revision=id==='sucede'?'visor-samur':['ste','sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
     frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=${revision}`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
@@ -5819,8 +5838,12 @@ function nativeRequest(id,endpoint,data,send) {
     case 'sigeLogout':case 'tasClearSession':case 'tasClearSessionMedicalLegacy':
       return {ok:true};
     case 'sigeSetCoordinatorAgency':return {ok:true,agency:data.agency};
+    case 'sucedeRequestFleet':
+      return answer('sucede_positions',opsSucedeFleet());
     case 'sucedeRequestData':
-      return answer('sucede_data',{payload:{incidents:records(),resources:unitRows.map(row=>({callsign:row.id,nombre:row.label,status:row.status,faction:row.agency==='pmm'?'P. MUNICIPAL MADRID':row.agency==='samur'?'SAMUR-PC':'BOMBEROS'})),permissions:{job:context.job,grade:owner()?9:1,canManage:owner(),canAdmin:owner(),canOperate:true},steResources:samurResources()}});
+      return answer('sucede_data',{payload:{incidents:records(),...opsSucedeFleet(),
+        resources:unitRows.filter(row=>row.agency!=='samur').map(row=>({callsign:row.id,nombre:row.label,status:row.status,faction:row.agency==='pmm'?'P. MUNICIPAL MADRID':'BOMBEROS'})),
+        permissions:{job:context.job,grade:owner()?9:1,canManage:owner(),canAdmin:owner(),canOperate:true}}});
     case 'samurRequestData':case 'samurLogin':case 'samurClave12':
       if (endpoint==='samurLogin') current.samur={active:1,callsign:fieldText(data.callsign),phone:fieldText(data.phone),issi:fieldText(data.issi),started_at:sampleDate};
       if (endpoint==='samurClave12') current.samur=null;

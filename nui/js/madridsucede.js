@@ -656,7 +656,8 @@
             const id = normalizeCallsign(resource.callsign);
             if (isSteResource(resource)) {
                 const activeCrew = Array.isArray(resource.activeCrew) ? resource.activeCrew : [];
-                return { ...resource, activeCrew, occupants: [], sourceIds: activeCrew.map(person => String(person.src || '')).filter(Boolean) };
+                const sourceIds = [resource.positionSource, ...activeCrew.map(person => person.src)].filter(Boolean).map(String);
+                return { ...resource, activeCrew, occupants: [], sourceIds };
             }
             const occupants = activeByCallsign.get(id) || [];
             const linkedInfo = assignments.get(id);
@@ -1165,6 +1166,9 @@
                     marker._sucedePopup = entry.popup || '';
                 }
             }
+            if (entry.tooltip && marker.getTooltip()?.getContent() !== esc(entry.tooltip)) {
+                marker.bindTooltip(esc(entry.tooltip), { direction: 'top' });
+            }
         });
 
         markers.forEach((marker, id) => {
@@ -1179,11 +1183,11 @@
         if (!container || typeof L === 'undefined') return;
 
         if (state.map && state.map.getContainer() !== container) resetMapState(true);
-        if (!state.map) {
+        const opening = !state.map;
+        if (opening) {
             state.mapBounds = window.mdtMadridMap.bounds;
             state.map = window.mdtMadridMap.create(container);
             state.mapLayer = L.layerGroup().addTo(state.map);
-            state.map.fitBounds(state.mapBounds);
             setTimeout(() => {
                 if (state.map) state.map.invalidateSize(false);
             }, 60);
@@ -1221,20 +1225,34 @@
         const rows = resourceRows();
         const shownSources = new Set();
         const resourceEntries = [];
+        const parked = new Map();
         rows.forEach(resource => {
             const source = resource.sourceIds.find(src => state.positions[src]);
             const pos = source && state.positions[source];
             if (!pos) return;
             shownSources.add(String(source));
             const crew = resource.activeCrew.map(c => c.person_name).join(', ') || resource.occupants.map(o => o.nombre).join(', ');
-            resourceEntries.push({
+            const entry = {
                 id: `resource:${resource.callsign}`,
                 type: 'resource',
+                tooltip: resource.callsign,
                 faction: resource.faction,
                 iconKey: `resource:${resource.faction}`,
                 point: [Number(pos.y), Number(pos.x)],
                 popup: `<b>${esc(resource.callsign)}</b><br>${esc(resource.resource_type)} / ${esc(resource.faction)}<br>Estado: ${esc(resource.status)}<br>Aviso: ${esc(resource.incident_id || '-')}<br>Direccion: ${esc(resource.incident_address || '-')}<br>Dotacion: ${esc(crew || '-')}<br>TETRA: ${esc(resource.tetra1 || '-')} / ${esc(resource.tetra2 || '-')}<br>Base: ${esc(resource.base_name || '-')}`
-            });
+            };
+            // Varias dotaciones pueden compartir coordenadas en una misma base o aviso.
+            if (resource.positionSource) {
+                const key = entry.point.join(',');
+                const shared = parked.get(key);
+                if (shared) {
+                    shared.tooltip += ' · ' + entry.tooltip;
+                    shared.popup += '<hr>' + entry.popup;
+                    return;
+                }
+                parked.set(key, entry);
+            }
+            resourceEntries.push(entry);
         });
 
         Object.entries(state.positions || {}).forEach(([src, pos]) => {
@@ -1253,6 +1271,10 @@
             });
         });
         syncMapMarkers('resources', state.mapFilters.resources ? resourceEntries : []);
+        if (opening && state.mapMarkers.resources.size) {
+            const markers = Object.values(state.mapMarkers).flatMap(group => [...group.values()]);
+            state.map.fitBounds(markers.map(marker => marker.getLatLng()), { padding: [40, 40], maxZoom: 13, animate: false });
+        }
     }
 
     function renderEmergencyView() {
@@ -2122,6 +2144,7 @@
                 renderPrimaryWhenIdle();
             }
         } else if (data.action === 'sucede_positions') {
+            if (Array.isArray(data.steResources)) state.steResources = data.steResources;
             state.positions = data.positions || {};
             if (state.primary === 'emergencias') scheduleMapRender();
         } else if (data.action === 'sucede_position') {

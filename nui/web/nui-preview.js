@@ -76,6 +76,14 @@
     },3500);
     window.addEventListener('pagehide',()=>clearInterval(clock),{once:true});
   }
+  function installSucedeMap() {
+    function refresh() {
+      if (!document.hidden && document.getElementById('sucede-map')) api.request('sucedeRequestFleet',{},send);
+    }
+    window.addEventListener('mdt-preview-refresh',refresh);
+    const clock=setInterval(refresh,3500);
+    window.addEventListener('pagehide',()=>clearInterval(clock),{once:true});
+  }
   function records() {
     send('cargar_registro_112',{datos:api.records()});
     send('sync_units',{units:api.units()});
@@ -180,6 +188,7 @@
   window.addEventListener('DOMContentLoaded',async ()=>{
     try {
       if (id==='gis') installFleetMap();
+      if (id==='sucede') installSucedeMap();
       await program();
       window.mdtNativeReady=true;
       api.ready();
