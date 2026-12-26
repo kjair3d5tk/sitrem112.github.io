@@ -3224,6 +3224,7 @@ function radioCallMatches(spoken,call) {
 function radioSplitCall(phrase,callsign) {
   const words=phrase.split(' ');
   for (let end=Math.min(words.length,14);end>0;end--) {
+    if (['punto','guion'].includes(words[end-1])) continue;
     if (radioCallMatches(words.slice(0,end).join(' '),callsign)) return words.slice(end).join(' ');
   }
   return null;
@@ -3237,13 +3238,16 @@ function radioLocation(row) {
   const address=String(row.address||'');
   const suffix=address.match(/[\s,]+(\d+[A-Z]?)$/i);
   return {road:row.scenario?.road||location?.street||row.sigeNotes?.sitrem_street_name||(suffix?address.slice(0,suffix.index):address),
-    number:String(row.scenario?.number||location?.number||row.sigeNotes?.sitrem_street_number||suffix?.[1]||'').trim()};
+    number:String(row.scenario?.number||location?.number||row.sigeNotes?.sitrem_street_number||suffix?.[1]||'').trim(),
+    postal:String(row.scenario?.zip||location?.zip||address.match(/\b\d{5}\b/)?.[0]||'').trim()};
 }
 function radioAddressMatches(phrase,row) {
-  const {road,number}=radioLocation(row);
+  const {road,number,postal}=radioLocation(row);
   const words=phrase.split(' ');
-  const street=radioKeywords(road);
-  const roadCode=radioWords(road).match(/(?:^|\s)([a-z]{1,2}) (\d{1,4})(?=\s|$)/)?.[0].trim();
+  const roadPattern=/(?:^|\s)(ap|cm|av|sg|cl|to|gu|m|r|a|n)\s?(\d{1,4})(?=\s|$)/;
+  const route=radioWords(road).match(roadPattern);
+  const street=radioKeywords(radioWords(road).replace(roadPattern,' '));
+  const roadCode=route&&route[1]+' '+route[2];
   let end=0;
   for (const part of street) {
     const found=words.indexOf(part,end);
@@ -3270,7 +3274,10 @@ function radioAddressMatches(phrase,row) {
     portal=portal.slice(found.length+1);
   }
   const actual=radioSplitCall(portal,number);
-  return actual!==null&&!/^(?:\d|\by\b)/.test(actual)&&!radioNumbers.has(actual.split(' ')[0]);
+  if (actual===null) return false;
+  const remaining=postal?radioSplitCall(actual.replace(/^codigo postal /,''),postal)??actual:actual;
+  const next=remaining.replace(/^y /,'').split(' ')[0];
+  return !/^\d/.test(next)&&!radioNumbers.has(next);
 }
 const radioTopics=[
   'incendio fuego llamas arde ardiendo humo quemando',
@@ -3297,7 +3304,11 @@ function radioProfile(run,row) {
   const unit=db.units.find(item=>item.id===run.unit);
   const base=opsBase(unit);
   const municipality=base?.area||'';
-  const address=[row.address,!radioWords(row.address).endsWith(radioWords(row.area))&&row.area].filter(Boolean).join(', ');
+  const segments=String(row.address||'').split(',').map(part=>part.trim()).filter(Boolean);
+  const locality=radioWords(row.area);
+  if (locality&&radioWords(segments.at(-1))===locality&&radioWords(segments.at(-2)).endsWith(locality)) segments.pop();
+  if (locality&&!radioWords(segments.at(-1)).endsWith(locality)) segments.push(row.area);
+  const address=segments.join(', ');
   const incident=row.legacyType||type(row.type)?.name||row.type;
   const data={call:run.unit,address,incident};
   if (run.agency==='samur') {
