@@ -362,7 +362,8 @@
         const stage = currentFleetStage(resource);
         const stageAction = zoneLabel && resource.isPsa && (!incident || incident.psaPatient)
             ? 'Doble clic para dar de alta el PSA en el punto'
-            : stage === 5 ? 'Doble clic para cerrar el aviso' : 'Doble clic para C' + (stage + 1);
+            : resource.manualRadioKeys ? (resource.radioKey ? 'Doble clic para marcar ' + resource.radioKey : 'En espera de clave por TETRA')
+                : stage === 5 ? 'Doble clic para cerrar el aviso' : 'Doble clic para C' + (stage + 1);
         choose.title = [resource.id, resource.status,
             (canUpdateAssignedResource(resource) || (zoneLabel && resource.isPsa)) && stageAction,
             'Clic derecho para estado de unidad'].filter(Boolean).join(' · ');
@@ -423,9 +424,9 @@
         const hospital = resource.destination || hospitalDestination(resource.hospital);
         const destination = cell(hospital?.code, 'ste-fleet-destination-cell');
         if (hospital) destination.title = hospital.name;
-        if (canUpdateAssignedResource(resource)) {
+        if (canUpdateAssignedResource(resource) && (!resource.manualRadioKeys || resource.waitingHospital && resource.hospitalRequested)) {
             destination.dataset.fleetDestination = resource.id;
-            const action = button(hospital?.code || '', 'fleetDestinationButton', resource.id);
+            const action = button(hospital?.code || (resource.waitingHospital ? 'Asignar' : ''), 'fleetDestinationButton', resource.id);
             action.className = 'ste-fleet-destination-button';
             action.title = hospital ? hospital.name : 'Doble clic para seleccionar destino';
             action.setAttribute('aria-label', 'Destino del recurso ' + (resource.number || resource.id)
@@ -433,15 +434,21 @@
             destination.replaceChildren(action);
         }
         const stages = collection(resource.stages);
-        const stageCells = Array.from({ length: 5 }, (_, i) =>
-            cell(stages[i] || '', stages[i] ? 'ste-fleet-stage ste-fleet-stage-' + (i + 1) : 'ste-fleet-stage'));
+        const stageCells = Array.from({ length: 5 }, (_, i) => {
+            const key = 'C' + (i + 1);
+            const column = cell(stages[i] || '', stages[i] ? 'ste-fleet-stage ste-fleet-stage-' + (i + 1) : 'ste-fleet-stage');
+            if (resource.manualRadioKeys && resource.radioKey === key && canUpdateAssignedResource(resource)) {
+                column.append(radioKeyButton(resource, key));
+            }
+            return column;
+        });
         const c3 = stageCells[2];
         if (collection(incident.clave29).includes(resource.id)) {
             c3.classList.add('is-clave29');
             c3.textContent = '29';
             c3.title = ['Clave 29 · Paciente no localizado', stages[2] && 'C3 ' + stages[2]].filter(Boolean).join(' · ');
             c3.setAttribute('aria-label', c3.title);
-        } else if (canUpdateAssignedResource(resource)) {
+        } else if (canUpdateAssignedResource(resource) && (!resource.manualRadioKeys || stages[2])) {
             c3.classList.add('ste-fleet-c3');
             c3.dataset.fleetClave29 = resource.id;
             c3.title = 'Doble clic para marcar Clave 29';
@@ -450,13 +457,14 @@
             action.setAttribute('aria-label', 'C3 del recurso ' + (resource.number || resource.id) + ' · Marcar Clave 29');
             c3.replaceChildren(action);
         }
-        const reset = button('C0', 'fleetReset', resource.id);
-        reset.setAttribute('aria-label', 'C0 del recurso ' + (resource.number || resource.id));
+        const markC0 = resource.manualRadioKeys && resource.radioKey === 'C0' && canUpdateAssignedResource(resource);
+        const reset = markC0 ? radioKeyButton(resource, 'C0') : button('C0', 'fleetReset', resource.id);
+        if (!markC0) reset.setAttribute('aria-label', 'C0 del recurso ' + (resource.number || resource.id));
         reset.title = 'Reiniciar operatividad del recurso';
-        reset.disabled = !session?.permissions?.operational || !canUpdateAssignedResource(resource);
-        reset.title = 'Doble clic para cerrar pacientes y pasar a C0';
+        reset.disabled = !markC0 && (resource.manualRadioKeys || !session?.permissions?.operational || !canUpdateAssignedResource(resource));
+        if (!markC0) reset.title = 'Doble clic para cerrar pacientes y pasar a C0';
         const last = cell('', 'ste-fleet-c0-cell');
-        if (!reset.disabled) last.dataset.fleetC0 = resource.id;
+        if (!reset.disabled && !markC0) last.dataset.fleetC0 = resource.id;
         last.append(reset);
         const report = cell(resource.reportNumber);
         report.dataset.fleetShortcutReport = resource.id;
@@ -471,6 +479,15 @@
             cell(incident.code), zoneLabel ? cell(incident.address) : addressCell(incident, resource.id), distanceCell, ...stageCells,
             destination, external, last);
         return row;
+    }
+
+    function radioKeyButton(resource, key) {
+        const action = button(key, 'fleetRadioKey', resource.id);
+        action.className = 'ste-fleet-radio-key';
+        action.dataset.radioKey = key;
+        action.title = 'Marcar ' + key + ' comunicada por TETRA';
+        action.setAttribute('aria-label', 'Marcar ' + key + ' del recurso ' + (resource.number || resource.id));
+        return action;
     }
 
     const fleetTable = grid.closest('table');
@@ -1467,14 +1484,15 @@
             input.disabled = destinationSaving;
         }
         destinationSave.disabled = destinationSaving || !current.value.trim();
-        destinationTetra.disabled = destinationSave.disabled || !session?.tetra;
+        destinationTetra.disabled = destinationSave.disabled || !session?.tetra || destinationTarget?.manualRadio;
+        destinationTetra.hidden = Boolean(destinationTarget?.manualRadio);
         destinationTetra.title = session?.tetra ? '' : 'Puesto configurado sin TETRA';
         destinationClose.disabled = destinationSaving;
     }
 
     function showDestination(resource) {
         if (!isVisible() || destinationDialog.open) return;
-        destinationTarget = { incidentId: resource.incident.id, resourceId: resource.id };
+        destinationTarget = { incidentId: resource.incident.id, resourceId: resource.id, manualRadio: resource.manualRadioKeys };
         destinationAttempt = null;
         destinationForm.reset();
         const previous = resource.destination || (resource.hospital && hospitalDestination(resource.hospital));
@@ -1488,7 +1506,7 @@
             destinationFields.destinationKind.value = 'other';
             destinationInputs.other.value = resource.hospital;
         }
-        destinationStatus.textContent = '';
+        destinationStatus.textContent = resource.manualRadioKeys?'Marca el destino y comunícalo por voz en la Motorola.':'';
         byId('ste-fleet-destination-context').textContent = 'Vehículo ' + (resource.number || resource.id)
             + ' · Aviso ' + resource.incident.id;
         updateDestinationControls();
@@ -1501,11 +1519,22 @@
     }
 
     function changeStage(resource, action, expectedStage = currentFleetStage(resource)) {
+        if (resource.manualRadioKeys && action === 'forward') {
+            if (resource.radioKey) markRadioKey(resource, resource.radioKey);
+            return;
+        }
         const next = expectedStage + (action === 'back' ? -1 : 1);
         const openHospital = action === 'forward' && next === 4 ? () => showDestination(resource) : undefined;
         return performResourceAction('steSamurChangeFleetStage', {
             action, expectedStage, resourceId: resource.id, incidentId: resource.incident.id
         }, 'Registrando C' + next + '…', 'C' + next + ' registrado para ' + (resource.number || resource.id) + '.', openHospital);
+    }
+
+    function markRadioKey(resource, key) {
+        if (!resource?.manualRadioKeys || resource.radioKey !== key || !canUpdateAssignedResource(resource)) return;
+        return performResourceAction('steSamurChangeFleetStage', {
+            action: 'mark_radio_key', key, resourceId: resource.id, incidentId: resource.incident.id
+        }, 'Registrando ' + key + '…', key + ' registrada para ' + (resource.number || resource.id) + '.');
     }
 
     function openBaseMenu(resource) {
@@ -1611,8 +1640,8 @@
             if (destinationTarget !== target || !destinationDialog.open) return;
             if (!result.ok) throw new Error(result.reason || 'No se ha podido guardar el destino.');
             destinationDialog.close();
-            const status = result.delivered > 0 ? 'Destino guardado y enviado por TETRA.'
-                : result.delivered === 0 ? 'Destino guardado. No hay terminales TETRA disponibles en el recurso.' : 'Destino guardado.';
+            const status = result.message || (result.delivered > 0 ? 'Destino guardado y enviado por TETRA.'
+                : result.delivered === 0 ? 'Destino guardado. No hay terminales TETRA disponibles en el recurso.' : 'Destino guardado.');
             feedback(status);
             refresh();
         } catch (error) {
@@ -1671,7 +1700,7 @@
             }
             if (!resource?.incident) return openUnit(resource);
             if (!canUpdateAssignedResource(resource) || choosingIncident) return;
-            if (currentFleetStage(resource) === 5) openPatientClosure(resource);
+            if (currentFleetStage(resource) === 5 && !resource.manualRadioKeys) openPatientClosure(resource);
             else changeStage(resource, 'forward');
         }
     });
@@ -2217,6 +2246,9 @@
         }
         if (data.fleetDestinationButton && event.detail === 0 && !choosingIncident) {
             return openDestination(resources.find(item => item.id === data.fleetDestinationButton));
+        }
+        if (data.fleetRadioKey && !choosingIncident) {
+            return markRadioKey(resources.find(item => item.id === data.fleetRadioKey), data.radioKey);
         }
         if (data.fleetClave29Button && event.detail === 0 && !choosingIncident) {
             return askClave29(resources.find(item => item.id === data.fleetClave29Button));

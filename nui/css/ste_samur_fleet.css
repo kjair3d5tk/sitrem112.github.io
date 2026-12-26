@@ -338,6 +338,18 @@
 .ste-fleet-stage-3 { background: #9cdb75; color: #243d21; }
 .ste-fleet-stage-4 { background: #e09ddd; color: #48223c; }
 .ste-fleet-stage-5 { background: #bcb2e0; color: #342753; }
+.ste-fleet-radio-key {
+    min-width: 24px;
+    padding: 1px 3px;
+    border: 1px solid #797347;
+    border-radius: 2px;
+    background: #fff3a7;
+    color: #302803;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ste-fleet-radio-key:is(:hover, :focus-visible) { background: #ffe478; }
 
 .ste-fleet-tools,
 .ste-fleet-filters,
