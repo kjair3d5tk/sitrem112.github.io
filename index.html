@@ -523,6 +523,9 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .radio-instructions:empty,.radio-role:empty{display:none}
 .radio-report[hidden],.radio-coding[hidden],.radio-incident:empty,[data-samur-shift][hidden]{display:none}
 .radio-status{min-height:44px;background:#172842;border:1px solid #3c526b;border-radius:6px;padding:8px 10px}
+.radio-correction[hidden]{display:none}
+.radio-correction{display:grid;gap:6px;color:#d9e8fb;font-size:13px}
+.radio-correction textarea{width:100%;padding:7px;resize:vertical;font:inherit;color:#132b44;background:#fff;border:1px solid #80a7cc;border-radius:4px}
 @container(max-width:470px){.mdt-radio{grid-template-columns:110px minmax(0,1fr);gap:10px;padding:8px}}
 @container(max-width:320px){.mdt-radio{grid-template-columns:80px minmax(0,1fr);gap:8px}}
 
@@ -3047,6 +3050,10 @@ function opsNativeWrite(agencyId,endpoint,data) {
     if (state.reservations) state.reservations=state.reservations.filter(entry=>!callsigns.includes(entry.callsign));
     notify(tetra?'Aviso enviado por TETRA · Pendiente de Clave 1':'Despacho pendiente de transmisión por radio');
     persist();
+    if (agencyId==='samur'&&!tetra&&endpoint==='steSamurAssignFleet') {
+      const assigned=opsRun(resources[0]);
+      if (assigned) radioOpen(assigned.id);
+    }
     return {ok:true,status:'ACTIVO',channel:tetra?'tetra':'voice',assigned:callsigns,assignments:opsAssignments(row,agencyId),incident:legacyCase(row)};
   }
   if (endpoint==='steSamurSetFleetDestination') {
@@ -4035,7 +4042,7 @@ function radioAddressMatches(phrase,row) {
 }
 // El operador puede dictar la tipificación al final de la segunda transmisión.
 function samurSpokenOrder(words) {
-  const match=words.match(/^(.+?) (?:se trata de|es|codigos?|tipificacion|codificacion)(?: un| una| el)? (.+)$/);
+  const match=words.match(/^(.+?) (?:se trata(?: de)?|es|codigos?|tipificacion|codificacion)(?: un(?! (?:punto|coma|con) )| una| el)? (.+)$/);
   if (!match) return null;
   const spoken=match[2].replace(/^(?:codigo |samur )+/,'').replace(/^(?:a ese|a s) /,'as ');
   const prefix=spoken.startsWith('as ')?'AS-':'';
@@ -4044,6 +4051,24 @@ function samurSpokenOrder(words) {
   if (numbers.some(value=>value===undefined)) return null;
   const code=prefix+numbers.join('.');
   return samurIncidentCodes.has(code)?{address:match[1],code}:null;
+}
+// En un canal seleccionado, el número identifica a la unidad aunque el motor pierda «SAMUR».
+function samurContactMatches(words,call) {
+  const name=words.replace(/ (?:de |desde |del )?(?:la )?(?:central|cisem)$/,'');
+  if (name&&samurStripCall(name,call)==='') return true;
+  const number=/^(?:SAMUR|ALFA)-(\d+)$/.exec(call)?.[1];
+  if (!number) return false;
+  if (radioCallMatches(name,number)) return true;
+  // Solo tolerar un prefijo desconocido si se oyó Central y coincide todo el número.
+  if (name===words||!call.startsWith('SAMUR-')) return false;
+  const parts=name.split(' ');
+  for (let i=0;i<Math.min(parts.length,2);i++) {
+    const word=parts[i];
+    if (!/^[a-z]+$/.test(word)||radioNumbers.has(word)||samurCommandName.test(word)
+        ||/^(?:alfa|alba|central|clave|aviso|no|anula|cancela|unidad|mil|y)$/.test(word)) break;
+    if (radioCallMatches(parts.slice(i+1).join(' '),number)) return true;
+  }
+  return false;
 }
 function samurStripCall(phrase,call) {
   let payload=phrase;
@@ -4224,8 +4249,7 @@ function radioUnderstood(spoken,run,exchange) {
   let match,payload;
   switch (step) {
     case 'samurContact':
-      match=words.match(/^(.+?) de (?:central|cisem)$/);
-      return !!match&&samurStripCall(match[1],call)==='';
+      return samurContactMatches(words,call);
     case 'summaContact':
       match=words.match(/^(.+?) de(?:l)? centro(?: coordinador)?$/);
       return !!match&&radioCallMatches(match[1],call);
@@ -4255,8 +4279,7 @@ function radioUnderstood(spoken,run,exchange) {
       match=words.match(/^adelante(?: para)?(?: (.+))?$/);
       if (!match) return false;
       if (!match[1]||radioCallMatches(match[1],call)) return true;
-      const shortCall=run.agency==='samur'&&/^(?:SAMUR|ALFA)-(\d+)$/.exec(call)?.[1];
-      return Boolean(shortCall&&radioCallMatches(match[1],shortCall));
+      return run.agency==='samur'&&samurContactMatches(match[1],call);
     case 'hospitalOrder':
       return !!radioHospital(spoken,call);
     case 'dutyBase':
@@ -4388,8 +4411,13 @@ function radioRefresh() {
   const exchange=picked&&radioExchange(picked);
   if (radioIncoming&&picked?.id!==radioIncoming) window.speechSynthesis?.cancel();
   if (picked) model.dataset.tuned=picked.id;
-  if (model.dataset.runId!==(picked?.id||'')&&model.dataset.listening==='dispatch') radioRecognition?.abort();
+  if (model.dataset.runId!==(picked?.id||'')) {
+    if (model.dataset.listening==='dispatch') radioRecognition?.abort();
+    if (picked) model.querySelector('.radio-status').textContent='En escucha';
+  }
   model.dataset.runId=picked?.id||'';
+  const correction=model.querySelector('.radio-correction');
+  if (correction.dataset.run!==model.dataset.runId||correction.dataset.step!==exchange?.step) correction.hidden=true;
   const agency=picked?.agency||'';
   if (model.dataset.agency!==agency) {
     model.dataset.agency=agency;
@@ -4484,6 +4512,41 @@ function radioVoiceMode(model) {
   model.querySelector('.radio-voice-mode').textContent=radioUseLocalVoice?'Usar voz del navegador':'Usar voz local';
 }
 
+function radioReview(model,run,exchange,heard) {
+  const form=model.querySelector('.radio-correction');
+  const status=model.querySelector('.radio-status');
+  const input=form.elements.transcript;
+  form.dataset.run=run.id;
+  form.dataset.step=exchange.step;
+  form.hidden=false;
+  input.value=heard;
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if (form.hidden||radioBusy()||model.dataset.runId!==run.id) return;
+    const phrase=input.value.trim();
+    if (!radioUnderstood(phrase,run,exchange)) {
+      status.textContent='Sigue sin coincidir. '+form.dataset.hint;
+      return;
+    }
+    form.hidden=true;
+    radioHandlePhrase(model,run,exchange,phrase);
+  };
+  let hint='Revisa la instrucción del canal.';
+  if (exchange.step==='samurContact') {
+    const call=exchange.profile.call;
+    const number=/^(?:SAMUR|ALFA)-(\d+)$/.exec(call)?.[1];
+    hint='Comprueba el indicativo '+call+'.'+(number?' Puedes decir solo «'+number+'».':'');
+  } else if (exchange.step==='samurOrder') {
+    const order=samurSpokenOrder(radioWords(heard).replace(/\s+cambio$/,''));
+    const code=opsCase(run.caseId)?.samurCode;
+    if (!order) hint='Falta una tipificación SAMUR válida al final. Di «se trata de un…» y el número.';
+    else if (code&&order.code!==code) hint='Se oyó '+order.code+' y el aviso está tipificado como '+code+'.';
+    else hint='Comprueba el indicativo, la calle, el portal y el municipio.';
+  }
+  form.dataset.hint=hint;
+  status.textContent='Transmisión sin confirmar. '+hint;
+  input.scrollIntoView({block:'nearest'});
+}
 function radioPTT(model,test=false) {
   const status=model.querySelector('.radio-status');
   if (radioRecognition) {
@@ -4501,7 +4564,7 @@ function radioPTT(model,test=false) {
   const recognition=new Recognizer();
   recognition.lang='es-ES';
   recognition.continuous=true;
-  recognition.maxAlternatives=3;
+  recognition.maxAlternatives=5;
   recognition.interimResults=true;
 
   const label=model.querySelector(test?'.radio-voice-test':'.radio-ptt-label');
@@ -4537,10 +4600,10 @@ function radioPTT(model,test=false) {
     if (test) {status.textContent='Micrófono verificado. Se oyó «'+heard+'».';return;}
     const phrase=candidates.find(spoken=>radioUnderstood(spoken,run,exchange));
     if (phrase) radioHandlePhrase(model,run,exchange,phrase);
-    else status.textContent='Transmisión sin confirmar. Se oyó «'+heard+'». '+(exchange.step==='samurContact'
-      ? 'Llama a la unidad con «'+exchange.prompt+'» y espera a que diga «Adelante».'
-      : exchange.step==='samurOrder'?'Comprueba la calle, el portal y la tipificación SAMUR. Termina con «se trata de un…» y el número.':'Revisa el indicativo o los datos del aviso.');
+    else if (run.agency==='samur') radioReview(model,run,exchange,heard);
+    else status.textContent='Transmisión sin confirmar. Se oyó «'+heard+'». Revisa el indicativo o los datos del aviso.';
   }
+  model.querySelector('.radio-correction').hidden=true;
   radioRecognition=recognition;
   model.dataset.listening=test?'test':'dispatch';
   label.textContent=test?'Terminar prueba':'Terminar transmisión';
@@ -4626,6 +4689,8 @@ function mountRadio(screen) {
     +'<button type="button" class="button secondary radio-coding" hidden>Tipificar aviso</button>'
     +'<button type="button" data-radio-ptt class="button primary">'+ico('mic')+' <span class="radio-ptt-label">Pulsar para hablar</span></button>'
     +'<p class="radio-status" role="status">En escucha</p>'
+    +'<form class="radio-correction" hidden><label>Corrige lo que se oyó<textarea name="transcript" rows="3" required maxlength="500"></textarea></label>'
+    +'<button type="submit" class="button secondary">Confirmar corrección</button></form>'
     +'<button type="button" class="button secondary radio-voice-test">Probar micrófono</button>'
     +'<button type="button" class="button secondary radio-voice-mode">Usar voz local</button></div></section>';
   const model=screen.querySelector('#mdt-radio');
