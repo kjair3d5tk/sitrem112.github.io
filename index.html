@@ -4002,8 +4002,8 @@ function radioLocation(row) {
     number:String(row.scenario?.number||location?.number||row.sigeNotes?.sitrem_street_number||commaAddress?.[2]||suffix?.[1]||'').trim(),
     postal:String(row.scenario?.zip||location?.zip||address.match(/\b\d{5}\b/)?.[0]||'').trim()};
 }
-function radioAddressMatches(phrase,row) {
-  const {road,number,postal}=radioLocation(row);
+function radioAddressMatches(phrase,row,agency) {
+  const {road,number,postal}=agency==='summa'?summaRadioLocation(row):radioLocation(row);
   const words=phrase.split(' ');
   const roadPattern=/(?:^|\s)(ap|cm|av|sg|cl|to|gu|m|r|a|n)\s?(\d{1,4})(?=\s|$)/;
   const route=radioWords(road).match(roadPattern);
@@ -4126,6 +4126,22 @@ function radioIncidentMatches(phrase,row) {
   return known.some(word=>said.some(value=>stem(word)===stem(value))
     ||radioTopics.some(group=>group.includes(word)&&said.some(value=>group.includes(value))));
 }
+function summaRadioLocation(row) {
+  const {road,number,postal}=radioLocation(row);
+  const location=row.sigeNotes?.direccion_regional;
+  const postalTown=String(row.address||'').match(/(?:^|,)\s*\d{5}\s+([^,]+)/)?.[1];
+  const town=String(row.area||location?.municipality||row.sigeNotes?.municipio||postalTown||'').trim();
+  const names=town.split(/\s*[-–—]\s*/);
+  // Algunas vías identifican el núcleo entre paréntesis, por ejemplo «Calle de la Iglesia (Navas)».
+  const district=road.match(/\(([^()]+)\)$/)?.[1];
+  const districtName=district&&names.find(name=>radioWords(name)===radioWords(district));
+  const locality=districtName||names[0];
+  const street=districtName?road.slice(0,road.lastIndexOf('(')).trim():road;
+  const place=[street.toUpperCase(),number].filter(Boolean).join(', ');
+  const address=locality&&!radioWords(place).endsWith(' en '+radioWords(locality))
+    ? [place,'en '+locality.toUpperCase()].filter(Boolean).join(', '):place;
+  return {road:street,number,postal,address};
+}
 function radioProfile(run,row) {
   const unit=db.units.find(item=>item.id===run.unit);
   const base=opsBase(unit);
@@ -4143,6 +4159,7 @@ function radioProfile(run,row) {
     return data;
   }
   if (run.agency==='summa') {
+    data.address=summaRadioLocation(row).address||address;
     data.station='Centro';
     return data;
   }
@@ -4290,7 +4307,7 @@ function radioUnderstood(spoken,run,exchange) {
       payload=match?.[1];
       break;
   }
-  return !!payload&&radioAddressMatches(payload,row)&&radioIncidentMatches(payload,row);
+  return !!payload&&radioAddressMatches(payload,row,run.agency)&&radioIncidentMatches(payload,row);
 }
 function radioSelectable(run) {
   const row=opsCase(run.caseId);
