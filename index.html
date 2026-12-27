@@ -3862,6 +3862,7 @@ radioNumbers.set('un',1);
 const radioLetters=Object.fromEntries('alfa bravo charlie delta eco foxtrot golf hotel india juliet kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu'.split(' ').map((word,i)=>[word,String.fromCharCode(97+i)]));
 Object.assign(radioLetters,{eme:'m',ene:'n',uve:'v',be:'b',ce:'c',de:'d',te:'t',pe:'p',erre:'r',ese:'s'});
 const radioWords=text=>norm(text).replace(/[^a-z0-9]+/g,' ').replace(/\balpha\b/g,'alfa').trim();
+const samurRadioPrefix=/^(?:samur|sabor|sam ?our|sam ur)(?= |\d|$)/;
 function radioNumber(value) {
   const words=value.split(/\s+/).filter(word=>word!=='y');
   if (!words.length||words.some(word=>!/^(\d+|mil)$/.test(word)&&!radioNumbers.has(word))) return null;
@@ -3880,10 +3881,13 @@ function radioNumber(value) {
   return total+part;
 }
 function radioCallMatches(spoken,call) {
-  const words=radioWords(spoken).split(' ').filter(word=>word!=='punto'&&word!=='guion');
-  const compact=radioWords(call).replaceAll(' ','');
+  const expected=radioWords(call);
+  const candidate=radioWords(spoken);
+  const recognized=/^samur(?= |\d|$)/.test(expected)?candidate.replace(samurRadioPrefix,'samur'):candidate;
+  const words=recognized.split(' ').filter(word=>word!=='punto'&&word!=='guion');
+  const compact=expected.replaceAll(' ','');
   if (words.join('')===compact) return true;
-  const parts=radioWords(call).match(/[a-z]+|\d+/g)||[];
+  const parts=expected.match(/[a-z]+|\d+/g)||[];
   function compare(wordIndex,partIndex) {
     if (partIndex===parts.length) return wordIndex===words.length;
     const part=parts[partIndex];
@@ -3961,7 +3965,7 @@ function radioAddressMatches(phrase,row) {
 function samurRadioOrder(words,row,call) {
   const town=radioWords(row.area);
   const called=radioSplitCall(words,call);
-  if (called===null&&/^(?:alfa|samur)(?:\b|\d)/.test(words)) return false;
+  if (called===null&&(/^alfa(?= |\d|$)/.test(words)||samurRadioPrefix.test(words))) return false;
   const payload=called??words;
   const spokenTown=' '+town+' ';
   const location=' '+payload+' ';
