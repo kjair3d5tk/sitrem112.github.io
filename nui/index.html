@@ -703,8 +703,10 @@
                                                 <section id="ste-fleet-tas" role="tabpanel" aria-labelledby="ste-fleet-tab-tas" hidden><dl id="ste-fleet-detail-fields"></dl></section>
                                                 <section id="ste-fleet-samur" role="tabpanel" aria-labelledby="ste-fleet-tab-samur">
                                                     <form id="ste-fleet-incident-form" autocomplete="off" hidden>
+                                                        <p id="ste-fleet-code-context"></p>
                                                         <label id="ste-fleet-code-field">Código SAMUR <input id="ste-fleet-code-edit" type="text" list="ste-fleet-code-options" placeholder="Buscar por código o descripción" maxlength="160"></label>
                                                         <datalist id="ste-fleet-code-options"></datalist>
+                                                        <output id="ste-fleet-code-label" for="ste-fleet-code-edit"></output>
                                                         <label>Comentario <textarea id="ste-fleet-comment" placeholder="Escribe un comentario para la dotación" maxlength="1000" rows="5"></textarea></label>
                                                         <button type="submit" class="ste-fleet-button" id="ste-fleet-save-incident">Guardar</button>
                                                     </form>
@@ -2263,7 +2265,7 @@
     <script src="js/ste_samur_close_reasons.js?v=1"></script>
     <script src="js/ste_samur_close.js?v=2"></script>
     <script src="js/ste_samur_zones.js?v=alto-zonas-1"></script>
-    <script src="js/ste_samur_fleet.js?v=ste-cerca-radio"></script>
+    <script src="js/ste_samur_fleet.js?v=codificacion-samur"></script>
     <script src="js/ste_samur_board.js?v=operativa6"></script>
     <script src="js/ste_samur.js?v=dotaciones-ste-1"></script>
     <script src="js/diccionario_112.js?v=agencias-mdt-v2"></script>

@@ -2665,12 +2665,13 @@ function opsSummaCase(row) {
 function opsSummaNotes(row) {
   return row.notes.map((note,index)=>({id:String(index+1),text:note.text,createdAt:note.time,createdAtEpoch:note.at||index,author:note.user}));
 }
-const samurIncidentCodes=new Set((window.MdtMadridSamurIncidentCodes||[]).map(entry=>entry.code));
+const samurIncidentCodes=new Map((window.MdtMadridSamurIncidentCodes||[]).map(entry=>[entry.code,entry.label]));
 function opsSteCase(row) {
   const item=legacyCase(row);
   const care=medicalSummary(row);
   const location=casePosition(row);
-  return {...item,care,id:String(item.id),code:row.samurCode||item.tipo,time:row.time,area:row.area,alertant:item.nombre_alertante,
+  return {...item,care,id:String(item.id),code:row.samurCode||'',samurType:samurIncidentCodes.get(row.samurCode)||'',
+    time:row.time,area:row.area,alertant:item.nombre_alertante,
     assignmentIds:(row.dispatches||[]).filter(x=>x.agency==='samur'&&!x.finished).map(x=>x.unit),address:row.address,
     district:row.sigeNotes?.samurDistrict||row.area,municipality:row.area,type:item.tipo,description:row.description,
     priority:row.priority,transportNeeded:care?.transport??row.scenario?.transport===true,phone:item.telefono_alertante,caller:item.nombre_alertante,
@@ -3053,10 +3054,12 @@ function opsNativeWrite(agencyId,endpoint,data) {
         if (Object.hasOwn(data,source)) row.summaData[key]=fieldText(data[source],1000);
       }
     } else if (action==='edit'||endpoint==='steSamurEditFleetIncident'||endpoint==='sitremSummaUpdateCallDetails') {
-      if (endpoint==='steSamurEditFleetIncident'&&data.code) {
+      if (endpoint==='steSamurEditFleetIncident'&&(data.code||data.removeCode===true)) {
         if (['Archivado','Finalizado'].includes(row.status)||isAgencyFinished(previewAgencyState(row,'samur'))) return reject('El aviso está cerrado.');
-        if (!samurIncidentCodes.has(data.code)) return reject('Selecciona un código SAMUR del catálogo.');
-        row.samurCode=data.code;
+        if (data.code) {
+          if (!samurIncidentCodes.has(data.code)) return reject('Selecciona un código SAMUR del catálogo.');
+          row.samurCode=data.code;
+        } else delete row.samurCode;
       }
       const submittedArea=fieldText(data.municipality||data.municipio);
       if (agencyId==='samur'&&submittedArea&&!window.mdtMadridCatalog.isCapital(submittedArea)) return reject(samurCoverageMessage);
@@ -4026,7 +4029,8 @@ function radioExchange(run) {
     if (run.radioStep==='order') return {step:'parkOrder',profile,prompt:'Saquen '+kind+', la '+vehicle+', a '+address+'. Es un aviso de '+incident};
     return {step:'parkContact',profile,prompt:park+' de CECOP'};
   }
-  return {step:'samurOrder',profile,prompt:call+' de CENTRAL, aviso en '+address+'. '+incident};
+  if (run.radioStep==='order') return {step:'samurOrder',profile,prompt:call+', aviso en '+address+'. '+incident};
+  return {step:'samurContact',profile,prompt:call+' de CENTRAL'};
 }
 function radioUnderstood(spoken,run,exchange) {
   const words=radioWords(spoken).replace(/\s+cambio$/,'');
@@ -4035,6 +4039,9 @@ function radioUnderstood(spoken,run,exchange) {
   const row=opsCase(run.caseId);
   let match,payload;
   switch (step) {
+    case 'samurContact':
+      match=words.match(/^(.+?) de (?:central|cisem)$/);
+      return !!match&&radioCallMatches(match[1],call);
     case 'summaContact':
       match=words.match(/^(.+?) de(?:l)? centro(?: coordinador)?$/);
       return !!match&&radioCallMatches(match[1],call);
@@ -4059,7 +4066,12 @@ function radioUnderstood(spoken,run,exchange) {
       break;
     case 'samurOrder':
       match=words.match(/^(.+?) de (?:central|cisem) (.+)$/);
-      if (match&&radioCallMatches(match[1],call)) payload=match[2];
+      if (match) {
+        if (radioCallMatches(match[1],call)) payload=match[2];
+      } else {
+        payload=radioSplitCall(words,call);
+        if (payload===null&&/^(?:aviso|paso|les paso|os paso|activ\w*|acud\w*|dirij\w*|calle|avenida|paseo|plaza|carretera)\b/.test(words)) payload=words;
+      }
       break;
     case 'dutyContact':
     case 'report':
@@ -4224,9 +4236,9 @@ function radioHandlePhrase(model,run,expected,spoken) {
     const {step,profile:{call,park}}=expected;
     let reply='';
     let detail='';
-    if (step==='summaContact'||step==='parkContact') {
+    if (step==='samurContact'||step==='summaContact'||step==='parkContact') {
       current.radioStep='order';
-      reply=step==='summaContact'?'Adelante para '+call+'.':'Adelante.';
+      reply=step==='parkContact'?'Adelante.':'Adelante para '+call+'.';
     } else if (step==='report') {
       reply=radioUnitReport(current);
       if (current.agency==='cbcm') current.radioReport.confirm=true;
@@ -4328,7 +4340,9 @@ function radioPTT(model,test=false) {
     if (test) {status.textContent='Micrófono verificado. Se oyó «'+heard+'».';return;}
     const phrase=candidates.find(spoken=>radioUnderstood(spoken,run,exchange));
     if (phrase) radioHandlePhrase(model,run,exchange,phrase);
-    else status.textContent='Transmisión sin confirmar. Se oyó «'+heard+'». Revisa el indicativo o los datos del aviso.';
+    else status.textContent='Transmisión sin confirmar. Se oyó «'+heard+'». '+(exchange.step==='samurContact'
+      ? 'Llama a la unidad con «'+exchange.prompt+'» y espera a que diga «Adelante».'
+      : 'Revisa el indicativo o los datos del aviso.');
   }
   radioRecognition=recognition;
   model.dataset.listening=test?'test':'dispatch';
@@ -5540,7 +5554,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    const revision=id==='ste'?'ste-cerca-radio':id==='sucede'?'visor-samur':['sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
+    const revision=id==='ste'?'codificacion-samur':id==='sucede'?'visor-samur':['sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
     frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=${revision}`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);

@@ -48,6 +48,7 @@
     const dialog = byId('ste-fleet-detail');
     const incidentForm = byId('ste-fleet-incident-form');
     const codeEdit = byId('ste-fleet-code-edit');
+    const codeLabel = byId('ste-fleet-code-label');
     const observation = byId('ste-fleet-comment');
     const saveIncident = byId('ste-fleet-save-incident');
     const assignmentBar = byId('ste-fleet-assignment');
@@ -290,6 +291,19 @@
         });
     }
 
+    function incidentCodeCell(incident) {
+        const code = cell();
+        if (!session?.permissions?.dispatch || incident.closed || incident.declined) {
+            code.textContent = incident.code || '—';
+            return code;
+        }
+        const edit = button(incident.code || 'Tipificar', 'fleetEditCode', incident.id);
+        edit.title = [incident.samurType, 'Editar código SAMUR'].filter(Boolean).join(' · ');
+        edit.setAttribute('aria-label', 'Editar código SAMUR del aviso ' + incident.id);
+        code.append(edit);
+        return code;
+    }
+
     function renderInbox() {
         const canDispatch = session?.permissions?.dispatch === true;
         const canTrash = canManageTrash();
@@ -329,7 +343,7 @@
                 commentCell.title = [care.details, care.coverage, care.pending, care.bonus, care.transportLabel].filter(Boolean).join('\n');
             }
             row.append(first, cell(incident.priority ?? index + 1), cell(incident.manual ? '' : '112', 'ste-fleet-tas-tag'),
-                cell(incident.time), cell(incident.code), addressCell(incident), cell(incident.district),
+                cell(incident.time), incidentCodeCell(incident), addressCell(incident), cell(incident.district),
                 cell(incident.caller), commentCell, idCell);
             if (care) {
                 row.cells[1].append(node('small', care.severity, 'ste-fleet-severity'));
@@ -518,7 +532,7 @@
             external.title = 'Doble clic para consultar el suceso 112';
         }
         row.append(number, location, spacer, notice, report,
-            cell(incident.code), zoneLabel ? cell(incident.address) : addressCell(incident, resource.id), distanceCell, ...stageCells,
+            incidentCodeCell(incident), zoneLabel ? cell(incident.address) : addressCell(incident, resource.id), distanceCell, ...stageCells,
             destination, external, last);
         return row;
     }
@@ -716,8 +730,10 @@
 
     function renderDetail(incident, source112 = false) {
         byId('ste-fleet-detail-title').textContent = (source112 ? 'Suceso 112 ' : 'Aviso TAS ') + incident.id;
+        byId('ste-fleet-code-context').textContent = [incident.address, incident.type].filter(Boolean).join(' · ');
         const data = [
-            ['Hora', incident.time], ['Código', incident.code], ['Tipificación', incident.type],
+            ['Hora', incident.time], ['Código SAMUR', incident.code || 'Sin tipificar'], ['Tipificación SAMUR', incident.samurType],
+            ['Motivo del aviso', incident.type],
             ['Dirección', incident.address], ['Distrito', incident.district], ['Demandante', incident.caller],
             ['Teléfono', incident.phone], ['Referencia 112', source112 && incident.source112],
             ['Estado', incident.status], ['Clave 29', collection(incident.clave29).join(', ')],
@@ -803,6 +819,7 @@
         incidentForm.hidden = false;
         selectDetailTab(action === 'tas' || action === '112' ? 'tas' : 'samur');
         codeEdit.value = incident.code || '';
+        codeLabel.textContent = incident.samurType || '';
         codeEdit.disabled = observation.disabled = saveIncident.disabled = true;
         observation.value = '';
         if (!dialog.open) dialog.showModal();
@@ -814,11 +831,13 @@
             renderDetail(detailIncident, action === '112');
             renderHistory(result.comments, result.reportComments);
             codeEdit.value = detailIncident.code || '';
+            codeLabel.textContent = detailIncident.samurType || '';
             const canComment = !detailIncident.closed && !detailIncident.declined;
             codeEdit.disabled = !canComment || action === '112' || !permissions?.dispatch;
             observation.disabled = saveIncident.disabled = !canComment;
             detailFeedback(canComment ? '' : 'El aviso está en modo de consulta.');
-            if (canComment && action === 'comment') observation.focus();
+            if (!codeEdit.disabled && action === 'edit') codeEdit.focus();
+            else if (canComment && action === 'comment') observation.focus();
         } catch (error) {
             if (current === detailVersion && dialog.open) detailFeedback(error.message, true);
         }
@@ -828,14 +847,15 @@
         event.preventDefault();
         if (savingIncident || !detailIncident || saveIncident.disabled) return;
         const current = detailVersion;
-        const code = codeEdit.disabled || codeEdit.value.trim() === (detailIncident.code || '') ? '' : codeEdit.value.trim();
+        const code = codeEdit.value.trim();
+        const codeChanged = !codeEdit.disabled && code !== (detailIncident.code || '');
         const comment = observation.value.trim();
-        if (code && !collection(window.MdtMadridSamurIncidentCodes).some(entry => entry.code === code)) {
+        if (codeChanged && code && !collection(window.MdtMadridSamurIncidentCodes).some(entry => entry.code === code)) {
             detailFeedback('Selecciona un código SAMUR del catálogo.', true);
             codeEdit.focus();
             return;
         }
-        if (!code && !comment) {
+        if (!codeChanged && !comment) {
             detailFeedback('Introduce una observación o cambia el código.', true);
             return;
         }
@@ -843,11 +863,12 @@
         saveIncident.disabled = true;
         detailFeedback('Guardando aviso…');
         try {
-            const result = await request('steSamurEditFleetIncident', { incidentId: detailIncident.id, code, comment });
+            const result = await request('steSamurEditFleetIncident', { incidentId: detailIncident.id, comment,
+                ...(codeChanged ? (code ? { code } : { removeCode: true }) : {}) });
             if (current !== detailVersion || !dialog.open) return;
             if (!result.ok) throw new Error(result.reason || 'No se ha podido guardar el aviso.');
             dialog.close();
-            feedback(code ? 'Aviso TAS actualizado.' : 'Comentario guardado.');
+            feedback(codeChanged ? (code ? 'Código SAMUR guardado.' : 'Aviso sin tipificar.') : 'Comentario guardado.');
             refresh();
         } catch (error) {
             if (current === detailVersion && dialog.open) detailFeedback(error.message, true);
@@ -857,6 +878,11 @@
                 saveIncident.disabled = false;
             }
         }
+    });
+
+    codeEdit.addEventListener('input', () => {
+        const code = codeEdit.value.trim();
+        codeLabel.textContent = collection(window.MdtMadridSamurIncidentCodes).find(entry => entry.code === code)?.label || '';
     });
 
     for (const entry of collection(window.MdtMadridSamurIncidentCodes)) {
@@ -2346,6 +2372,11 @@
             if (event.detail === 0) openTetra();
             return;
         }
+        if (data.fleetEditCode) {
+            if (assignmentIncidentId) cancelPendingAssignment();
+            if (choosingIncident) setEditMode(false);
+            return showDetail(data.fleetEditCode, 'edit');
+        }
         if (data.fleetObservation) {
             if (assignmentIncidentId) cancelPendingAssignment();
             if (choosingIncident) setEditMode(false);
@@ -2456,7 +2487,7 @@
     byId('ste-fleet-inbox-work').addEventListener('dblclick', event => {
         const row = event.target.closest('[data-fleet-incident]');
         if (row) {
-            if (!dialog.open) showDetail(row.dataset.fleetIncident);
+            if (!dialog.open) showDetail(row.dataset.fleetIncident, 'edit');
         } else if (!event.target.closest('thead')) {
             openManualIncident();
         }
