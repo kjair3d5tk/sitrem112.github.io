@@ -654,6 +654,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
   <link rel="stylesheet" href="nui/vendor/leaflet/leaflet.css"><script src="nui/vendor/leaflet/leaflet.js"></script><script src="nui/web/madrid-catalog.js?v=samur-madrid"></script><script src="nui/web/madrid-map.js?v=modo2"></script>
   <noscript>Activa JavaScript en tu navegador para abrir el escritorio de demostración.</noscript>
   <script src="nui/js/samur_incident_codes.js?v=1"></script>
+  <script src="nui/web/radio-voz.js?v=voz-local"></script>
   <script>const agencies = [
   {id:'owner', name:'Administración general', short:'Propietario', user:'propietario', key:'MDT-Ensayo-84!', icon:'shield-lock', color:'gold'},
   {id:'112', name:'Madrid 112', short:'Madrid 112', user:'operador.112', icon:'headset', color:'blue'},
@@ -3834,8 +3835,9 @@ function radioCallMatches(spoken,call) {
     const numeric=/^\d+$/.test(part);
     for (let end=wordIndex+1;end<=Math.min(words.length,wordIndex+7);end++) {
       const phrase=words.slice(wordIndex,end);
-      const matches=numeric?radioNumber(phrase.join(' '))===Number(part):phrase.join('')===part
-        ||phrase.map(word=>radioLetters[word]||word).join('')===part;
+      const matches=numeric
+        ? radioNumber(phrase.join(' '))===Number(part)||phrase.join('')===part
+        : phrase.join('')===part||phrase.map(word=>radioLetters[word]||word).join('')===part;
       if (matches&&compare(end,partIndex+1)) return true;
     }
     return false;
@@ -4190,6 +4192,7 @@ function radioRefresh() {
   const exchange=picked&&radioExchange(picked);
   if (radioIncoming&&picked?.id!==radioIncoming) window.speechSynthesis?.cancel();
   if (picked) model.dataset.tuned=picked.id;
+  if (model.dataset.runId!==(picked?.id||'')&&model.dataset.listening==='dispatch') radioRecognition?.abort();
   model.dataset.runId=picked?.id||'';
   const agency=picked?.agency||'';
   if (model.dataset.agency!==agency) {
@@ -4267,49 +4270,106 @@ function radioHandlePhrase(model,run,expected,spoken) {
     if (reply) void radioTransmit(reply);
   });
 }
-function radioPTT(model) {
-  const status=model.querySelector('[role=status]');
+const radioBrowserVoice=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
+let radioUseLocalVoice=Boolean(window.MdtLocalVoice);
+function radioVoiceMode(model) {
+  model.querySelector('.radio-voice-mode').textContent=radioUseLocalVoice?'Usar voz del navegador':'Usar voz local';
+}
+
+function radioPTT(model,test=false) {
+  const status=model.querySelector('.radio-status');
   if (radioRecognition) {
     radioRecognition.stop();
     return;
   }
   if (radioBusy()) {status.textContent='El canal está ocupado. Espera al final de la transmisión.';return;}
-  const run=radioEntries().find(item=>item.id===model.dataset.runId);
-  if (!run) return;
-  const exchange=radioExchange(run);
-  const Recognizer=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if (!Recognizer) {status.textContent='Este navegador no ofrece reconocimiento de voz.';return;}
+  const run=test?null:radioEntries().find(item=>item.id===model.dataset.runId);
+  if (!test&&!run) return;
+  const exchange=run&&radioExchange(run);
+  const local=radioUseLocalVoice;
+  const Recognizer=local?window.MdtLocalVoice:radioBrowserVoice();
+  if (!Recognizer) {status.textContent='El navegador no ofrece este modo de reconocimiento.';return;}
   const recognition=new Recognizer();
   recognition.lang='es-ES';
+  recognition.continuous=true;
   recognition.maxAlternatives=3;
-  recognition.interimResults=false;
-  radioRecognition=recognition;
-  model.dataset.listening='true';
-  status.textContent='Escuchando…';
-  let gotResult=false;
-  recognition.onresult=event=>{
-    if (gotResult||model!==radioPanel()) return;
-    gotResult=true;
-    const alternatives=Array.from(event.results[event.resultIndex]||[]);
-    const phrase=alternatives.find(item=>radioUnderstood(item.transcript,run,exchange));
-    if (!phrase) {
-      status.textContent='Transmisión sin confirmar. '+(alternatives[0]?.transcript?'Se oyó «'+alternatives[0].transcript+'». ':'')+'Revisa el indicativo o los datos del aviso.';
+  recognition.interimResults=true;
+
+  const label=model.querySelector(test?'.radio-voice-test':'.radio-ptt-label');
+  const idleLabel=label.textContent;
+  const errors={
+    'not-allowed':'Permite el micrófono en los ajustes de este sitio y vuelve a intentarlo.',
+    'audio-capture':'El navegador no pudo abrir el micrófono. Comprueba el dispositivo de entrada.',
+    'no-speech':'No se detectó voz. Comprueba el micrófono y habla cuando aparezca «Micrófono abierto».',
+    network:'El servicio de voz del navegador no responde.',
+    'service-not-allowed':'El navegador bloqueó el servicio de reconocimiento de voz.',
+    'language-not-supported':'El reconocimiento en español no está disponible en este navegador.',
+    'local-model':'No se pudo cargar el modelo de español. Vuelve a pulsar para reintentar.',
+    'local-voice':'No se pudo transcribir el audio. Vuelve a pulsar para reintentar.'
+  };
+  let candidates=[],error='',pause;
+  const active=()=>radioRecognition===recognition&&model===radioPanel();
+  const offerLocal=()=>local?'':' Prueba «Usar voz local».';
+  function finish() {
+    if (radioRecognition!==recognition) return;
+    clearTimeout(deadline);
+    clearTimeout(pause);
+    radioRecognition=null;
+    delete model.dataset.listening;
+    label.textContent=idleLabel;
+    if (model!==radioPanel()||run&&model.dataset.runId!==run.id||error==='aborted') return;
+    if (error&&!(error==='no-speech'&&candidates.length)) {
+      status.textContent=(errors[error]||'No se pudo completar el reconocimiento.')+
+        (['network','service-not-allowed','language-not-supported'].includes(error)?offerLocal():'');
       return;
     }
-    radioHandlePhrase(model,run,exchange,phrase.transcript);
+    const heard=candidates[0];
+    if (!heard) {status.textContent=errors['no-speech']+offerLocal();return;}
+    if (test) {status.textContent='Micrófono verificado. Se oyó «'+heard+'».';return;}
+    const phrase=candidates.find(spoken=>radioUnderstood(spoken,run,exchange));
+    if (phrase) radioHandlePhrase(model,run,exchange,phrase);
+    else status.textContent='Transmisión sin confirmar. Se oyó «'+heard+'». Revisa el indicativo o los datos del aviso.';
+  }
+  radioRecognition=recognition;
+  model.dataset.listening=test?'test':'dispatch';
+  label.textContent=test?'Terminar prueba':'Terminar transmisión';
+  status.textContent=local?'Preparando voz local. La primera carga descarga el modelo de español…':'Abriendo micrófono…';
+  let deadline=setTimeout(expire,local?90000:40000);
+  function expire() {
+    if (active()) recognition.abort();
+    finish();
+  }
+  recognition.onaudiostart=()=>{
+    if (!active()) return;
+    if (local) {
+      clearTimeout(deadline);
+      deadline=setTimeout(()=>recognition.stop(),40000);
+    }
+    const instruction=test?'Di «prueba de radio».':'Habla ahora.';
+    status.textContent='Micrófono abierto. '+instruction+(local?' Pulsa de nuevo cuando acabes.':'');
   };
-  recognition.onerror=event=>{
-    if (model!==radioPanel()) return;
-    const errors={'not-allowed':'Permite el acceso al micrófono para transmitir.', 'audio-capture':'El navegador no ha encontrado un micrófono.', 'no-speech':'No se ha oído ninguna orden.', network:'El reconocimiento de voz no está disponible en este momento.'};
-    status.textContent=errors[event.error]||'No se ha podido completar la transmisión.';
+  recognition.onprocessing=()=>{
+    clearTimeout(deadline);
+    deadline=setTimeout(expire,20000);
+    status.textContent='Transcribiendo…';
   };
-  recognition.onend=()=>{
-    if (radioRecognition===recognition) radioRecognition=null;
-    delete model.dataset.listening;
-    if (status.textContent==='Escuchando…') status.textContent='Sin transmisión confirmada.';
+  recognition.onspeechstart=()=>clearTimeout(pause);
+  recognition.onspeechend=()=>{
+    clearTimeout(pause);
+    pause=setTimeout(()=>{if (active()) recognition.stop();},3000);
   };
+  recognition.onresult=event=>{
+    if (!active()) return;
+    const final=Array.from(event.results).filter(result=>result.isFinal!==false);
+    candidates=final.reduce((phrases,result)=>phrases.flatMap(prefix=>
+      Array.from(result,option=>(prefix+' '+option.transcript).trim())).slice(0,12),['']).filter(Boolean);
+    const heard=Array.from(event.results,result=>result[0]?.transcript?.trim()).filter(Boolean).join(' ');
+    if (heard) status.textContent='Se oye «'+heard+'».';
+  };
+  recognition.onerror=event=>{error=event.error;};
+  recognition.onend=finish;
   try {recognition.start();}
-  catch {radioRecognition=null;delete model.dataset.listening;status.textContent='No se pudo iniciar el reconocimiento.';}
+  catch {error='start';finish();}
 }
 function radioOpen(wanted='') {
   if (!opsCanUse()) return;
@@ -4330,14 +4390,27 @@ function mountRadio(screen) {
     +'<div class="stack radio-controls"><label class="field">Transmisión<select aria-label="Transmisión"></select></label>'
     +'<p class="radio-address"></p><p class="radio-incident"></p><strong class="radio-role"></strong><p class="radio-instructions"></p>'
     +'<button type="button" class="button secondary radio-report" hidden>Repetir llamada de la unidad</button>'
-    +'<button type="button" data-radio-ptt class="button primary">'+ico('mic')+' Pulsar para hablar</button>'
-    +'<p class="radio-status" role="status">En escucha</p></div></section>';
+    +'<button type="button" data-radio-ptt class="button primary">'+ico('mic')+' <span class="radio-ptt-label">Pulsar para hablar</span></button>'
+    +'<p class="radio-status" role="status">En escucha</p>'
+    +'<button type="button" class="button secondary radio-voice-test">Probar micrófono</button>'
+    +'<button type="button" class="button secondary radio-voice-mode">Usar voz local</button></div></section>';
   const model=screen.querySelector('#mdt-radio');
   model.querySelector('select').onchange=()=>{
     model.querySelector('[role=status]').textContent='En escucha';
     radioRefresh();
   };
   model.querySelectorAll('[data-radio-ptt]').forEach(button=>button.onclick=()=>radioPTT(model));
+  model.querySelector('.radio-voice-test').onclick=()=>radioPTT(model,true);
+  const mode=model.querySelector('.radio-voice-mode');
+  mode.hidden=!radioBrowserVoice()||!window.MdtLocalVoice;
+  mode.onclick=()=>{
+    if (radioRecognition) return;
+    radioUseLocalVoice=!radioUseLocalVoice;
+    radioVoiceMode(model);
+    model.querySelector('.radio-status').textContent=radioUseLocalVoice
+      ? 'Voz local seleccionada. La primera prueba descarga el modelo de español.':'Voz del navegador seleccionada.';
+  };
+  radioVoiceMode(model);
   model.querySelector('.radio-report').onclick=()=>{
     const run=radioEntries().find(item=>item.id===model.dataset.runId);
     if (run&&run.stage!=='radio'&&!radioBusy()) void radioTransmit(radioUnitCalling(run));
