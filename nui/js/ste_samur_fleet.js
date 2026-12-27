@@ -340,7 +340,8 @@
                 status.classList.toggle('is-waiting', !care.stable && !!care.shortage && !!care.coverage);
                 commentCell.classList.add('ste-fleet-medical');
                 commentCell.prepend(demand, status);
-                commentCell.title = [care.details, care.coverage, care.pending, care.bonus, care.transportLabel].filter(Boolean).join('\n');
+                if (care.supportRequest) commentCell.prepend(node('strong', care.supportRequest, 'ste-fleet-demand'));
+                commentCell.title = [care.details, care.supportRequest, care.coverage, care.pending, care.bonus, care.transportLabel].filter(Boolean).join('\n');
             }
             row.append(first, cell(incident.priority ?? index + 1), cell(incident.manual ? '' : '112', 'ste-fleet-tas-tag'),
                 cell(incident.time), incidentCodeCell(incident), addressCell(incident), cell(incident.district),
@@ -408,7 +409,7 @@
                 : stage === 5 ? 'Doble clic para cerrar el aviso' : 'Doble clic para C' + (stage + 1);
         const role = resource.medicalRole;
         const capabilities = role && [role.sva && 'SVA', role.svb && 'SVB', role.logistics && 'Logística',
-            role.command && 'Jefatura', role.physicians.length && 'MED × ' + role.physicians.length].filter(Boolean).join(' · ');
+            role.command && 'Mando'].filter(Boolean).join(' · ');
         choose.title = [resource.id, resource.status, capabilities,
             (canUpdateAssignedResource(resource) || (zoneLabel && resource.isPsa)) && stageAction,
             'Clic derecho para estado de unidad'].filter(Boolean).join(' · ');
@@ -513,6 +514,9 @@
             action.setAttribute('aria-label', 'C3 del recurso ' + (resource.number || resource.id) + ' · Marcar Clave 29');
             c3.replaceChildren(action);
         }
+        if (resource.manualRadioKeys && resource.radioKey === 'C16' && canUpdateAssignedResource(resource)) {
+            c3.append(radioKeyButton(resource, 'C16'));
+        }
         const markC0 = resource.manualRadioKeys && resource.radioKey === 'C0' && canUpdateAssignedResource(resource);
         const reset = markC0 ? radioKeyButton(resource, 'C0') : button('C0', 'fleetReset', resource.id);
         if (!markC0) reset.setAttribute('aria-label', 'C0 del recurso ' + (resource.number || resource.id));
@@ -541,8 +545,9 @@
         const action = button(key, 'fleetRadioKey', resource.id);
         action.className = 'ste-fleet-radio-key';
         action.dataset.radioKey = key;
-        action.title = 'Marcar ' + key + ' comunicada por TETRA';
-        action.setAttribute('aria-label', 'Marcar ' + key + ' del recurso ' + (resource.number || resource.id));
+        const label = key === 'C16' ? 'Clave 16' : key;
+        action.title = 'Marcar ' + label + ' comunicada por TETRA';
+        action.setAttribute('aria-label', 'Marcar ' + label + ' del recurso ' + (resource.number || resource.id));
         return action;
     }
 
@@ -770,7 +775,7 @@
         return [
             ['Gravedad', care.severity], ['Necesidades', care.required],
             ['Paciente', care.status], ['Dotación', [care.coverage || 'Sin recursos en el lugar', care.pending].filter(Boolean).join(' · ')],
-            ['Apoyo', care.bonus || 'Sin apoyo en el lugar'], ['Traslado', care.transportLabel]
+            ['Apoyo', care.bonus || 'Sin apoyo en el lugar'], ['Refuerzo', care.supportRequest], ['Traslado', care.transportLabel]
         ];
     }
 
