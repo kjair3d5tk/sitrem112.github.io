@@ -797,6 +797,7 @@ function opsResourceTypes(agencyId) {
 const opsStages={radio:'Pendiente de radio',turnout:'Preparando salida',route:'En ruta',scene:'En el lugar',
   awaitHospital:'Esperando hospital',hospital:'Traslado al hospital',handover:'En el hospital',return:'Regreso a base',complete:'En base · C0 pendiente'};
 const samurStageKeys={turnout:'C1',route:'C2',scene:'C3',support:'C16',hospital:'C4',handover:'C5',complete:'C0'};
+const samurTetraLimit=500;
 const opsDefaultBases=[
   {id:'SUMMA-BASE',agency:'summa',name:'Base SUMMA Getafe',area:'Getafe',lat:40.306,lng:-3.729},
   {id:'BCM-BASE',agency:'cbcm',name:'Parque C.M. Alcobendas',area:'Alcobendas',lat:40.547,lng:-3.642},
@@ -957,12 +958,16 @@ function opsAssignments(row,agencyId) {
     assignedAt:opsStamp(record.at),assignedAtEpoch:record.at,incidentId:String(nativeNumber(row)),address:row.address,
     classification:row.legacyType||type(row.type)?.name,agency:originalAgency[record.agency],
     callsign:record.unit,indicativo:record.unit,resource:record.unit,nombre:record.unit,
-    status:record.finished?'FINALIZADO':opsStages[record.stage],estado:record.finished?'Finalizado':opsStages[record.stage],
-    transmitted:record.radioReceived?opsStamp(record.radioReceived):record.stage==='radio'?'':opsStamp(record.at),mobilization:record.departed?opsStamp(record.departed):'',
+    status:record.finished?'FINALIZADO':dispatchRunStatus(record),estado:record.finished?'Finalizado':dispatchRunStatus(record),
+    transmitted:record.tetraDispatch?opsStamp(record.tetraDispatch.at):record.radioReceived?opsStamp(record.radioReceived):record.stage==='radio'?'':opsStamp(record.at),
+    mobilization:record.departed?opsStamp(record.departed):'',
     intervention:record.arrived?opsStamp(record.arrived):'',departure:record.left?opsStamp(record.left):'',
     transfer:record.transferred?opsStamp(record.transferred):'',finalization:record.finished?opsStamp(record.finished):'',
     destination:record.hospitalName||opsState().hospitals.find(h=>h.id===record.hospital)?.name||'',stage:record.stage,cancelled:record.cancelled===true
   }));
+}
+function dispatchRunStatus(run) {
+  return run.stage==='radio'&&run.tetraDispatch?'TETRA · Espera de Clave 1':opsStages[run.stage];
 }
 function opsCecopKey(row,run,key,at) {
   if (run.agency!=='cbcm'||!key) return;
@@ -1242,7 +1247,22 @@ function samurAutomaticRadio(state,run,row,unit,at) {
   }
   return changed;
 }
-function opsDispatch(row,units,agencyId,hospitalId='',automatic=false) {
+function deliverSamurSds(unit,row,message,at) {
+  const notice={id:crypto.randomUUID(),at,incidentId:row?String(nativeNumber(row)):'',message};
+  unit.tetraInbox=[...(unit.tetraInbox||[]).slice(-19),notice];
+  return notice;
+}
+function deliverSamurNotice(row,run,unit,at,sender) {
+  const content=['Aviso '+nativeNumber(row),radioProfile(run,row).address,row.samurCode&&'Código SAMUR '+row.samurCode,
+    row.legacyType||type(row.type)?.name,row.description].filter(Boolean).join('\n');
+  const bytes=new TextEncoder().encode(content).subarray(0,samurTetraLimit);
+  const notice=deliverSamurSds(unit,row,new TextDecoder().decode(bytes).replace(/\uFFFD$/,''),at);
+  if (run.stage==='radio') {
+    run.tetraDispatch={stage:'tetraReceipt',at,id:notice.id,sender};
+    Object.assign(row.dispatches.find(record=>record.id===run.id),run);
+  }
+}
+function opsDispatch(row,units,agencyId,hospitalId='',automatic=false,channel='voice') {
   if (agencyId==='samur'&&row&&!samurCovers(row)) return samurCoverageMessage;
   if (!row||(!automatic&&!opsAgencyAllowed(agencyId))||!row.agencies.includes(agencyId)||row.sigeNotes?.tas_hidden
       ||row.status==='Archivado'||isAgencyFinished(previewAgencyState(row,agencyId))) return 'El aviso no está disponible para esta agencia.';
@@ -1266,6 +1286,7 @@ function opsDispatch(row,units,agencyId,hospitalId='',automatic=false) {
   const nearest=selected||((agencyId==='summa'&&plan.transport)
     ? [...state.hospitals].sort((a,b)=>opsTravel(point,opsPoint(a),45)-opsTravel(point,opsPoint(b),45))[0] : null);
   const now=Date.now();
+  const tetra=agencyId==='samur'&&channel==='tetra';
   row.dispatches||=[];
   row.notes||=[];
   if (medical&&!row.care) {
@@ -1283,10 +1304,11 @@ function opsDispatch(row,units,agencyId,hospitalId='',automatic=false) {
     run.sceneMinutes=plan?.minutes||row.scenario?.minutes||[36,27,17,11][row.priority]||20;
     state.runs.push(run);
     row.dispatches.push({...run});
-    opsPhase(row,run,unit,'radio',now,null,'Pendiente de recibir el aviso por radio');
+    opsPhase(row,run,unit,'radio',now,null,tetra?'Aviso enviado por TETRA · Pendiente de Clave 1':'Pendiente de recibir el aviso por radio');
+    if (tetra) deliverSamurNotice(row,run,unit,now,run.operator);
   }
   row.unit=units[0].id;
-  opsAgencyNote(row,agencyId,'Pendiente de radio',now);
+  opsAgencyNote(row,agencyId,tetra?'Enviado por TETRA · Pendiente de Clave 1':'Pendiente de radio',now);
   return '';
 }
 function opsEndRun(state,run,row,unit,at,cancelled=false,reason='') {
@@ -1330,7 +1352,7 @@ function opsAdvance(state,now) {
     }
     if (run.stage==='radio'&&state.autoDispatch!==false&&!staffed.has(run.agency)&&now-run.started>=8000) {
       // El despacho simulado de una central sin operador se confirma en su propio canal.
-      if (radioReceived(state,run,'Aviso recibido por radio automática')) changed=true;
+      if (run.tetraDispatch?confirmSamurTetra(state,run):radioReceived(state,run,'Aviso recibido por radio automática')) changed=true;
     }
     // Partidas anteriores al seguimiento compartido del paciente.
     if (!run.team&&medicalAgency(run.agency)&&['radio','turnout','route','scene','awaitHospital'].includes(run.stage)) {
@@ -1866,10 +1888,10 @@ function fleetAutoDispatch(state,now) {
           if (crew.command) commandPending=false;
         }
       } while (medical&&selection.length<free.length);
-      if (!selection.length||opsDispatch(row,selection,agencyId,'',true)) continue;
+      if (!selection.length||opsDispatch(row,selection,agencyId,'',true,'tetra')) continue;
       for (const unit of selection) {
         free.splice(free.indexOf(unit),1);
-        fleetLog(unit,now,'Despacho automático pendiente de radio · '+row.id);
+        fleetLog(unit,now,'Despacho automático · '+row.id);
       }
       changed=true;
     }
@@ -2431,6 +2453,7 @@ function opsOpenDispatch(agencyId,caseId) {
       return option(unit.id,unit.id+' · '+unit.resourceType+(agencyId==='summa'&&crew?.physicians.length?' · ENF/MED':''));
     }).join('')+'</select>')
     +(agencyId==='summa'?adminField('Hospital','<select name="hospital" aria-label="Hospital">'+option('','Según el aviso')+state.hospitals.map(row=>option(row.id,row.name)).join('')+'</select>'):'')
+    +(agencyId==='samur'?adminField('Envío del aviso','<select name="channel" aria-label="Envío del aviso">'+option('tetra','Por TETRA','tetra')+option('voice','Por voz')+'</select>'):'')
     +'<div class="span-all ops-summary"><strong>'+e(record.address)+'</strong><p>'+e(record.description)+'</p>'
     +'<small>'+e(medicalAgency(agencyId)?medicalSummary(record).details:
       record.scenario?'Dificultad '+record.scenario.difficulty+' · '+record.scenario.minutes+' min previstos en el lugar':'Duración según prioridad')+'</small></div>'
@@ -2680,9 +2703,11 @@ function opsSubmit(form) {
         const issue=opsSetCrew(db.units.find(row=>row.id===form.dataset.unit),data.getAll('person'));
         if (issue) throw new Error(issue);
       } else if (form.id==='ops-dispatch-form') {
-        const issue=opsDispatch(opsCase(data.get('incident')),[db.units.find(unit=>unit.id===data.get('unit'))],form.dataset.agency,String(data.get('hospital')||''));
+        const tetra=form.dataset.agency==='samur'&&data.get('channel')==='tetra';
+        const issue=opsDispatch(opsCase(data.get('incident')),[db.units.find(unit=>unit.id===data.get('unit'))],
+          form.dataset.agency,String(data.get('hospital')||''),false,tetra?'tetra':'voice');
         if (issue) throw new Error(issue);
-        persist('Selecciona el aviso en la radio para transmitirlo.');
+        persist(tetra?'Aviso enviado por TETRA. La unidad confirmará la Clave 1 por voz.':'Selecciona el aviso en la radio para transmitirlo.');
         dialog.close();
         radioOpen(state.runs.find(run=>run.unit===data.get('unit'))?.id);
         return;
@@ -2743,7 +2768,8 @@ function opsCards(agencyId) {
     const ready=fleetReady(unit)&&(!!run||available);
     const activeBase=opsBase(unit);
     const park=activeBase?.name||'Sin parque';
-    const status=available?'Disponible':run&&ready?unit.status:agencyId==='samur'&&!run?fleetStatus(unit):'Fuera de servicio';
+    const status=available?'Disponible':run&&ready?(run.tetraDispatch?dispatchRunStatus(run):unit.status)
+      :agencyId==='samur'&&!run?fleetStatus(unit):'Fuera de servicio';
     const current=run&&incident?opsAssignments(incident,agencyId).find(item=>item.id===run.id):null;
     const resourceType=fleetResourceType(unit);
     const duty=unit.samurDuty;
@@ -2785,7 +2811,7 @@ function opsSteBoard() {
     incidents:nativeScope('ste').filter(row=>!['Archivado','Finalizado'].includes(row.status)&&!isAgencyFinished(previewAgencyState(row,'samur'))).map(opsSteCase),imvs:[]};
 }
 const opsMutations=new Set([
-  'steSamurAssignCrew','steSamurAssignFleet','steSamurCancelFleetAssignment','steSamurConfigureOperationalZones',
+  'steSamurAssignCrew','steSamurAssignFleet','steSamurSendTetra','steSamurCancelFleetAssignment','steSamurConfigureOperationalZones',
   'steSamurMoveResource','steSamurSetFleetDestination','steSamurChangeFleetStage','steSamurSaveFleetNote','steSamurSaveFleetNumber',
   'steSamurCreateFleetIncident','steSamurEditFleetIncident','steSamurTrashIncident','steSamurRestoreIncidents','steSamurSetFleetUnitState',
   'sitremAssignResourcesAction','sitremSummaRemoveAssignedResource','sitremSummaSetAssignedResourceState','sitremSummaFinalizeAssignedResource',
@@ -2901,6 +2927,25 @@ function opsNativeWrite(agencyId,endpoint,data) {
     return {ok:true,resource:opsCards(agencyId).find(item=>item.id===unit?.id),...((agencyId==='samur')?{board:opsSteBoard()}:{})};
   };
 
+  if (endpoint==='steSamurSendTetra') {
+    const issi=fieldText(data.issi,12);
+    const target=unit||(/^[0-9]{1,12}$/.test(issi)&&db.units.find(item=>item.agency==='samur'&&[item.tetra1,item.tetra2].includes(issi)));
+    if (agencyId!=='samur'||!target||!fleetReady(target)) return reject('El destinatario TETRA debe ser un recurso SAMUR operativo.');
+    const assignment=opsRun(target);
+    if (data.incidentId&&(!row||assignment?.caseId!==row.id||!radioCanReceive(row,assignment))) return reject('El aviso no está asignado a este recurso.');
+    const at=Date.now();
+    if (action==='resend') {
+      if (!row||!assignment) return reject('Selecciona un aviso asignado para reenviarlo.');
+      deliverSamurNotice(row,assignment,target,at,ui.user.user);
+    } else {
+      const message=fieldText(data.message,samurTetraLimit);
+      if (!message||new TextEncoder().encode(message).length>samurTetraLimit) return reject('Escribe un mensaje TETRA de hasta 500 bytes.');
+      deliverSamurSds(target,row,message,at);
+    }
+    persist();
+    return {ok:true,recipients:{vehicle:true,portable:Boolean(target.tetra1)}};
+  }
+
   if (endpoint==='steSamurAssignCrew') {
     if (!Array.isArray(data.plates)||!unit) return reject(none);
     const issue=opsSetCrew(unit,data.plates);
@@ -2996,12 +3041,13 @@ function opsNativeWrite(agencyId,endpoint,data) {
     if (agencyId==='summa'&&state.reservations?.some(entry=>entry.expires>Date.now()&&callsigns.includes(entry.callsign)&&entry.incidentId!==String(nativeNumber(row)))) {
       return reject('El recurso está reservado para otro expediente.');
     }
-    const issue=opsDispatch(row,resources,agencyId,String(data.hospital||''));
+    const tetra=agencyId==='samur'&&data.channel!=='voice';
+    const issue=opsDispatch(row,resources,agencyId,String(data.hospital||''),false,tetra?'tetra':'voice');
     if (issue) return reject(issue);
     if (state.reservations) state.reservations=state.reservations.filter(entry=>!callsigns.includes(entry.callsign));
-    notify('Despacho pendiente de transmisión por radio');
+    notify(tetra?'Aviso enviado por TETRA · Pendiente de Clave 1':'Despacho pendiente de transmisión por radio');
     persist();
-    return {ok:true,status:'ACTIVO',assigned:callsigns,assignments:opsAssignments(row,agencyId),incident:legacyCase(row)};
+    return {ok:true,status:'ACTIVO',channel:tetra?'tetra':'voice',assigned:callsigns,assignments:opsAssignments(row,agencyId),incident:legacyCase(row)};
   }
   if (endpoint==='steSamurSetFleetDestination') {
     const hospital=state.hospitals.find(item=>[item.id,item.name].some(value=>norm(value)===norm(data.value)));
@@ -3854,6 +3900,15 @@ function radioReceived(state,run,reason) {
   }
   return true;
 }
+function confirmSamurTetra(state,run) {
+  const receipt=run.tetraDispatch;
+  if (!receipt||receipt.heard||!radioReceived(state,run,'Confirmación por voz · Aviso recibido por TETRA')) return false;
+  const row=opsCase(run.caseId);
+  receipt.heard=run.radioReceived;
+  samurHearReport(row,run.samurCalls.at(-1),receipt.heard);
+  Object.assign(row.dispatches.find(record=>record.id===run.id),run);
+  return true;
+}
 const radioNumbers=new Map(('cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve').split(' ').map((word,i)=>[word,i]));
 for (const [i,word] of 'treinta cuarenta cincuenta sesenta setenta ochenta noventa'.split(' ').entries()) radioNumbers.set(word,30+i*10);
 for (const [i,word] of 'ciento doscientos trescientos cuatrocientos quinientos seiscientos setecientos ochocientos novecientos'.split(' ').entries()) radioNumbers.set(word,100+i*100);
@@ -4066,6 +4121,7 @@ function radioBase(phrase,callsign) {
 }
 function radioCurrentReport(run) {
   if (run.stage==='samurDuty') return run.duty;
+  if (run.stage==='radio'&&run.tetraDispatch) return run.tetraDispatch;
   if (!run.samurCalls) return run.radioReport?.done?null:run.radioReport;
   return run.samurCalls.find(call=>!call.heard||(call.stage==='awaitHospital'&&run.stage==='awaitHospital'));
 }
@@ -4108,6 +4164,7 @@ function radioExchange(run) {
     if (run.radioStep==='order') return {step:'parkOrder',profile,prompt:'Saquen '+kind+', la '+vehicle+', a '+address+'. Es un aviso de '+incident};
     return {step:'parkContact',profile,prompt:park+' de CECOP'};
   }
+  if (run.tetraDispatch) return {step:'tetraReceipt',profile,report,prompt:'Aviso recibido por TETRA. Esperando Clave 1 de la unidad.'};
   if (run.radioStep==='order') {
     const {road,number}=radioLocation(row);
     const place=[road,number,row.area].filter(Boolean).join(', ');
@@ -4219,18 +4276,19 @@ function radioUnitCalling(run) {
 function radioFindReport(id,report) {
   const run=radioEntries().find(run=>run.id===id);
   const latest=run&&radioCurrentReport(run);
-  return latest?.at===report.at&&latest.stage===report.stage?run:null;
+  return latest?.at===report.at&&latest.stage===report.stage&&latest.id===report.id?run:null;
 }
 function radioListening(run) {
   const panel=radioPanel();
   if (panel) return panel.dataset.runId===run.id;
+  if (run.stage==='radio'&&run.tetraDispatch) return run.tetraDispatch.sender===ui.user?.user;
   return ui.user?.id===run.agency&&(run.stage==='samurDuty'||run.operator===ui.user.user);
 }
 function radioDeskTalk() {
   if (!ui.user||radioBusy()||!navigator.userActivation?.hasBeenActive||!window.speechSynthesis) return;
   const run=radioEntries().find(item=>{
     const report=radioCurrentReport(item);
-    return item.stage!=='radio'&&report&&!report.heard&&!report.announced&&(report.retry||0)<=Date.now()
+    return report&&(item.stage!=='radio'||report.stage==='tetraReceipt')&&!report.heard&&!report.announced&&(report.retry||0)<=Date.now()
       &&radioListening(item);
   });
   if (!run) return;
@@ -4242,13 +4300,18 @@ function radioDeskTalk() {
     const current=await withPreviewCases(()=>radioFindReport(id,report));
     if (!current||!radioListening(current)||radioCurrentReport(current).announced) return;
     radioIncoming=current.id;
-    const heard=await radioSpeak(radioUnitCalling(current));
+    const tetra=report.stage==='tetraReceipt';
+    const heard=await radioSpeak(radioUnitCalling(current)+(tetra?' Aviso recibido por TETRA. En Clave 1.':''));
     radioIncoming='';
     await withPreviewCases(()=>{
       const latest=radioFindReport(id,report);
       if (!latest) return;
       const pending=radioCurrentReport(latest);
-      if (heard) pending.announced=true;
+      if (heard&&tetra) {
+        if (!confirmSamurTetra(opsState(),latest)) return;
+        const panel=radioPanel();
+        if (panel?.dataset.runId===latest.id) panel.querySelector('.radio-status').textContent='Aviso recibido por TETRA. Clave 1 comunicada por voz.';
+      } else if (heard) pending.announced=true;
       else pending.retry=Date.now()+15000;
       persist();
     });
@@ -4295,10 +4358,13 @@ function radioRefresh() {
   model.querySelector('.radio-address').textContent=exchange?.profile.address||'Asigna un recurso desde tu aplicación para transmitir el aviso.';
   model.querySelector('.radio-incident').textContent=exchange?.profile.incident||'';
   model.querySelector('.radio-role').textContent=exchange?'Tu puesto · '+exchange.profile.station:'';
-  model.querySelector('.radio-instructions').textContent=exchange?'Di «'+exchange.prompt+'».':'';
-  model.querySelector('.radio-report').hidden=!['report','dutyContact'].includes(exchange?.step);
+  const tetra=exchange?.step==='tetraReceipt';
+  model.querySelector('.radio-instructions').textContent=tetra?exchange.prompt:exchange?'Di «'+exchange.prompt+'».':'';
+  const repeat=model.querySelector('.radio-report');
+  repeat.hidden=!['report','dutyContact','tetraReceipt'].includes(exchange?.step);
+  repeat.textContent=tetra?'Reintentar confirmación de Clave 1':'Repetir llamada de la unidad';
   model.querySelector('.radio-coding').hidden=picked?.agency!=='samur'||picked?.stage!=='radio';
-  model.querySelectorAll('[data-radio-ptt]').forEach(button=>{button.disabled=!picked;});
+  model.querySelectorAll('[data-radio-ptt]').forEach(button=>{button.disabled=!picked||tetra;});
 }
 function radioHandlePhrase(model,run,expected,spoken) {
   const status=model.querySelector('[role=status]');
@@ -4377,6 +4443,7 @@ function radioPTT(model,test=false) {
   const run=test?null:radioEntries().find(item=>item.id===model.dataset.runId);
   if (!test&&!run) return;
   const exchange=run&&radioExchange(run);
+  if (exchange?.step==='tetraReceipt') return;
   const local=radioUseLocalVoice;
   const Recognizer=local?window.MdtLocalVoice:radioBrowserVoice();
   if (!Recognizer) {status.textContent='El navegador no ofrece este modo de reconocimiento.';return;}
@@ -4530,7 +4597,10 @@ function mountRadio(screen) {
   radioVoiceMode(model);
   model.querySelector('.radio-report').onclick=()=>{
     const run=radioEntries().find(item=>item.id===model.dataset.runId);
-    if (run&&run.stage!=='radio'&&!radioBusy()) void radioTransmit(radioUnitCalling(run));
+    if (run?.stage==='radio'&&run.tetraDispatch) {
+      run.tetraDispatch.retry=0;
+      radioDeskTalk();
+    } else if (run&&run.stage!=='radio'&&!radioBusy()) void radioTransmit(radioUnitCalling(run));
   };
   radioRefresh();
 }
@@ -5657,7 +5727,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    const revision=id==='ste'?'bases-samur':id==='sucede'?'visor-samur':['sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
+    const revision=['ste','samurApp'].includes(id)?'despacho-tetra':id==='sucede'?'visor-samur':['sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
     frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=${revision}`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
@@ -6032,13 +6102,21 @@ function nativeRequest(id,endpoint,data,send) {
       return answer('sucede_data',{payload:{incidents:records(),...opsSucedeFleet(),
         resources:unitRows.filter(row=>row.agency!=='samur').map(row=>({callsign:row.id,nombre:row.label,status:row.status,faction:row.agency==='pmm'?'P. MUNICIPAL MADRID':'BOMBEROS'})),
         permissions:{job:context.job,grade:owner()?9:1,canManage:owner(),canAdmin:owner(),canOperate:true}}});
-    case 'samurRequestData':case 'samurLogin':case 'samurClave12':
-      if (endpoint==='samurLogin') current.samur={active:1,callsign:fieldText(data.callsign),phone:fieldText(data.phone),issi:fieldText(data.issi),started_at:sampleDate};
+    case 'samurRequestData':case 'samurLogin':case 'samurClave12': {
+      if (endpoint==='samurLogin') current.samur={active:1,callsign:opsCallsign(fieldText(data.callsign),'samur'),phone:fieldText(data.phone),issi:fieldText(data.issi),started_at:sampleDate};
       if (endpoint==='samurClave12') current.samur=null;
-      return answer('samur_data',{payload:{callsign:opsCallsign(current.samur?.callsign||samurResources()[0]?.id||'','samur'),currentResource:samurResources()[0]?.id||'',resources:samurResources(),incidents:records(),reports:[],session:current.samur}});
-    case 'steSamurContext':return {ok:true,plate:context.plate,operator:context.name,bases:opsSamurBases(),canSupervise:owner(),session:current.ste};
+      const resources=samurResources();
+      const callsign=current.samur?.callsign||resources[0]?.id||'';
+      const unit=current.samur&&db.units.find(item=>item.agency==='samur'&&item.id===callsign);
+      return answer('samur_data',{payload:{callsign,currentResource:callsign,resources,incidents:records(),reports:[],session:current.samur,
+        tetraMessages:unit?.tetraInbox||[]}});
+    }
+    case 'steSamurContext':
+      if (current.ste) current.ste.tetra=true;
+      return {ok:true,plate:context.plate,operator:context.name,bases:opsSamurBases(),canSupervise:owner(),session:current.ste};
     case 'steSamurLogin':
-      current.ste={plate:context.plate,operator:context.name,role:data.role||'normal',coverage:data.coverage||'mirror',nearby:data.nearby!==false,bases:opsSamurBases(),permissions:operations};
+      current.ste={plate:context.plate,operator:context.name,role:data.role||'normal',coverage:data.coverage||'mirror',tetra:true,
+        nearby:data.nearby!==false,bases:opsSamurBases(),permissions:operations};
       return {ok:true,session:current.ste};
     case 'steSamurLogout':current.ste=null;return {ok:true};
     case 'steSamurBoard':return {ok:true,types:[],resources:unitCards(),pendingCrew:[],zones:[]};

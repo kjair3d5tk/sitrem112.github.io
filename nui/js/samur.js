@@ -161,22 +161,26 @@
 
     function samurResourceOptions() {
         const map = new Map();
+        const configured = Array.isArray(state.payload.resources);
         const add = unit => {
             const callsign = String(unit && unit.callsign || '').trim();
-            if (!callsign || (!isSamurResourceCallsign(callsign) && unit?.operational !== true) || callsign === WAITING_SAMUR_CALLSIGN) return;
+            if (!callsign || (!configured && !isSamurResourceCallsign(callsign) && unit?.operational !== true) || callsign === WAITING_SAMUR_CALLSIGN) return;
             const key = normalizeCallsign(callsign);
             if (!map.has(key)) map.set(key, { callsign, nombre: unit.nombre || unit.name || unit.unitName || '' });
         };
 
-        SAMUR_RESOURCE_CALLSIGNS.forEach(callsign => add({ callsign }));
-        (state.payload.samurResources || []).forEach(add);
-        if (typeof activeUnitsDB !== 'undefined' && activeUnitsDB) {
-            const units = Array.isArray(activeUnitsDB) ? activeUnitsDB : Object.values(activeUnitsDB);
-            units.forEach(add);
+        if (configured) {
+            state.payload.resources.forEach(add);
+        } else {
+            SAMUR_RESOURCE_CALLSIGNS.forEach(callsign => add({ callsign }));
+            (state.payload.samurResources || []).forEach(add);
+            if (typeof activeUnitsDB !== 'undefined' && activeUnitsDB) {
+                const units = Array.isArray(activeUnitsDB) ? activeUnitsDB : Object.values(activeUnitsDB);
+                units.forEach(add);
+            }
+            const current = state.payload.currentResource || detectedCallsign();
+            if (current) add({ callsign: current, nombre: state.payload.unitName || '' });
         }
-
-        const current = state.payload.currentResource || detectedCallsign();
-        if (current) add({ callsign: current, nombre: state.payload.unitName || '' });
         return Array.from(map.values()).sort((a, b) => String(a.callsign).localeCompare(String(b.callsign)));
     }
 
@@ -676,12 +680,16 @@
         const reports = state.payload.reports || [];
         const incidents = availableIncidents();
         const session = state.payload.session || {};
+        const tetra = (state.payload.tetraMessages || []).slice().reverse();
         return `<aside class="samur-sidebar">
             <div class="samur-session">
                 <strong>${esc(state.payload.callsign || 'SIN RECURSO')}</strong><br>
                 ${esc(state.payload.name || '')}<br>
                 ${esc(reportType())} | Guardia: ${esc(session.started_at ? hhmm(session.started_at) : 'sin login')}
             </div>
+            ${tetra.length ? `<details class="samur-session"><summary>Mensajes TETRA (${tetra.length})</summary>
+                ${tetra.map(notice => `<p><time>${esc(hhmm(notice.at))}</time><br>${esc(notice.message).replaceAll('\n', '<br>')}</p>`).join('')}
+            </details>` : ''}
             <div style="padding:8px;border-bottom:1px solid #9ca3af">
                 <select id="samur-new-incident" style="width:100%;margin-bottom:6px">
                     ${incidents.length ? incidents.map(incident => {

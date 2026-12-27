@@ -196,7 +196,7 @@
             role: form.elements.role.value,
             coverage,
             bases,
-            tetra: form.elements.tetra.value === 'on',
+            tetra: true,
             nearby: form.elements.nearby.value === 'on'
         };
 

@@ -59,6 +59,7 @@
     const imvFeedback = byId('ste-fleet-imv-feedback');
     const imvRoster = byId('ste-fleet-imv-patients');
     const assignmentConfirm = assignmentBar.querySelector('[data-ste-command="confirm-assignment"]');
+    const assignmentVoice = assignmentBar.querySelector('[data-ste-command="confirm-assignment-voice"]');
     const assignmentCancel = assignmentBar.querySelector('[data-ste-command="cancel-pending-assignment"]');
 
     const filters = new Set();
@@ -377,7 +378,8 @@
 
         const chosen = rows.find(row => row.id === assignmentResourceId);
         const available = rows.some(eligibleForAssignment);
-        assignmentConfirm.disabled = assigning || !eligibleForAssignment(chosen);
+        assignmentVoice.disabled = assigning || !eligibleForAssignment(chosen);
+        assignmentConfirm.disabled = assignmentVoice.disabled || !canSendTetra();
         assignmentCancel.disabled = assigning;
         byId('ste-fleet-assignment-target').textContent = [incident.id, incident.care?.required, incident.address].filter(Boolean).join(' · ');
         byId('ste-fleet-assignment-hint').textContent = chosen
@@ -1108,12 +1110,17 @@
         (grid.querySelector('input[data-assign-resource]:enabled') || assignmentCancel).focus();
     }
 
-    function confirmAssignment() {
+    function confirmAssignment(channel = 'tetra') {
         const resource = resources.find(item => item.id === assignmentResourceId);
         const id = assignmentIncidentId;
         if (!id || !session?.permissions?.dispatch || !eligibleForAssignment(resource) || assigning) return;
-        performResourceAction('steSamurAssignFleet', { resourceId: resource.id, incidentId: id },
-            'Asignando recurso…', (resource.number || resource.id) + ' asignado a ' + id + '.', () => {
+        const tetra = channel === 'tetra';
+        if (tetra && !canSendTetra()) return;
+        const target = resource.number || resource.id;
+        performResourceAction('steSamurAssignFleet', { resourceId: resource.id, incidentId: id, channel },
+            tetra ? 'Enviando aviso por TETRA…' : 'Asignando recurso…',
+            tetra ? 'Aviso ' + id + ' enviado a ' + target + ' por TETRA. Esperando Clave 1 por voz.'
+                : target + ' asignado a ' + id + '. Abre la Motorola para transmitir el aviso.', () => {
                 clearAssignment();
                 resourceId = resource.id;
                 if (imvForIncident(id)) imvFocusId = id;
@@ -2222,11 +2229,8 @@
             const destinations = result.recipients || {};
             const sent = [destinations.vehicle && 'TETRA del vehículo', destinations.portable && 'portátil 1',
                 destinations.crew > 0 && 'radios de la dotación'].filter(Boolean).join(' y ');
-            const missing = tetraIncidentId && [!destinations.vehicle && 'TETRA del vehículo',
-                !destinations.portable && 'portátil 1'].filter(Boolean).join(' y ');
             tetraDialog.close();
-            feedback('SDS para ' + (issi || target?.number || payload.resourceId) + ' · ' + sent
-                + (missing ? '. Sin destino disponible para ' + missing + '.' : '.'));
+            feedback('SDS para ' + (issi || target?.number || payload.resourceId) + ' · ' + sent + '.');
         } catch (error) {
             if (version === current && tetraDialog.open) tetraFeedback(error.message, true);
         } finally {
@@ -2340,6 +2344,7 @@
 
     const commands = {
         'confirm-assignment': confirmAssignment,
+        'confirm-assignment-voice': () => confirmAssignment('voice'),
         'cancel-pending-assignment': cancelPendingAssignment,
         'cancel-assignment': cancelAssignment,
         'close-cancel': () => cancelDialog.close(),
