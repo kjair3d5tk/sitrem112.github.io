@@ -4061,7 +4061,7 @@ function radioLocation(row) {
     postal:String(row.scenario?.zip||location?.zip||address.match(/\b\d{5}\b/)?.[0]||'').trim()};
 }
 function radioAddressRest(phrase,row,agency) {
-  const {road,number,postal}=agency==='summa'?summaRadioLocation(row):radioLocation(row);
+  const {road,number,postal,locality}=agency==='summa'||agency==='cbcm'?radioShortLocation(row):radioLocation(row);
   const words=phrase.split(' ');
   const roadPattern=/(?:^|\s)(ap|cm|av|sg|cl|to|gu|m|r|a|n)\s?(\d{1,4})(?=\s|$)/;
   const route=radioWords(road).match(roadPattern);
@@ -4088,8 +4088,8 @@ function radioAddressRest(phrase,row,agency) {
   if (!/^\d+[a-z]?$/i.test(number)) return words.slice(end).join(' ');
   let portal=words.slice(end).join(' ');
   const qualifiers=['es el','a la altura de la','en el numero','a la altura del','a la altura de','a la altura','con el','en','del','la','a','numero','portal','km','kilometro','punto kilometrico','nave','local','el','al'];
-  const municipality=radioWords(row.area);
-  if (municipality) qualifiers.push('en '+municipality,municipality);
+  const municipality=radioWords(locality||row.area);
+  if (municipality) qualifiers.unshift('en '+municipality,municipality);
   for (;;) {
     const found=qualifiers.find(item=>portal.startsWith(item+' '));
     if (!found) break;
@@ -4186,7 +4186,7 @@ function radioIncidentMatches(phrase,row) {
   return known.some(word=>said.some(value=>stem(word)===stem(value)||radioWordNear(word,value))
     ||radioTopics.some(group=>group.includes(word)&&said.some(value=>group.includes(value))));
 }
-function summaRadioLocation(row) {
+function radioShortLocation(row) {
   const {road,number,postal}=radioLocation(row);
   const location=row.sigeNotes?.direccion_regional;
   const postalTown=String(row.address||'').match(/(?:^|,)\s*\d{5}\s+([^,]+)/)?.[1];
@@ -4200,7 +4200,7 @@ function summaRadioLocation(row) {
   const place=[street.toUpperCase(),number].filter(Boolean).join(', ');
   const address=locality&&!radioWords(place).endsWith(' en '+radioWords(locality))
     ? [place,'en '+locality.toUpperCase()].filter(Boolean).join(', '):place;
-  return {road:street,number,postal,address};
+  return {road:street,number,postal,locality,address};
 }
 function radioProfile(run,row) {
   const unit=db.units.find(item=>item.id===run.unit);
@@ -4218,16 +4218,18 @@ function radioProfile(run,row) {
     data.station='Central';
     return data;
   }
+  if (run.agency==='summa'||run.agency==='cbcm') data.address=radioShortLocation(row).address||address;
   if (run.agency==='summa') {
-    data.address=summaRadioLocation(row).address||address;
     data.station='Centro';
     return data;
   }
   const parkPattern=/\bparque[ ._-]*(\d+)\b/i;
   const vehicle=run.unit.match(/^(\d+)[.\/-](\d+)$/);
   data.parkNumber=[base?.name,base?.id,unit.channel].map(value=>parkPattern.exec(value||'')?.[1]).find(Boolean)||vehicle?.[1]||'';
-  data.park=data.parkNumber?'Parque '+data.parkNumber+(municipality?' '+municipality:''):base?.name||'Parque';
-  data.parkAliases=[data.park,base?.name,data.parkNumber&&'Parque '+data.parkNumber].filter(Boolean);
+  const parkCall=data.parkNumber&&'Parque '+data.parkNumber;
+  const town=municipality.split(/\s*[-–—]\s*/)[0];
+  data.park=parkCall?[parkCall,town].filter(Boolean).join(' '):base?.name||'Parque';
+  data.parkAliases=[data.park,base?.name,parkCall,parkCall&&town!==municipality&&parkCall+' '+municipality].filter(Boolean);
   data.vehicle=vehicle?.[2]||run.unit;
   data.kind=/^B[URFLNP]{2,3}$/.test(unit.resourceType)||/\bbomba\b/i.test(unit.label)?'Bomba':unit.resourceType;
   data.station='CECOP';
@@ -4331,6 +4333,24 @@ function radioContactName(words,station) {
   return words.replace(/^(?:centro|cecop|central) (?:para |a )/,'').replace(/^(?:(?:llamada |atencion )?(?:para |unidad |al |a la ))/,'')
     .replace(station,'').trim();
 }
+// El reconocedor local puede separar el municipio o unir «de CECOP» en una palabra.
+function radioParkContact(words,profile) {
+  const station=/ (?:de |del |desde )?(?:el )?(?:cecop|cecop bomberos|ce cop|ceco|ceco p|central|de ?s?hecho|desecho|de seco|de checo|dececop)$/;
+  const name=radioContactName(words,station);
+  const park=name.replace(/^(?:parque )?(?:numero )?/,'');
+  if (profile.parkAliases.some(alias=>radioCallMatches(name,alias)||radioCallMatches('parque '+park,alias))) return true;
+  if (!profile.parkNumber) return false;
+  const town=radioSplitCall(park,profile.parkNumber);
+  if (town===null) return false;
+  if (!town) return true;
+  // La aproximación fonética solo se permite después de verificar el número del parque.
+  const sound=value=>radioWords(value).replaceAll(' ','').replaceAll('z','s').replaceAll('ll','y').replaceAll('yue','yo');
+  return profile.parkAliases.some(alias=>{
+    const location=radioSplitCall(radioWords(alias).replace(/^parque /,''),profile.parkNumber);
+    if (!location) return false;
+    return radioWordNear(sound(town),sound(location));
+  });
+}
 function radioDispatchPayload(words,identifiers) {
   const message=words.replace(/^(?:central|centro|cecop) (?:para |a )?/,'').replace(/^(?:para |unidad )/,'');
   for (const id of identifiers) {
@@ -4344,7 +4364,7 @@ function radioUnderstood(spoken,run,exchange) {
   // Distinguir una orden negada de un motivo como «persona que no responde».
   if (!words||/^(?:no|nunca|negativo)\b/.test(words)||/\b(?:cancelad|cancelen|anulad|anulen|cancelado|anulado|negativo)\b/.test(words)) return false;
   if (/\bno (?:se )?(?:activ|saqu|sac|movilic|acud|dirij|traslad|envie|mand|vaya|salga|adelante|recib|prosig|es\b)\w*/.test(words)) return false;
-  const {step,profile:{call,parkAliases,vehicle,kind}}=exchange;
+  const {step,profile:{call,vehicle,kind}}=exchange;
   const row=opsCase(run.caseId);
   let match,payload;
   switch (step) {
@@ -4355,12 +4375,8 @@ function radioUnderstood(spoken,run,exchange) {
       const number=call.match(/\d+$/)?.[0];
       return radioCallMatches(name,call)||Boolean(number&&radioCallMatches(name,number));
     }
-    case 'parkContact': {
-      const name=radioContactName(words,/ (?:de |del |desde )?(?:el )?(?:cecop|cecop bomberos|ce cop|ceco|ceco p|central)$/);
-      const parkName=name.replace(/^parque /,'');
-      return parkAliases.some(alias=>radioCallMatches(name,alias)
-        ||radioCallMatches('parque '+parkName,alias));
-    }
+    case 'parkContact':
+      return radioParkContact(words,exchange.profile);
     case 'summaOrder': {
       const activation=/^(?:(?:me|se|os|les) )?(?:activ\w*(?: se)?|acudan|acuda|acudir|dirijanse|dirijase|salgan|salga|movilicese|movilicen|tenemos|teneis)(?: |$)/;
       const number=call.match(/\d+$/)?.[0];
@@ -4650,7 +4666,7 @@ function radioReview(model,run,exchange,heard) {
   let hint='Revisa la instrucción del canal.';
   if (['samurContact','summaContact','parkContact'].includes(exchange.step)) {
     const call=exchange.profile.park||exchange.profile.call;
-    const number=/^(?:SAMUR|ALFA)-(\d+)$/.exec(call)?.[1];
+    const number=exchange.profile.parkNumber||/^(?:SAMUR|ALFA)-(\d+)$/.exec(call)?.[1];
     hint='Comprueba el indicativo '+call+'.'+(number?' Puedes decir solo «'+number+'».':'');
   } else if (exchange.step==='samurOrder') {
     const order=samurSpokenOrder(radioTransmission(heard));
