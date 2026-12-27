@@ -1018,7 +1018,7 @@ function medicalUnitRole(unit) {
   const code=norm(fleetResourceType(unit)||'').toUpperCase().trim().replace(/[ _.-]*\d+$/,'');
   const label=norm([unit.label,code].join(' '));
   const logistics=/^(?:LIN|MPI|PCM|RDRP|REC|REM|ROM|TPM|TPP|VCO|VGE|VOL|LOG|LOGISTICA)$/.test(code)||/\blogistic[oa]s?\b/.test(label);
-  const samurCommand=unit.agency==='samur'&&/\b(?:lima|delta|charly)\b/.test(norm([unit.id,label].join(' ').replaceAll('_',' ')));
+  const samurCommand=unit.agency==='samur'&&Boolean(samurCommandCall(unit));
   const command=samurCommand||!logistics&&(/^(?:DIR|DIRC|TDIR|VDI|VDIR|JEF|JEFATURA|MANDO|JOTA|ECO)$/.test(code)||/\b(?:jef[ea]|jefatura|supervisor|mando)\b/.test(label));
   const sva=!logistics&&!command&&/^(?:SVA|UVI|UVI MOVIL|VIR|SVI|MEDICALIZADA)$/.test(code);
   const svb=!logistics&&!command&&/^(?:SVBS?|AMBULANCIA|BASICA)$/.test(code);
@@ -3917,7 +3917,21 @@ radioNumbers.set('un',1);
 const radioLetters=Object.fromEntries('alfa bravo charlie delta eco foxtrot golf hotel india juliet kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu'.split(' ').map((word,i)=>[word,String.fromCharCode(97+i)]));
 Object.assign(radioLetters,{eme:'m',ene:'n',uve:'v',be:'b',ce:'c',de:'d',te:'t',pe:'p',erre:'r',ese:'s'});
 const radioWords=text=>norm(text).replace(/[^a-z0-9]+/g,' ').replace(/\balpha\b/g,'alfa').trim();
-const samurRadioPrefix=/^(?:samur|sabor|sam ?our|sam ur)(?= |\d|$)/;
+// Estas variantes solo se aplican al indicativo y nunca a los nombres de las calles.
+const samurRadioPrefix=/^(?:samur(?:ai|ay)?|sam urai|sabor|sam ?our|sam ur|sam u r|sam or|samor|se mil)(?= |\d|$)/;
+const samurCommandName=/\b(?:lima|delta|charly|charlie|charli)(?= |\d|$)/;
+function samurCommandCall(unit) {
+  // El número de flota puede ser distinto del indicativo táctico.
+  for (const value of [unit.id,unit.label,unit.name,unit.number,unit.resourceType]) {
+    const name=radioWords(value||'');
+    const match=samurCommandName.exec(name);
+    if (!match) continue;
+    const call=name.slice(match.index).replace(/^charl(?:ie|i)\b/,'charly')
+      .replace(/ (?:jef[ea]|jefatura|mando|supervisor|directora?|coordinador[a]?)\b.*$/,'');
+    return call.toUpperCase();
+  }
+  return '';
+}
 function radioNumber(value) {
   const words=value.split(/\s+/).filter(word=>word!=='y');
   if (!words.length||words.some(word=>!/^(\d+|mil)$/.test(word)&&!radioNumbers.has(word))) return null;
@@ -3938,7 +3952,9 @@ function radioNumber(value) {
 function radioCallMatches(spoken,call) {
   const expected=radioWords(call);
   const candidate=radioWords(spoken);
-  const recognized=/^samur(?= |\d|$)/.test(expected)?candidate.replace(samurRadioPrefix,'samur'):candidate;
+  let recognized=candidate;
+  if (/^samur(?= |\d|$)/.test(expected)) recognized=candidate.replace(samurRadioPrefix,'samur');
+  if (expected.startsWith('charly')) recognized=candidate.replace(/^charl(?:ie|i)\b/,'charly');
   const words=recognized.split(' ').filter(word=>word!=='punto'&&word!=='guion');
   const compact=expected.replaceAll(' ','');
   if (words.join('')===compact) return true;
@@ -4017,15 +4033,35 @@ function radioAddressMatches(phrase,row) {
   const next=remaining.replace(/^y /,'').split(' ')[0];
   return !/^\d/.test(next)&&!radioNumbers.has(next);
 }
+// El operador puede dictar la tipificación al final de la segunda transmisión.
+function samurSpokenOrder(words) {
+  const match=words.match(/^(.+?) (?:se trata de|es|codigos?|tipificacion|codificacion)(?: un| una| el)? (.+)$/);
+  if (!match) return null;
+  const spoken=match[2].replace(/^(?:codigo |samur )+/,'').replace(/^(?:a ese|a s) /,'as ');
+  const prefix=spoken.startsWith('as ')?'AS-':'';
+  const parts=spoken.replace(/^as /,'').replace(/\b(?:punto|coma|con)\b/g,' ').trim().split(/\s+/);
+  const numbers=parts.map(part=>/^\d+$/.test(part)?Number(part):radioNumbers.get(part));
+  if (numbers.some(value=>value===undefined)) return null;
+  const code=prefix+numbers.join('.');
+  return samurIncidentCodes.has(code)?{address:match[1],code}:null;
+}
+function samurStripCall(phrase,call) {
+  let payload=phrase;
+  while (payload) {
+    const rest=radioSplitCall(payload,call);
+    if (rest===null) break;
+    payload=rest;
+  }
+  return payload;
+}
 function samurRadioOrder(words,row,call) {
+  const order=samurSpokenOrder(words);
+  if (!order||row.samurCode&&row.samurCode!==order.code) return false;
+  let payload=samurStripCall(order.address,call);
+  if (/^alfa(?= |\d|$)/.test(payload)||samurRadioPrefix.test(payload)||samurCommandName.test(payload.split(' ')[0])) return false;
+  payload=payload.replace(/^en /,'').replace(/^clave (?:1|uno|un)(?: en)? /,'');
+  if (/^clave /.test(payload)) return false;
   const town=radioWords(row.area);
-  const called=radioSplitCall(words,call);
-  if (called===null&&(/^alfa(?= |\d|$)/.test(words)||samurRadioPrefix.test(words))) return false;
-  const payload=called??words;
-  const spokenTown=' '+town+' ';
-  const location=' '+payload+' ';
-  if (!town||!location.includes(spokenTown)) return false;
-
   const {road,number}=radioLocation(row);
   const street=radioKeywords(road);
   if (!street.length) street.push(...radioWords(road).split(' ').filter(Boolean));
@@ -4033,10 +4069,15 @@ function samurRadioOrder(words,row,call) {
   const parts=payload.split(' ');
   let streetIndex=0;
   return parts.some((word,index)=>{
-    if (word!==street[streetIndex]||++streetIndex<street.length) return false;
+    if (word!==street[streetIndex]) return false;
+    streetIndex++;
+    if (streetIndex<street.length) return false;
     streetIndex=0;
     const portal=parts.slice(index+1).join(' ').replace(/^(?:(?:en|el|al|numero|portal|nave|local) )+/,'');
-    return !number||radioSplitCall(portal,number)!==null;
+    const rest=number?radioSplitCall(portal,number):portal;
+    if (rest===null) return false;
+    const area=rest.replace(/^(?:en |de )/,'');
+    return !area||area===town||area.endsWith(' '+town);
   });
 }
 const radioTopics=[
@@ -4091,6 +4132,8 @@ function radioProfile(run,row) {
   return data;
 }
 function samurRadioCall(unit) {
+  const command=samurCommandCall(unit);
+  if (command) return command;
   const identifier=String(unit.number||unit.id);
   const number=identifier.match(/^(?:(?:SAMUR|SVA|SVBS?|ALFA|ALPHA|UPR)[ ._-]*)*(\d+)$/i)?.[1];
   if (!number) return identifier;
@@ -4168,7 +4211,8 @@ function radioExchange(run) {
   if (run.radioStep==='order') {
     const {road,number}=radioLocation(row);
     const place=[road,number,row.area].filter(Boolean).join(', ');
-    return {step:'samurOrder',profile,prompt:place};
+    const code=row.samurCode||'[tipificación SAMUR]';
+    return {step:'samurOrder',profile,prompt:'Clave 1 en '+place+'. Se trata de un '+code};
   }
   return {step:'samurContact',profile,prompt:call+' de CENTRAL'};
 }
@@ -4181,7 +4225,7 @@ function radioUnderstood(spoken,run,exchange) {
   switch (step) {
     case 'samurContact':
       match=words.match(/^(.+?) de (?:central|cisem)$/);
-      return !!match&&radioCallMatches(match[1],call);
+      return !!match&&samurStripCall(match[1],call)==='';
     case 'summaContact':
       match=words.match(/^(.+?) de(?:l)? centro(?: coordinador)?$/);
       return !!match&&radioCallMatches(match[1],call);
@@ -4251,11 +4295,11 @@ function radioTransmit(message) {
 }
 function radioUnitReport(run) {
   const row=opsCase(run.caseId);
-  const {call,address}=radioProfile(run,row);
+  const {call}=radioProfile(run,row);
   const hospital=opsState().hospitals.find(item=>item.id===run.hospital);
   const report=radioCurrentReport(run);
   const care=run.team&&medicalSummary(row);
-  const messages={turnout:'Aviso recibido. Nos activamos',route:'En camino a '+address,scene:'En el lugar, '+address,
+  const messages={turnout:'Aviso recibido. Nos activamos',route:'En camino',scene:'En el lugar',
     support:row.care?.samurSupport?'Solicitamos '+samurSupportLabel(row.care.samurSupport):'Solicitamos refuerzo',
     awaitHospital:'Paciente estable. Estamos listos para trasladar. Central, indíquenos hospital de destino',
     hospital:'Iniciamos traslado'+(hospital?' a '+hospital.name:''),handover:'En el hospital'+(hospital?', '+hospital.name:''),
@@ -4419,6 +4463,13 @@ function radioHandlePhrase(model,run,expected,spoken) {
     } else {
       if (!radioReceived(state,current,'Aviso recibido por radio')) return;
       if (current.samurCalls) current.samurCalls[0].heard=Date.now();
+      if (step==='samurOrder') {
+        const row=opsCase(current.caseId);
+        if (!row.samurCode) {
+          row.samurCode=samurSpokenOrder(radioWords(spoken).replace(/\s+cambio$/,'')).code;
+          detail='Tipificación SAMUR guardada: '+row.samurCode+'.';
+        }
+      }
       reply=current.agency==='cbcm'?'Recibido, '+park+'.'
         :current.agency==='samur'?'Central de '+call+'. Recibido, en clave 1.':call+' recibido. Nos activamos.';
     }
@@ -4488,7 +4539,7 @@ function radioPTT(model,test=false) {
     if (phrase) radioHandlePhrase(model,run,exchange,phrase);
     else status.textContent='Transmisión sin confirmar. Se oyó «'+heard+'». '+(exchange.step==='samurContact'
       ? 'Llama a la unidad con «'+exchange.prompt+'» y espera a que diga «Adelante».'
-      : exchange.step==='samurOrder'?'Comprueba la calle, el portal y el municipio.':'Revisa el indicativo o los datos del aviso.');
+      : exchange.step==='samurOrder'?'Comprueba la calle, el portal y la tipificación SAMUR. Termina con «se trata de un…» y el número.':'Revisa el indicativo o los datos del aviso.');
   }
   radioRecognition=recognition;
   model.dataset.listening=test?'test':'dispatch';
