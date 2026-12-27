@@ -262,8 +262,13 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
 .pc-tasks .start-trigger{color:#1e63bf}
 .pc-tasks .start-trigger .i{font-size:20px}
 .pc-tray{display:flex;align-items:center;gap:5px;justify-content:end;color:#21374e}
-.pc-tray time{font-size:11px;line-height:1.2;font-weight:650;text-align:right;white-space:nowrap}
+.pc-tray #pc-clock{display:flex;align-items:center;gap:6px;padding:4px 6px;border:0;border-radius:4px;background:transparent;color:inherit;font-family:inherit;font-size:11px;font-weight:650;line-height:1.2;text-align:right;white-space:nowrap;cursor:pointer}
+.pc-tray #pc-clock:hover,.pc-tray #pc-clock:focus-visible{background:#ffffffa8}
+.pc-tray #pc-clock b{color:#184b79;background:#d5e8fb;padding:3px 4px;border-radius:4px}
 .pc-tray small{display:block;font-size:10px;font-weight:450}
+#dialog:has(.resource-speed){width:min(415px,96vw)}
+.resource-speed{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.resource-speed button{padding:10px 2px}
 .pc-profile{justify-self:start;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#314b68;font-size:11px;font-weight:650}
 .pc-start{position:absolute;z-index:9;bottom:9px;left:50%;transform:translateX(-50%);width:min(602px,calc(100vw - 18px));max-height:calc(100% - 18px);overflow:auto;border:1px solid #dfeaff;border-radius:14px;background:#edf3fdfa;color:#192f4a;color-scheme:light;backdrop-filter:blur(24px);box-shadow:0 17px 58px #050e229e}
 .pc-start-body{padding:21px 24px 23px}
@@ -371,7 +376,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
   .pc-taskbar{padding:0 4px;gap:2px}
   .pc-tasks .running .icon-button[data-action=task]{padding:4px;width:34px}
   .pc-tasks .desk-tab.running{min-width:36px}
-  .desk-tab .tab-caption,.desk-tab .tab-close,.pc-tray time{display:none}
+  .desk-tab .tab-caption,.desk-tab .tab-close,.pc-tray #pc-clock small{display:none}
   .pc-tasks .running [data-action=task][aria-pressed=true]{width:auto}
   .desk-tab [aria-pressed=true] .tab-caption{display:block;max-width:62px}
 }
@@ -876,6 +881,37 @@ const opsPersonnel=(agencyId,available=false)=>opsState().people.filter(person=>
 const opsCrewReady=unit=>!!unit?.crew?.length&&new Set(unit.crew).size===unit.crew.length&&Object.keys(unit.requirements||{}).length>0&&Object.entries(unit.requirements).every(([role,count])=>
   count>0&&unit.crew.filter(id=>opsState().people.some(person=>person.id===id&&!person.awayUntil&&person.role===role&&person.agency===unit.agency)).length>=count);
 const opsStamp=time=>new Date(time).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const resourceSpeeds=[.25,.5,1,2,3];
+const resourceSpeed=()=>db.operations?.resourceSpeed||1;
+const resourceDuration=seconds=>seconds*1000/resourceSpeed();
+function patrolTime(at) {
+  const state=db.operations;
+  return at+(state?.patrolOffset||0)+(at-(state?.speedChangedAt??at))*(resourceSpeed()-1);
+}
+async function setResourceSpeed(speed) {
+  if (!resourceSpeeds.includes(speed)) return;
+  return withPreviewCases(()=>{
+    const state=opsState();
+    const previous=resourceSpeed();
+    if (previous===speed) return;
+    const now=Date.now();
+    opsAdvance(state,now);
+    // Conservar la fracción recorrida sin mover las marcas reales del historial.
+    const ratio=previous/speed;
+    for (const run of state.runs) {
+      if (run.due==null&&run.stage!=='radio') continue;
+      const start=run.timerStart??run.started;
+      run.timerStart=now-(now-start)*ratio;
+      if (run.due!=null) run.due=now+(run.due-now)*ratio;
+      const record=opsCase(run.caseId)?.dispatches?.find(item=>item.id===run.id);
+      if (record) Object.assign(record,run);
+    }
+    state.patrolOffset=patrolTime(now)-now;
+    state.speedChangedAt=now;
+    state.resourceSpeed=speed;
+    persist();
+  });
+}
 const opsPoint=place=>place&&[place.lat,place.lng];
 function opsTravel(start,end,speed,roadFactor=1.28) {
   const radians=Math.PI/180;
@@ -983,7 +1019,8 @@ function opsPhase(row,run,unit,stage,at,duration,message) {
   opsCecopKey(row,run,{turnout:'Alarma',route:'C2',scene:'C3',return:'C5'}[stage],at);
   run.stage=stage;
   run.started=at;
-  run.due=duration===null?null:at+duration*1000;
+  run.timerStart=at;
+  run.due=duration===null?null:at+resourceDuration(duration);
   if (run.samurCalls) {
     if (samurStageKeys[stage]||stage==='awaitHospital') run.samurCalls.push({stage,at});
   } else if ((run.agency==='cbcm'&&stage==='route')
@@ -1063,7 +1100,7 @@ function medicalSummary(row) {
   const pending=assigned.length-scene.length;
   const carrier=care?.carrier&&db.operations?.runs.find(run=>run.id===care.carrier);
   const progress=care?.stableAt?100:Math.min(99,Math.floor(100*(care?.work||0)/(plan.minutes*60000)));
-  const minutes=care?.rate>0?Math.max(1,Math.ceil((plan.minutes*60000-care.work)/(60000*care.rate))):0;
+  const minutes=care?.rate>0?Math.max(1,Math.ceil((plan.minutes*60000-care.work)/(60000*care.rate*resourceSpeed()))):0;
   let status='Pendiente de asistencia';
   if (care?.stableAt) {
     status=carrier?.stage==='hospital'?'En traslado':carrier?.stage==='awaitHospital'?'Estable · Espera hospital':
@@ -1095,11 +1132,12 @@ function medicalNote(row,at,message) {
 function medicalAdvanceWork(care,at) {
   if (!care||care.stableAt||at<=care.checked) return;
   const remaining=care.plan.minutes*60000-care.work;
+  const rate=care.rate*resourceSpeed();
   const elapsed=at-care.checked;
-  if (care.rate>0&&elapsed*care.rate>=remaining) {
-    care.stableAt=care.checked+Math.ceil(remaining/care.rate);
+  if (rate>0&&elapsed*rate>=remaining) {
+    care.stableAt=care.checked+Math.ceil(remaining/rate);
     care.work=care.plan.minutes*60000;
-  } else care.work+=elapsed*care.rate;
+  } else care.work+=elapsed*rate;
   care.checked=at;
 }
 function medicalReview(state,row,now) {
@@ -1353,7 +1391,7 @@ function opsAdvance(state,now) {
       changed=true;
       continue;
     }
-    if (run.stage==='radio'&&state.autoDispatch!==false&&!staffed.has(run.agency)&&now-run.started>=8000) {
+    if (run.stage==='radio'&&state.autoDispatch!==false&&!staffed.has(run.agency)&&now-(run.timerStart??run.started)>=resourceDuration(8)) {
       // El despacho simulado de una central sin operador se confirma en su propio canal.
       if (run.tetraDispatch?confirmSamurTetra(state,run):radioReceived(state,run,'Aviso recibido por radio automática')) changed=true;
     }
@@ -1750,7 +1788,7 @@ function fleetPosition(unit,now=Date.now()) {
   if (run) {
     const hospital=opsPoint(opsState().hospitals.find(h=>h.id===run.hospital));
     const origin=run.origin||run.base;
-    const start=run.started||run.at;
+    const start=run.timerStart??run.started??run.at;
     const share=Math.max(0,Math.min(1,(now-start)/Math.max(1,run.due-start)));
     const leg=(a,b)=>a.map((value,i)=>value+(b[i]-value)*share);
     switch (run.stage) {
@@ -1766,7 +1804,7 @@ function fleetPosition(unit,now=Date.now()) {
   if (unit.fault) return unit.fault.point||base;
   if (!base||!fleetAvailable(unit)||!fleetPatrol(unit)) return base;
   const seed=Array.from(unit.id).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,0);
-  const angle=(now/1000+seed)*2*Math.PI/(550+seed%290);
+  const angle=(patrolTime(now)/1000+seed)*2*Math.PI/(550+seed%290);
   const radius=.005+(seed%90)/10000;
   const point=[base[0]+radius*Math.sin(angle),base[1]+radius*1.25*Math.cos(angle)];
   return window.mdtMadridCatalog.point(point)||base;
@@ -1981,7 +2019,7 @@ async function opsRoadTimes(run,hospital) {
     const active=opsState().runs.find(item=>item.id===run.id);
     if (!active||active.stage!==stage||active.hospital!==(hospital?.id||'')) return;
     if (legs) active.legs=legs;
-    if (legs&&stage==='hospital') active.due=Math.max(Date.now(),active.started+legs[1]*1000);
+    if (legs&&stage==='hospital') active.due=Math.max(Date.now(),(active.timerStart??active.started)+resourceDuration(legs[1]));
     active.routing=legs?'Ruta OSRM':'Estimación local';
     const row=opsCase(run.caseId);
     const record=row?.dispatches?.find(item=>item.id===run.id);
@@ -1994,11 +2032,11 @@ function opsEstimate(run) {
   if (run.team&&run.stage==='scene') return ' · '+medicalSummary(opsCase(run.caseId)).status;
   const end=opsState().hospitals.find(row=>row.id===run.hospital);
   const local=(origin,target,scale=1)=>opsTravel(origin,target,run.speed*scale);
-  const arrival=(run.departed||run.due)+(run.legs?.[0]??local(run.origin||run.base,run.point))*1000;
+  const arrival=run.arrived||(run.stage==='route'?run.due:run.due+resourceDuration(run.legs?.[0]??local(run.origin||run.base,run.point)));
   let eta=run.stage==='turnout'?' · Llegada prevista '+opsStamp(arrival):'';
   if (end&&(!run.team||run.left)&&['turnout','route','scene','hospital'].includes(run.stage)) {
-    const left=run.left||(run.arrived||arrival)+(run.sceneMinutes||20)*60000;
-    const hospital=left+(run.legs?.[1]??local(run.point,opsPoint(end),.85))*1000;
+    const left=run.left||(run.stage==='scene'?run.due:arrival+resourceDuration((run.sceneMinutes||20)*60));
+    const hospital=run.stage==='hospital'?run.due:left+resourceDuration(run.legs?.[1]??local(run.point,opsPoint(end),.85));
     eta+=' · '+end.name+' '+opsStamp(hospital);
   }
   return eta+' · '+(run.routing||'Estimación local');
@@ -3924,6 +3962,25 @@ radioNumbers.set('un',1);
 const radioLetters=Object.fromEntries('alfa bravo charlie delta eco foxtrot golf hotel india juliet kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu'.split(' ').map((word,i)=>[word,String.fromCharCode(97+i)]));
 Object.assign(radioLetters,{eme:'m',ene:'n',uve:'v',be:'b',ce:'c',de:'d',te:'t',pe:'p',erre:'r',ese:'s'});
 const radioWords=text=>norm(text).replace(/[^a-z0-9]+/g,' ').replace(/\balpha\b/g,'alfa').trim();
+function radioTransmission(spoken) {
+  return radioWords(spoken)
+    .replace(/\b(?:e+h+|em+|mmm+|bueno|vale|okey|vamos a ver|si es posible|le repito|repito|perdon|pues|o sea|a ver|venga|por favor|porfa vor|porfa|gracias|buen[oa]s (?:dias|tardes|noches))\b/g,' ')
+    .replace(/\s+/g,' ').trim()
+    .replace(/^(?:hola |oye |oiga |atencion |aqui |si )+/,'')
+    .replace(/(?: (?:cambio|corto|cambio y corto|de acuerdo|me copian?))+$/,'')
+    .replace(/\b((?:calle|avenida|plaza|paseo|carretera) (?:[a-z]+ ){0,7}[a-z]+) \1\b/g,'$1')
+    .replace(/\b(se trata de|en la|en el|numero|calle|avenida|portal|parque|alfa|recibido|adelante)(?= \1\b)/g,'')
+    .replace(/\s+/g,' ').trim();
+}
+// Una letra perdida, cambiada o añadida en un nombre largo. Los números se comparan aparte.
+function radioWordNear(left,right) {
+  if (left===right) return true;
+  if (Math.max(left.length,right.length)<5||Math.abs(left.length-right.length)>1||/\d/.test(left+right)) return false;
+  if (right.length>left.length) [left,right]=[right,left];
+  let i=0;
+  while (left[i]===right[i]) i++;
+  return left.slice(i+1)===right.slice(i+(left.length===right.length?1:0));
+}
 // Estas variantes solo se aplican al indicativo y nunca a los nombres de las calles.
 const samurRadioPrefix=/^(?:samur(?:ai|ay)?|sam urai|sabor|sam ?our|sam ur|sam u r|sam or|samor|se mil)(?= |\d|$)/;
 const samurCommandName=/\b(?:lima|delta|charly|charlie|charli)(?= |\d|$)/;
@@ -3960,6 +4017,7 @@ function radioCallMatches(spoken,call) {
   const expected=radioWords(call);
   const candidate=radioWords(spoken);
   let recognized=candidate;
+  if (/^alfa(?= |\d|$)/.test(expected)) recognized=candidate.replace(/^(?:al fa|alba|alva|al fal?)(?= |\d|$)/,'alfa');
   if (/^samur(?= |\d|$)/.test(expected)) recognized=candidate.replace(samurRadioPrefix,'samur');
   if (expected.startsWith('charly')) recognized=candidate.replace(/^charl(?:ie|i)\b/,'charly');
   const words=recognized.split(' ').filter(word=>word!=='punto'&&word!=='guion');
@@ -3973,7 +4031,7 @@ function radioCallMatches(spoken,call) {
     for (let end=wordIndex+1;end<=Math.min(words.length,wordIndex+7);end++) {
       const phrase=words.slice(wordIndex,end);
       const matches=numeric
-        ? radioNumber(phrase.join(' '))===Number(part)||phrase.join('')===part
+        ? radioNumber(phrase.join(' '))===Number(part)||phrase.map(word=>radioNumbers.get(word)??word).join('')===part
         : phrase.join('')===part||phrase.map(word=>radioLetters[word]||word).join('')===part;
       if (matches&&compare(end,partIndex+1)) return true;
     }
@@ -4002,17 +4060,20 @@ function radioLocation(row) {
     number:String(row.scenario?.number||location?.number||row.sigeNotes?.sitrem_street_number||commaAddress?.[2]||suffix?.[1]||'').trim(),
     postal:String(row.scenario?.zip||location?.zip||address.match(/\b\d{5}\b/)?.[0]||'').trim()};
 }
-function radioAddressMatches(phrase,row,agency) {
+function radioAddressRest(phrase,row,agency) {
   const {road,number,postal}=agency==='summa'?summaRadioLocation(row):radioLocation(row);
   const words=phrase.split(' ');
   const roadPattern=/(?:^|\s)(ap|cm|av|sg|cl|to|gu|m|r|a|n)\s?(\d{1,4})(?=\s|$)/;
   const route=radioWords(road).match(roadPattern);
   const street=radioKeywords(radioWords(road).replace(roadPattern,' '));
+  const titles=new Set(['santa','santo','san','doctor','doctora','don','dona','general','virgen']);
+  const distinctive=street.some(part=>!titles.has(part)&&part.length>=5);
   const roadCode=route&&route[1]+' '+route[2];
   let end=0;
   for (const part of street) {
-    const found=words.indexOf(part,end);
-    if (found===-1) return false;
+    const found=words.findIndex((word,index)=>index>=end&&radioWordNear(word,part));
+    if (found===-1&&distinctive&&number&&titles.has(part)) continue;
+    if (found===-1) return null;
     end=found+1;
   }
   if (roadCode) {
@@ -4020,13 +4081,13 @@ function radioAddressMatches(phrase,row,agency) {
     for (let start=0;start<words.length&&remaining===null;start++) {
       remaining=radioSplitCall(words.slice(start).join(' '),roadCode);
     }
-    if (remaining===null) return false;
+    if (remaining===null) return null;
     end=Math.max(end,words.length-(remaining?remaining.split(' ').length:0));
   }
-  if (!street.length&&!roadCode&&!phrase.includes(radioWords(road))) return false;
-  if (!/^\d+[a-z]?$/i.test(number)) return true;
+  if (!street.length&&!roadCode&&!phrase.includes(radioWords(road))) return null;
+  if (!/^\d+[a-z]?$/i.test(number)) return words.slice(end).join(' ');
   let portal=words.slice(end).join(' ');
-  const qualifiers=['numero','portal','km','kilometro','punto kilometrico','nave','local','el','al'];
+  const qualifiers=['es el','a la altura de la','en el numero','a la altura del','a la altura de','a la altura','con el','en','del','la','a','numero','portal','km','kilometro','punto kilometrico','nave','local','el','al'];
   const municipality=radioWords(row.area);
   if (municipality) qualifiers.push('en '+municipality,municipality);
   for (;;) {
@@ -4035,14 +4096,19 @@ function radioAddressMatches(phrase,row,agency) {
     portal=portal.slice(found.length+1);
   }
   const actual=radioSplitCall(portal,number);
-  if (actual===null) return false;
+  if (actual===null) return null;
   const remaining=postal?radioSplitCall(actual.replace(/^codigo postal /,''),postal)??actual:actual;
   const next=remaining.replace(/^y /,'').split(' ')[0];
-  return !/^\d/.test(next)&&!radioNumbers.has(next);
+  return /^\d/.test(next)||(radioNumbers.has(next)&&next!=='un')?null:remaining;
+}
+function radioAddressMatches(phrase,row,agency) {
+  return radioAddressRest(phrase,row,agency)!==null;
 }
 // El operador puede dictar la tipificación al final de la segunda transmisión.
 function samurSpokenOrder(words) {
-  const match=words.match(/^(.+?) (?:se trata(?: de)?|es|codigos?|tipificacion|codificacion)(?: un(?! (?:punto|coma|con) )| una| el)? (.+)$/);
+  // Sin fórmula fija cuando hay un separador de código inequívoco («uno punto cuatro»).
+  const match=words.match(/^(.+?) (?:se trata(?: de)?|se trato de|se trata del|se corresponde con|se corresponde a|se trataria de|seria|es|tenemos|codigos?|tipificacion|codificacion|tipificado como)(?: un(?! (?:punto|coma|con) )| una| el)? (.+)$/)
+    ||words.match(/^(.+) ((?:as )?(?:\d+|[a-z]+) (?:punto|coma|con) .+)$/);
   if (!match) return null;
   const spoken=match[2].replace(/^(?:codigo |samur )+/,'').replace(/^(?:a ese|a s) /,'as ');
   const prefix=spoken.startsWith('as ')?'AS-':'';
@@ -4086,24 +4152,14 @@ function samurRadioOrder(words,row,call) {
   if (/^alfa(?= |\d|$)/.test(payload)||samurRadioPrefix.test(payload)||samurCommandName.test(payload.split(' ')[0])) return false;
   payload=payload.replace(/^en /,'').replace(/^clave (?:1|uno|un)(?: en)? /,'');
   if (/^clave /.test(payload)) return false;
+  const remaining=radioAddressRest(payload,row,'samur');
+  if (remaining===null) return false;
   const town=radioWords(row.area);
-  const {road,number}=radioLocation(row);
-  const street=radioKeywords(road);
-  if (!street.length) street.push(...radioWords(road).split(' ').filter(Boolean));
-  if (!street.length) return false;
-  const parts=payload.split(' ');
-  let streetIndex=0;
-  return parts.some((word,index)=>{
-    if (word!==street[streetIndex]) return false;
-    streetIndex++;
-    if (streetIndex<street.length) return false;
-    streetIndex=0;
-    const portal=parts.slice(index+1).join(' ').replace(/^(?:(?:en|el|al|numero|portal|nave|local) )+/,'');
-    const rest=number?radioSplitCall(portal,number):portal;
-    if (rest===null) return false;
-    const area=rest.replace(/^(?:en |de )/,'');
-    return !area||area===town||area.endsWith(' '+town);
-  });
+  const area=remaining.replace(/^(?:en |de |municipio de )/,'');
+  if (!area||area===town||area.endsWith(' '+town)) return true;
+  const parts=area.split(' ');
+  const names=town.split(' ');
+  return parts.length===names.length&&parts.every((word,i)=>radioWordNear(word,names[i]));
 }
 const radioTopics=[
   'incendio fuego llamas arde ardiendo humo quemando',
@@ -4117,13 +4173,17 @@ const radioTopics=[
   'atrapado atrapada bloqueo bloqueado bloqueada',
   'ahogamiento ahogado ahogada ahogandose',
   'agresion pelea reyerta',
-  'dolor doloroso dolores'
+  'dolor doloroso dolores',
+  'confusion confundido confundida desorientado desorientada desorientacion',
+  'mareo mareado mareada mareos vertigo',
+  'impacto alcance choque colision golpe',
+  'traumatismo lesion golpe contusion herida'
 ].map(set=>set.split(' '));
 function radioIncidentMatches(phrase,row) {
   const known=radioKeywords([row.legacyType||type(row.type)?.name,row.description].filter(Boolean).join(' '));
   const said=radioKeywords(phrase);
   const stem=word=>word.replace(/(?:ados|adas|ido|ida|es|s)$/,'');
-  return known.some(word=>said.some(value=>stem(word)===stem(value))
+  return known.some(word=>said.some(value=>stem(word)===stem(value)||radioWordNear(word,value))
     ||radioTopics.some(group=>group.includes(word)&&said.some(value=>group.includes(value))));
 }
 function summaRadioLocation(row) {
@@ -4195,10 +4255,15 @@ function samurDutyRadioEntries() {
 function radioEntries() {
   return [...opsState().runs.filter(radioSelectable),...samurDutyRadioEntries()];
 }
+function radioDestinationOrder(phrase,callsign) {
+  const words=radioTransmission(phrase).replace(/^(?:central(?: de samur)? (?:para|a) )/,'');
+  const short=/^(?:SAMUR|ALFA)-(\d+)$/.exec(callsign)?.[1];
+  const rest=radioSplitCall(words,callsign)??(short?radioSplitCall(words,short):null);
+  return (rest??words).replace(/^de (?:central|cisem) /,'');
+}
 function radioBase(phrase,callsign) {
-  const words=radioWords(phrase).replace(/\s+cambio$/,'').replace(/^(?:central(?: de samur)? (?:para|a) )/,'');
-  const order=(radioSplitCall(words,callsign)??words).replace(/^de (?:central|cisem) /,'');
-  const match=order.match(/^(?:(?:os asigno|les asigno|dirijanse|vayan|pasen|salgan|cubr[ae]n|destino|base asignada)(?: (?:a la|a|la|al))?|a la|a|al) (.+)$/);
+  const order=radioDestinationOrder(phrase,callsign);
+  const match=order.match(/^(?:(?:os asigno|les asigno|asigno|teneis|os corresponde|os vais|vais|ir|para|dirijanse|vayan|pasen|salgan|cubr[ae]n|destino|base asignada)(?: (?:a la|a|la|al))?|a la|a|al) (.+)$/)||order.match(/^(base .+)$/);
   if (!match) return null;
   const matches=samurDeploymentBases(opsState()).filter(base=>[base.name,base.id].some(value=>
     radioCallMatches(match[1],value)||radioCallMatches('base '+match[1],value)));
@@ -4211,14 +4276,18 @@ function radioCurrentReport(run) {
   return run.samurCalls.find(call=>!call.heard||(call.stage==='awaitHospital'&&run.stage==='awaitHospital'));
 }
 function radioHospital(phrase,callsign) {
-  const words=radioWords(phrase).replace(/\s+cambio$/,'').replace(/^(?:central(?: de samur)? (?:para|a) )/,'');
-  const addressed=radioSplitCall(words,callsign);
-  const order=(addressed??words).replace(/^de (?:central|cisem) /,'');
-  const match=order.match(/^(?:(?:pueden )?(?:trasladen(?:se)?|trasladar|traslado|llevenlo|lleven|vayan|ir|dirijanse|deriven|derivar)(?: (?:al|a la|a|hacia))?|destino|al|a) (.+)$/);
+  const order=radioDestinationOrder(phrase,callsign);
+  const match=order.match(/^(?:(?:pueden )?(?:trasladen(?:se)?|trasladar|trasladarlo|traslado|trasladas|traslada|trasladamos|trasladenlo|me lo llevais|lo llevais|para|llevenlo|lleven|vayan|ir|dirijanse|deriven|derivar)(?: (?:al|a la|a|hacia))?|destino|al|a) (.+)$/)||order.match(/^(hospital .+)$/);
   if (!match) return null;
   const hospitalName=value=>value.replace(/^(?:(?:hospital|general|universitario|universitaria) )+(?:de )?/,'');
   const wanted=hospitalName(match[1]);
-  const choices=opsState().hospitals.filter(place=>[radioWords(place.id),hospitalName(radioWords(place.name))].includes(wanted));
+  const choices=opsState().hospitals.filter(place=>{
+    const name=hospitalName(radioWords(place.name));
+    if (radioWords(place.id)===wanted||name===wanted) return true;
+    const tokens=name.split(' ');
+    const said=wanted.split(' ');
+    return tokens.length===said.length&&tokens.every((word,i)=>radioWordNear(word,said[i]));
+  });
   return choices.length===1?choices[0]:null;
 }
 function radioExchange(run) {
@@ -4258,53 +4327,83 @@ function radioExchange(run) {
   }
   return {step:'samurContact',profile,prompt:call+' de CENTRAL'};
 }
+function radioContactName(words,station) {
+  return words.replace(/^(?:centro|cecop|central) (?:para |a )/,'').replace(/^(?:(?:llamada |atencion )?(?:para |unidad |al |a la ))/,'')
+    .replace(station,'').trim();
+}
+function radioDispatchPayload(words,identifiers) {
+  const message=words.replace(/^(?:central|centro|cecop) (?:para |a )?/,'').replace(/^(?:para |unidad )/,'');
+  for (const id of identifiers) {
+    const rest=radioSplitCall(message,id);
+    if (rest!==null) return rest;
+  }
+  return null;
+}
 function radioUnderstood(spoken,run,exchange) {
-  const words=radioWords(spoken).replace(/\s+cambio$/,'');
-  if (/\b(?:no|cancelad|cancelen|anulad|anulen)\s+(?:se\s+)?(?:active\w*|sa\w+|movilic\w+|acuda\w*|dirij\w*)/.test(words)) return false;
+  const words=radioTransmission(spoken);
+  // Distinguir una orden negada de un motivo como «persona que no responde».
+  if (!words||/^(?:no|nunca|negativo)\b/.test(words)||/\b(?:cancelad|cancelen|anulad|anulen|cancelado|anulado|negativo)\b/.test(words)) return false;
+  if (/\bno (?:se )?(?:activ|saqu|sac|movilic|acud|dirij|traslad|envie|mand|vaya|salga|adelante|recib|prosig|es\b)\w*/.test(words)) return false;
   const {step,profile:{call,parkAliases,vehicle,kind}}=exchange;
   const row=opsCase(run.caseId);
   let match,payload;
   switch (step) {
     case 'samurContact':
       return samurContactMatches(words,call);
-    case 'summaContact':
-      match=words.match(/^(.+?) de(?:l)? centro(?: coordinador)?$/);
-      return !!match&&radioCallMatches(match[1],call);
-    case 'parkContact':
-      match=words.match(/^(.+?) de(?:l)? (?:cecop|cecop bomberos)$/);
-      return !!match&&parkAliases.some(alias=>radioCallMatches(match[1],alias));
-    case 'summaOrder':
-      match=words.match(/^(.+?) (?:activense|activate|activen|active|acudan|acuda|dirijanse|dirijase|salgan|salga) (.+)$/);
-      if (match&&radioCallMatches(match[1],call)) payload=match[2];
+    case 'summaContact': {
+      const name=radioContactName(words,/ (?:de |del |desde |para )?(?:el )?(?:centro|central|centro coordinador|summa|suma)$/);
+      const number=call.match(/\d+$/)?.[0];
+      return radioCallMatches(name,call)||Boolean(number&&radioCallMatches(name,number));
+    }
+    case 'parkContact': {
+      const name=radioContactName(words,/ (?:de |del |desde )?(?:el )?(?:cecop|cecop bomberos|ce cop|ceco|ceco p|central)$/);
+      const parkName=name.replace(/^parque /,'');
+      return parkAliases.some(alias=>radioCallMatches(name,alias)
+        ||radioCallMatches('parque '+parkName,alias));
+    }
+    case 'summaOrder': {
+      const activation=/^(?:(?:me|se|os|les) )?(?:activ\w*(?: se)?|acudan|acuda|acudir|dirijanse|dirijase|salgan|salga|movilicese|movilicen|tenemos|teneis)(?: |$)/;
+      const number=call.match(/\d+$/)?.[0];
+      const order=words.replace(activation,'');
+      const rest=radioDispatchPayload(order,[call,number].filter(Boolean));
+      if (rest!==null) {
+        payload=rest.replace(/^(?:de |del )?(?:centro|central) /,'').replace(activation,'');
+        if (/^alfa(?= |\d)/.test(payload)) return false;
+      } else if (/^(?:en |a |al |calle |avenida |plaza |paseo |carretera |aviso |urgencia )/.test(order)) payload=order;
       break;
-    case 'parkOrder':
-      match=words.match(/^(?:saquen|saque|saca|sacad|movilicen) (.+?) (?:a|al|hacia|para) (.+)$/);
-      if (match) {
-        const unit=radioWords(match[1]).replace(/^(?:la|el|una|un)\s+/,'');
-        for (const vehicleType of new Set([kind,kind==='Bomba'?'autobomba':kind])) {
-          const prefix=radioWords(vehicleType)+' ';
-          if (!unit.startsWith(prefix)) continue;
-          const said=unit.slice(prefix.length).replace(/^(?:la|el|numero|unidad) /,'');
-          if (radioCallMatches(said,vehicle)||radioCallMatches(said,call)) payload=match[2];
-        }
+    }
+    case 'parkOrder': {
+      const request=words.replace(/^(?:(?:me |nos )?(?:saquen|saque|saca|sacas|sacan|lancen|sacad|sacar|sacamos|sacame|saqueme|saquenme|movilicen|movilizar|envien|manden|mandad|activen) )/,'')
+        .replace(/^(?:la|el|una|un) /,'');
+      const options=new Set([kind,kind==='Bomba'?'autobomba':kind]);
+      for (const vehicleType of options) {
+        const name=radioWords(vehicleType);
+        const first=request.split(' ')[0];
+        const unit=radioWordNear(first,name)?request.slice(first.length+1):request;
+        const id=unit.replace(/^(?:(?:la|el|numero|unidad|vehiculo) )+/,'');
+        payload=radioDispatchPayload(id,[call,vehicle]);
+        if (payload!==null) break;
       }
       break;
+    }
     case 'samurOrder':
       return samurRadioOrder(words,row,call);
     case 'dutyContact':
     case 'report':
-      match=words.match(/^adelante(?: para)?(?: (.+))?$/);
+      match=words.match(/^(?:adelante|a delante|adelanta|adelanten|adelante adelante|te escucho|os escucho|le escucho|les escucho|te recibo|dime|digame|prosiga|puede hablar|continua|recibido)(?: (?:para|por|el|la|unidad))?(?: (.+))?$/);
       if (!match) return false;
       if (!match[1]||radioCallMatches(match[1],call)) return true;
+      if (run.agency==='summa'&&radioCallMatches(match[1],call.match(/\d+$/)?.[0]||call)) return true;
       return run.agency==='samur'&&samurContactMatches(match[1],call);
     case 'hospitalOrder':
       return !!radioHospital(spoken,call);
     case 'dutyBase':
       return !!radioBase(spoken,call);
     case 'confirm':
-      if (words==='recibido') return true;
-      match=words.match(/^recibido (.+)$/);
-      payload=match?.[1];
+      match=words.match(/^(?:recibido|recibida|recibimos|copiado|copiamos|conforme|correcto|de acuerdo|enterado|afirmativo|deacuerdo|ok)(?: (.+))?$/);
+      if (!match) return false;
+      if (!match[1]||radioCallMatches(match[1],call)) return true;
+      payload=match[1];
       break;
   }
   return !!payload&&radioAddressMatches(payload,row,run.agency)&&radioIncidentMatches(payload,row);
@@ -4511,7 +4610,7 @@ function radioHandlePhrase(model,run,expected,spoken) {
       if (step==='samurOrder') {
         const row=opsCase(current.caseId);
         if (!row.samurCode) {
-          row.samurCode=samurSpokenOrder(radioWords(spoken).replace(/\s+cambio$/,'')).code;
+          row.samurCode=samurSpokenOrder(radioTransmission(spoken)).code;
           detail='Tipificación SAMUR guardada: '+row.samurCode+'.';
         }
       }
@@ -4549,16 +4648,21 @@ function radioReview(model,run,exchange,heard) {
     radioHandlePhrase(model,run,exchange,phrase);
   };
   let hint='Revisa la instrucción del canal.';
-  if (exchange.step==='samurContact') {
-    const call=exchange.profile.call;
+  if (['samurContact','summaContact','parkContact'].includes(exchange.step)) {
+    const call=exchange.profile.park||exchange.profile.call;
     const number=/^(?:SAMUR|ALFA)-(\d+)$/.exec(call)?.[1];
     hint='Comprueba el indicativo '+call+'.'+(number?' Puedes decir solo «'+number+'».':'');
   } else if (exchange.step==='samurOrder') {
-    const order=samurSpokenOrder(radioWords(heard).replace(/\s+cambio$/,''));
+    const order=samurSpokenOrder(radioTransmission(heard));
     const code=opsCase(run.caseId)?.samurCode;
     if (!order) hint='Falta una tipificación SAMUR válida al final. Di «se trata de un…» y el número.';
     else if (code&&order.code!==code) hint='Se oyó '+order.code+' y el aviso está tipificado como '+code+'.';
     else hint='Comprueba el indicativo, la calle, el portal y el municipio.';
+  } else if (['summaOrder','parkOrder','confirm'].includes(exchange.step)) {
+    const row=opsCase(run.caseId);
+    if (!radioAddressMatches(radioTransmission(heard),row,run.agency)) hint='Comprueba la calle y el portal del aviso.';
+    else if (!radioIncidentMatches(heard,row)) hint='Añade el motivo del aviso con tus palabras.';
+    else hint='Comprueba el indicativo de la unidad y la orden.';
   }
   form.dataset.hint=hint;
   status.textContent='Transmisión sin confirmar. '+hint;
@@ -4617,8 +4721,7 @@ function radioPTT(model,test=false) {
     if (test) {status.textContent='Micrófono verificado. Se oyó «'+heard+'».';return;}
     const phrase=candidates.find(spoken=>radioUnderstood(spoken,run,exchange));
     if (phrase) radioHandlePhrase(model,run,exchange,phrase);
-    else if (run.agency==='samur') radioReview(model,run,exchange,heard);
-    else status.textContent='Transmisión sin confirmar. Se oyó «'+heard+'». Revisa el indicativo o los datos del aviso.';
+    else radioReview(model,run,exchange,heard);
   }
   model.querySelector('.radio-correction').hidden=true;
   radioRecognition=recognition;
@@ -4651,10 +4754,12 @@ function radioPTT(model,test=false) {
   };
   recognition.onresult=event=>{
     if (!active()) return;
-    const final=Array.from(event.results).filter(result=>result.isFinal!==false);
+    const results=Array.from(event.results);
+    const final=results.filter(result=>result.isFinal!==false);
     candidates=final.reduce((phrases,result)=>phrases.flatMap(prefix=>
       Array.from(result,option=>(prefix+' '+option.transcript).trim())).slice(0,12),['']).filter(Boolean);
-    const heard=Array.from(event.results,result=>result[0]?.transcript?.trim()).filter(Boolean).join(' ');
+    const heard=results.map(result=>result[0]?.transcript?.trim()).filter(Boolean).join(' ');
+    if (heard&&final.length<results.length) candidates.push(heard);
     if (heard) status.textContent='Se oye «'+heard+'».';
   };
   recognition.onerror=event=>{error=event.error;};
@@ -5610,6 +5715,7 @@ function persist(note) {
 window.addEventListener('storage',event=>{
   if (event.key!==storageKey||!event.newValue) return;
   reloadStoredPreview();
+  updateClock();
   refreshOpenPrograms();
 });
 function showDialog(title,content) {
@@ -5675,7 +5781,7 @@ function desktopView() {
     </div>
     <nav class="pc-taskbar" aria-label="Barra de tareas">
       <span class="pc-profile">${ico('shield-check')} MDT Madrid</span><div class="pc-tasks" id="pc-tasks"></div>
-      <div class="pc-tray">${deskTools()}${owner()?iconBtn('Administración','app','admin','sliders'):''}${iconBtn(ui.user.short,'start','','person-circle')}<time id="pc-clock"></time></div>
+      <div class="pc-tray">${deskTools()}${owner()?iconBtn('Administración','app','admin','sliders'):''}${iconBtn(ui.user.short,'start','','person-circle')}<button id="pc-clock" type="button" data-action="resource-clock" title="Velocidad de los recursos" aria-label="Velocidad de los recursos"></button></div>
     </nav>
   </section>`;
   redrawShortcuts();
@@ -5737,7 +5843,14 @@ function watchProgramTab(id,entry) {
 }
 function updateClock() {
   const display=document.querySelector('#pc-clock');
-  if (display) display.innerHTML=`${clock()}<small>${new Date().toLocaleDateString('es-ES')}</small>`;
+  if (!display) return;
+  display.innerHTML=`<b>×${resourceSpeed()}</b><time>${clock()}<small>${new Date().toLocaleDateString('es-ES')}</small></time>`;
+}
+function showResourceSpeed() {
+  showDialog('Velocidad de los recursos','<div class="resource-speed">'+resourceSpeeds.map(speed=>{
+    const active=resourceSpeed()===speed;
+    return '<button type="button" class="button '+(active?'primary':'secondary')+'" data-action="resource-speed" data-id="'+speed+'" aria-pressed="'+active+'">×'+speed+'</button>';
+  }).join('')+'</div>');
 }
 function openStart(wanted) {
   ui.start=wanted;
@@ -5908,6 +6021,11 @@ document.addEventListener('click',event=>{
   if (!ui.user) return;
   if (ui.start&&action!=='start'&&!button.closest('#pc-start')) openStart(false);
   switch (action) {
+    case 'resource-clock':showResourceSpeed();break;
+    case 'resource-speed':
+      dialog.close();
+      void setResourceSpeed(Number(id)).then(updateClock);
+      break;
     case 'displays':displayMenu();break;
     case 'attach-display':attachDisplay(Number(id));break;
     case 'focus-display':showDisplay(Number(id));break;
