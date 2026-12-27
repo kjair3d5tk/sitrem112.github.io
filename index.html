@@ -2741,7 +2741,8 @@ function opsCards(agencyId) {
     const radioKey=nextKey&&run.samurCalls.some(call=>call.heard&&samurStageKeys[call.stage]===nextKey)?nextKey:'';
     const available=fleetAvailable(unit);
     const ready=fleetReady(unit)&&(!!run||available);
-    const park=opsBase(unit)?.name||'Sin parque';
+    const activeBase=opsBase(unit);
+    const park=activeBase?.name||'Sin parque';
     const status=available?'Disponible':run&&ready?unit.status:agencyId==='samur'&&!run?fleetStatus(unit):'Fuera de servicio';
     const current=run&&incident?opsAssignments(incident,agencyId).find(item=>item.id===run.id):null;
     const resourceType=fleetResourceType(unit);
@@ -2753,13 +2754,13 @@ function opsCards(agencyId) {
     }:{};
     return {...current,...deployment,id:unit.id,callsign:unit.id,indicativo:unit.id,name:unit.label,label:unit.label,number:unit.number||unit.id,
       ...(medicalRole?{medicalRole,canTransport:medicalRole.transport}:{}),
-      park,category:opsBase(unit)?.name||'',stages:steps.map(time=>time?opsStamp(time):''),stageCount:steps.filter(Boolean).length,
+      park,category:activeBase?.name||'',stages:steps.map(time=>time?opsStamp(time):''),stageCount:steps.filter(Boolean).length,
       ...(run?.samurCalls?{manualRadioKeys:true,radioKey,
         waitingHospital:run.stage==='awaitHospital',
         hospitalRequested:run.samurCalls.some(call=>call.stage==='awaitHospital'&&call.heard)}:{}),
-      ...(agencyId==='samur'?{position:fleetPosition(unit,now)}:{}),
+      ...(agencyId==='samur'?{position:fleetPosition(unit,now),activeBaseId:activeBase?.id||''}:{}),
       roles:Object.keys(unit.requirements||{}),type:resourceType,types:[resourceType],resourceType,base:unit.baseId,
-      location:unit.zone||opsBase(unit)?.id||unit.baseId,zone:opsState().zones.find(zone=>zone.id===unit.zone)?.number??1,
+      location:unit.zone||activeBase?.id||unit.baseId,zone:opsState().zones.find(zone=>zone.id===unit.zone)?.number??1,
       canMoveZone:!run,status,crew:unit.crew||[],componentCount:unit.crew?.length||0,
       onGuardia:ready,guardStatus:ready?'GUARDIA':'NO GUARDIA',
       baseName:park,
@@ -3958,8 +3959,6 @@ function radioAddressMatches(phrase,row) {
   return !/^\d/.test(next)&&!radioNumbers.has(next);
 }
 function samurRadioOrder(words,row,call) {
-  const code=row.samurCode;
-  if (!samurIncidentCodes.has(code)) return false;
   const town=radioWords(row.area);
   const called=radioSplitCall(words,call);
   if (called===null&&/^(?:alfa|samur)(?:\b|\d)/.test(words)) return false;
@@ -3974,28 +3973,12 @@ function samurRadioOrder(words,row,call) {
   if (!street.length) return false;
   const parts=payload.split(' ');
   let streetIndex=0;
-  const addressMatches=parts.some((word,index)=>{
+  return parts.some((word,index)=>{
     if (word!==street[streetIndex]||++streetIndex<street.length) return false;
     streetIndex=0;
     const portal=parts.slice(index+1).join(' ').replace(/^(?:(?:en|el|al|numero|portal|nave|local) )+/,'');
     return !number||radioSplitCall(portal,number)!==null;
   });
-  if (!addressMatches) return false;
-
-  const marker=[...payload.matchAll(/\b(?:codigos?|codificacion|tipificacion) (?!postal\b)/g)].at(-1);
-  let spoken=marker?payload.slice(marker.index+marker[0].length):location.slice(location.lastIndexOf(spokenTown)+spokenTown.length).trim();
-  if (marker) {
-    const words=spoken.split(' ');
-    const firstNumber=words.findIndex(word=>/^\d+$/.test(word)||radioNumbers.has(word)||word==='mil');
-    if (firstNumber<0||firstNumber>3) return false;
-    spoken=words.slice(firstNumber).join(' ');
-  }
-  for (const part of code.split('.')) {
-    spoken=radioSplitCall(spoken.replace(/^punto /,''),part);
-    if (spoken===null) return false;
-  }
-  const next=spoken.split(' ')[0];
-  return next!=='punto'&&!/^\d/.test(next)&&!radioNumbers.has(next);
 }
 const radioTopics=[
   'incendio fuego llamas arde ardiendo humo quemando',
@@ -4124,9 +4107,7 @@ function radioExchange(run) {
   if (run.radioStep==='order') {
     const {road,number}=radioLocation(row);
     const place=[road,number,row.area].filter(Boolean).join(', ');
-    const code=row.samurCode;
-    return {step:'samurOrder',profile,missingCode:!samurIncidentCodes.has(code),
-      prompt:call+', '+place+'. Código SAMUR '+code};
+    return {step:'samurOrder',profile,prompt:place};
   }
   return {step:'samurContact',profile,prompt:call+' de CENTRAL'};
 }
@@ -4310,11 +4291,10 @@ function radioRefresh() {
   model.querySelector('.radio-address').textContent=exchange?.profile.address||'Asigna un recurso desde tu aplicación para transmitir el aviso.';
   model.querySelector('.radio-incident').textContent=exchange?.profile.incident||'';
   model.querySelector('.radio-role').textContent=exchange?'Tu puesto · '+exchange.profile.station:'';
-  model.querySelector('.radio-instructions').textContent=exchange?.missingCode?'Tipifica el aviso para comunicar su código SAMUR.'
-    :exchange?'Di «'+exchange.prompt+'».':'';
+  model.querySelector('.radio-instructions').textContent=exchange?'Di «'+exchange.prompt+'».':'';
   model.querySelector('.radio-report').hidden=!['report','dutyContact'].includes(exchange?.step);
   model.querySelector('.radio-coding').hidden=picked?.agency!=='samur'||picked?.stage!=='radio';
-  model.querySelectorAll('[data-radio-ptt]').forEach(button=>{button.disabled=!picked||Boolean(exchange?.missingCode);});
+  model.querySelectorAll('[data-radio-ptt]').forEach(button=>{button.disabled=!picked;});
 }
 function radioHandlePhrase(model,run,expected,spoken) {
   const status=model.querySelector('[role=status]');
@@ -4393,7 +4373,6 @@ function radioPTT(model,test=false) {
   const run=test?null:radioEntries().find(item=>item.id===model.dataset.runId);
   if (!test&&!run) return;
   const exchange=run&&radioExchange(run);
-  if (exchange?.missingCode) {status.textContent='Guarda el código SAMUR antes de pasar el aviso.';return;}
   const local=radioUseLocalVoice;
   const Recognizer=local?window.MdtLocalVoice:radioBrowserVoice();
   if (!Recognizer) {status.textContent='El navegador no ofrece este modo de reconocimiento.';return;}
@@ -4438,7 +4417,7 @@ function radioPTT(model,test=false) {
     if (phrase) radioHandlePhrase(model,run,exchange,phrase);
     else status.textContent='Transmisión sin confirmar. Se oyó «'+heard+'». '+(exchange.step==='samurContact'
       ? 'Llama a la unidad con «'+exchange.prompt+'» y espera a que diga «Adelante».'
-      : exchange.step==='samurOrder'?'Comprueba la calle, el portal, el municipio y el código SAMUR.':'Revisa el indicativo o los datos del aviso.');
+      : exchange.step==='samurOrder'?'Comprueba la calle, el portal y el municipio.':'Revisa el indicativo o los datos del aviso.');
   }
   radioRecognition=recognition;
   model.dataset.listening=test?'test':'dispatch';
@@ -5674,7 +5653,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    const revision=id==='ste'?'clave-16':id==='sucede'?'visor-samur':['sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
+    const revision=id==='ste'?'bases-samur':id==='sucede'?'visor-samur':['sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
     frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=${revision}`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);

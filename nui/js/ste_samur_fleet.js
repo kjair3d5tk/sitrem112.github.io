@@ -144,9 +144,16 @@
         return sequence ? sequence.slice(-2).padStart(2, '0') : '';
     }
 
-    function locationLabel(id) {
-        return collection(session?.bases).find(base => base.id === id)?.label
-            || ({ parque: 'Parque', sin_base: 'Sin base' })[id] || text(id);
+    function fleetBaseId(resource) {
+        if (['parque', 'sin_base'].includes(resource.location)) return resource.location;
+        return (resource.activeBaseId ?? resource.location) || 'sin_base';
+    }
+
+    function fleetBaseLabel(resource) {
+        const id = fleetBaseId(resource);
+        return ({ parque: 'Parque', sin_base: 'Sin base' })[id]
+            || collection(session?.bases).find(base => base.id === id)?.label
+            || resource.baseName || 'Sin base';
     }
 
     function node(tag, value = '', className = '') {
@@ -270,9 +277,9 @@
             if (imvForResource(resource) || resource.location === 'sin_base') return false;
             const linked = resource.incident;
             const status = key(resource.status);
-            if (location && resource.location !== location) return false;
+            if (location && fleetBaseId(resource) !== location) return false;
             if (term && !key([
-                resource.id, resource.number, resource.type, locationLabel(resource.location), resource.help,
+                resource.id, resource.number, resource.type, fleetBaseLabel(resource), resource.help,
                 linked?.id, linked?.address, linked?.district, linked?.type, resource.reportNumber,
                 resource.hospital, resource.destination?.name, resource.destination?.code, hospitalDestination(resource.hospital)?.code
             ].filter(Boolean).join(' ')).includes(term)) return false;
@@ -431,7 +438,7 @@
         const baseContents = node('span', '', 'ste-fleet-base-contents');
         location.append(baseContents);
         location.dataset.fleetNoteUnit = resource.id;
-        const base = locationLabel(resource.location);
+        const base = fleetBaseLabel(resource);
         if (incident) location.dataset.fleetBaseUnit = resource.id;
         if (canUpdateAssignedResource(resource)) {
             const options = button(zoneLabel || base, 'fleetBaseButton', resource.id);
@@ -718,7 +725,7 @@
         const previous = baseSelect.value;
         const list = new Map([['', 'Todas las bases']]);
         collection(session?.bases).forEach(base => list.set(base.id, base.label));
-        resources.forEach(resource => list.set(resource.location, locationLabel(resource.location)));
+        resources.forEach(resource => list.set(fleetBaseId(resource), fleetBaseLabel(resource)));
         baseSelect.replaceChildren(...Array.from(list, ([value, label]) => {
             const option = node('option', label);
             option.value = value;
