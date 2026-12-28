@@ -1,0 +1,87 @@
+.fire-gis[hidden],.fire-gis [hidden]{display:none!important}
+.fire-gis{
+  position:absolute;inset:24px 0 0;z-index:2000;display:grid;
+  grid-template:38px minmax(0,1fr)/clamp(235px,24vw,310px) minmax(0,1fr);
+  color:#112e43;background:#edf3f7;min-height:0;
+  font:12px/1.35 "Segoe UI",Arial,sans-serif;isolation:isolate;
+}
+.fire-gis>header{
+  grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:4px 8px;
+  color:#fff;background:#1a3b53;border-bottom:1px solid #082637;
+}
+.fire-gis button:not(.leaflet-control button){
+  min-width:0;cursor:pointer;background:#f5fafc;border:1px solid #8aabba;
+  color:#19374a;padding:5px 10px;font:600 12px/16px "Segoe UI",Arial,sans-serif;
+}
+.fire-gis button:hover,.fire-gis button:focus-visible{background:#e2f1f8}
+.fire-gis header strong{font-size:14px}
+.fire-gis .fire-live{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;color:#c5e7ee}
+.fire-gis .fire-live::before{content:'';display:inline-block;width:7px;height:7px;background:#67daac;border-radius:50%;margin-right:5px}
+.fire-gis aside{display:grid;grid-template-rows:34px 40px minmax(0,1fr) 25px;min-height:0;min-width:0;border-right:1px solid #849dac;background:#d8e6ee}
+.fire-gis nav{display:grid;grid-template-columns:1.13fr 1fr 1fr}
+.fire-gis nav button{border:0!important;border-bottom:1px solid #94aab6!important;padding:4px!important}
+.fire-gis nav button[aria-pressed=true]{color:#102f47;background:#fff;box-shadow:inset 0 -3px #be3835}
+.fire-gis input[type=search]{display:block;width:calc(100% - 14px);height:28px;min-width:0;margin:6px 7px;padding:4px 7px;color:#0f3045;background:white;border:1px solid #93aab6;font-size:12px}
+.fire-rows{overflow:auto;background:white;border-block:1px solid #92adbb;scrollbar-width:thin}
+.fire-rows p{padding:10px 12px}
+.fire-gis .fire-rows button{
+  display:grid;grid-template-columns:minmax(30px,max-content) minmax(0,1fr);align-items:center;
+  gap:1px 9px;width:100%;padding:10px;border:0;border-bottom:1px solid #d5e0e6;
+  background:#fff;text-align:left;font-weight:400;
+}
+.fire-gis .fire-rows button:hover{background:#f1f7fa}
+.fire-gis .fire-rows button.selected{background:#d6eafa;box-shadow:inset 4px 0 #125fa4}
+.fire-rows b,.fire-rows small{min-width:0;grid-column:2;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.fire-rows small{font-size:11px;color:#486172}
+.fire-rows small.arrival{color:#145987;font-weight:bold;font-variant-numeric:tabular-nums}
+.fire-footer{font-size:11px;line-height:24px;padding-left:9px}
+.fire-view{position:relative;min-width:0;min-height:0;overflow:hidden}
+.fire-gis .fire-map{position:relative;width:100%;height:100%;z-index:0;background:#e4ecec;color:#16344b;outline:0}
+.fire-gis .fire-map img.leaflet-tile{max-width:none!important;max-height:none!important}
+.fire-gis .fire-key,.fire-pin span{
+  display:grid;place-items:center;grid-row:1/-1;min-width:26px;height:24px;padding:0 6px;
+  background:#245782;color:white;font:700 12px/1.1 Arial,sans-serif;border-radius:4px;
+  text-shadow:0 1px 1px #0003;
+}
+.fire-gis .fire-key{grid-row:1/span 2;max-width:92px;overflow:hidden}
+.fire-gis .fire-pin{display:grid;place-items:center;overflow:visible}
+.fire-pin span{min-width:23px;white-space:nowrap;box-shadow:0 1px 4px #0e273b88;border:2px solid white;padding:0 4px}
+.fire-pin.fire-unit{display:flex;justify-content:center}
+.fire-gis .fire-reference span,.fire-key.fire-reference{background:#fff;color:#8e2c29;text-shadow:none;border:2px solid #a93c35}
+.fire-gis .fire-station span,.fire-key.fire-station{background:#b02f2b}
+.fire-gis .fire-case span,.fire-key.fire-case{background:#ffbf4b;color:#522406;text-shadow:none}
+.fire-gis .fire-case span{transform:rotate(45deg);width:20px;min-width:20px;height:20px}
+.fire-gis .fire-case span::before{content:'!';transform:rotate(-45deg)}
+.fire-gis .fire-case span{font-size:0}
+.fire-gis .fire-case span::before{font-size:14px}
+.fire-gis .fire-ready span,.fire-key.fire-ready,.fire-gis .fire-return span,.fire-key.fire-return{background:#08735f}
+.fire-gis .fire-off span,.fire-key.fire-off{background:#596a77}
+.fire-gis .fire-pin.focused span{outline:2px solid #143445;outline-offset:1px}
+.fire-gis .fire-info{
+  position:absolute;bottom:24px;left:12px;right:12px;max-width:490px;max-height:46%;overflow:auto;
+  padding:10px 12px;background:#fffffffa;border:1px solid #7f98a7;border-top:3px solid #1e5273;
+  box-shadow:0 3px 12px #0c2e4836;z-index:2;
+}
+.fire-info strong{display:block;color:#163959;font-size:14px;margin-right:22px}
+.fire-gis .fire-info .fire-unselect{position:absolute;right:5px;top:3px;background:none;border:none;font-size:22px;padding:3px 6px}
+.fire-description{margin-top:3px;overflow-wrap:anywhere}
+.fire-eta{margin-top:4px;font-weight:600;color:#1c6098;font-variant-numeric:tabular-nums}
+.fire-alert{color:#ae261a}
+.fire-actions{display:flex;gap:5px;flex-wrap:wrap}
+.fire-actions:not(:empty){margin-top:8px}
+.fire-gis .fire-actions button{font-size:11px;padding:3px 8px}
+.cecop-v2-menubar button[aria-expanded=true]{background:#1a3b53;color:white}
+@media (max-width:720px){
+  .fire-gis{grid-template-columns:192px minmax(0,1fr)}
+  .fire-gis>header{gap:7px}
+  .fire-gis header strong{display:none}
+  .fire-gis nav button{font-size:10px!important}
+}
+@media (max-width:530px){
+  .fire-gis{grid-template:38px minmax(0,1fr) min(32%,185px)/minmax(0,1fr)}
+  .fire-gis .fire-view{grid-row:2}
+  .fire-gis .fire-live{font-size:10px}
+  .fire-gis aside{grid-row:3;grid-template-rows:26px 34px minmax(0,1fr);border-top:1px solid #778f9c}
+  .fire-gis .fire-footer{display:none}
+  .fire-gis .fire-info{bottom:19px;left:4px;right:4px;max-height:50%}
+}

@@ -1225,8 +1225,10 @@
     }
 
     function handleMenu(menu) {
+        if (menu !== 'gis') byId('cecop-gis-close')?.click();
         if (menu === 'gis') {
-            if (typeof window.changeTab === 'function') window.changeTab('gemmagis');
+            if (window.mdtOpenCecopMap) window.mdtOpenCecopMap(byId('cecop-v2-root'));
+            else if (typeof window.changeTab === 'function') window.changeTab('gemmagis');
             return;
         }
         if (menu === 'parques') {

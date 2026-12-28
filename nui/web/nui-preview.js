@@ -185,6 +185,12 @@
     }
     window.addEventListener('mdt-preview-refresh',records);
   }
+  if (id==='cecop'&&api.fireMap) {
+    window.mdtOpenCecopMap=async root=>{
+      const {openCecopGis}=await import('./cecop-gis.js?v=1');
+      openCecopGis(root,api.fireMap);
+    };
+  }
   window.addEventListener('DOMContentLoaded',async ()=>{
     try {
       if (id==='gis') installFleetMap();

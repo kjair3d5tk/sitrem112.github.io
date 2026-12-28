@@ -662,6 +662,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
   <link rel="stylesheet" href="nui/vendor/leaflet/leaflet.css"><script src="nui/vendor/leaflet/leaflet.js"></script><script src="nui/web/madrid-catalog.js?v=samur-madrid"></script><script src="nui/web/madrid-map.js?v=modo2"></script>
   <noscript>Activa JavaScript en tu navegador para abrir el escritorio de demostración.</noscript>
   <script src="nui/js/samur_incident_codes.js?v=1"></script>
+  <script src="nui/web/cecop-fleet.js?v=1"></script>
   <script src="nui/web/radio-voz.js?v=voz-local"></script>
   <script>const agencies = [
   {id:'owner', name:'Administración general', short:'Propietario', user:'propietario', key:'MDT-Ensayo-84!', icon:'shield-lock', color:'gold'},
@@ -808,7 +809,7 @@ const samurStageKeys={turnout:'C1',route:'C2',scene:'C3',support:'C16',hospital:
 const samurTetraLimit=500;
 const opsDefaultBases=[
   {id:'SUMMA-BASE',agency:'summa',name:'Base SUMMA Getafe',area:'Getafe',lat:40.306,lng:-3.729},
-  {id:'BCM-BASE',agency:'cbcm',name:'Parque C.M. Alcobendas',area:'Alcobendas',lat:40.547,lng:-3.642},
+  {id:'BCM-BASE',agency:'cbcm',name:'Parque C.M. Alcobendas',area:'Alcobendas',lat:40.534977,lng:-3.620453},
   {id:'SAMUR-BASE',agency:'samur',name:'Base SAMUR Centro',area:'Madrid',lat:40.399,lng:-3.711}
 ];
 const opsDefaultHospitals=[
@@ -829,6 +830,15 @@ function samurEnsureBaseZero(state) {
 function opsState() {
   if (db.operations) {
     const state=db.operations;
+    // Solo se corrige el punto de demostración si el usuario no lo ha editado.
+    if (!state.fireBaseLocated) {
+      const station=state.bases.find(place=>place.id==='BCM-BASE');
+      const reference=opsDefaultBases.find(place=>place.id==='BCM-BASE');
+      if (station&&station.name===reference.name&&station.lat===40.547&&station.lng===-3.642) {
+        Object.assign(station,{lat:reference.lat,lng:reference.lng});
+      }
+      state.fireBaseLocated=true;
+    }
     if (!state.zones.some(zone=>zone.number===0)) state.zones.unshift({id:'zone-0',number:0,title:'Reserva'});
     samurEnsureBaseZero(state);
     return state;
@@ -1346,6 +1356,7 @@ function opsDispatch(row,units,agencyId,hospitalId='',automatic=false,channel='v
     state.runs.push(run);
     row.dispatches.push({...run});
     opsPhase(row,run,unit,'radio',now,null,tetra?'Aviso enviado por TETRA · Pendiente de Clave 1':'Pendiente de recibir el aviso por radio');
+    cecopRoads.request(run);
     if (tetra) deliverSamurNotice(row,run,unit,now,run.operator);
   }
   row.unit=units[0].id;
@@ -1409,6 +1420,7 @@ function opsAdvance(state,now) {
       changed=true;
     }
     while (run.due!=null&&run.due<=now&&state.runs.includes(run)) {
+      if (run.stage==='turnout'&&cecopRoads.active(run)&&!run.legs&&cecopRoads.calculating(run)) break;
       changed=true;
       const at=run.due;
       const hospital=state.hospitals.find(item=>item.id===run.hospital);
@@ -1560,6 +1572,7 @@ let opsNextReview=0;
 function opsTick() {
   const local=db.operations;
   if (!ui.user&&!local) return;
+  cecopRoads.sync(local?.runs||[]);
   const now=Date.now();
   if (now>=fleetHeartbeatAt) fleetPresence(now);
   if (local?.rate&&!opsStreetData) void opsLoadStreets().catch(()=>{});
@@ -1786,6 +1799,7 @@ function fleetPosition(unit,now=Date.now()) {
   const run=opsRun(unit);
   const base=opsPoint(opsBase(unit));
   if (run) {
+    if (cecopRoads.active(run)&&!['radio','turnout'].includes(run.stage)) return cecopRoads.track(run,now).point;
     const hospital=opsPoint(opsState().hospitals.find(h=>h.id===run.hospital));
     const origin=run.origin||run.base;
     const start=run.timerStart??run.started??run.at;
@@ -3939,7 +3953,8 @@ function radioReceived(state,run,reason) {
   run.radioReceived=now;
   opsPhase(row,run,unit,'turnout',now,unit.turnout||70,reason);
   opsAgencyNote(row,run.agency,'Envio recurso',now);
-  if (state.roadTimes && !location.protocol.startsWith('file')) {
+  if (cecopRoads.active(run)) cecopRoads.request(run);
+  else if (state.roadTimes && !location.protocol.startsWith('file')) {
     run.routing='Consultando carretera';
     void opsRoadTimes(run,state.hospitals.find(hospital=>hospital.id===run.hospital));
   }
@@ -5989,7 +6004,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    const revision=['ste','samurApp'].includes(id)?'despacho-tetra':id==='sucede'?'visor-samur':['sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
+    const revision=id==='cecop'?'gis-carreteras-1':['ste','samurApp'].includes(id)?'despacho-tetra':id==='sucede'?'visor-samur':['sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
     frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=${revision}`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
@@ -6445,6 +6460,7 @@ window.mdtDesktopPreview={
       context:contextFor(id), request:(endpoint,data,send)=>nativeRequest(id,endpoint,data,send),
       mayUseTab:tab=>tab==='home'||Boolean(tab&&allowed().some(app=>routes[app.id]?.tab===tab)),
       records:()=>nativeScope(id).map(legacyCase),units:()=>asUnits(id),fleet:id==='gis'?opsGisFeed:null,
+      fireMap:id==='cecop'?cecopMapFeed:null,
       regionalData:()=>window.mdtMadridCatalog.load(),
       ready:()=>{
         deskPhone?.refresh();
