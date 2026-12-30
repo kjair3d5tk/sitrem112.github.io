@@ -412,8 +412,8 @@
         const number = cell('', 'ste-fleet-number');
         const choose = button(resource.number || resource.id, 'fleetSelectResource', resource.id);
         const stage = currentFleetStage(resource);
-        const stageAction = zoneLabel && resource.isPsa && (!incident || incident.psaPatient)
-            ? 'Doble clic para dar de alta el PSA en el punto'
+        const stageAction = zoneLabel && resource.isPsa
+            ? incident?.psaDeployment ? 'Doble clic para registrar un paciente del PSA' : 'Doble clic para dar de alta el PSA en el punto'
             : resource.manualRadioKeys ? (resource.radioKey ? 'Doble clic para marcar ' + resource.radioKey : 'En espera de clave por TETRA')
                 : stage === 5 ? 'Doble clic para cerrar el aviso' : 'Doble clic para C' + (stage + 1);
         const role = resource.medicalRole;
@@ -1227,10 +1227,26 @@
     const psaFields = byId('ste-fleet-psa-fields');
     const psaDeployment = byId('ste-fleet-psa-deployment');
     const patientPsa = byId('ste-fleet-patient-psa');
-    const pathologyCatalog = window.MdtMadridSamurPathology;
+    const pathologyCatalog = window.MdtMadridSamurPathology || {};
     const psaPathologies = new Map([...collection(pathologyCatalog.SVB), ...collection(pathologyCatalog.SVAExtra)]
         .map(item => [item.code, item]));
-    byId('ste-fleet-psa-pathologies').replaceChildren(...Array.from(psaPathologies.values(), item => new Option(item.label, item.code)));
+    const pathologyQuery = unitForm.elements.pathologyQuery;
+    const pathologyChoice = unitForm.elements.pathology;
+    const pathologyKey = value => key(value).replace(/[^A-Z0-9]/g, '');
+
+    function showPathologies() {
+        const query = key(pathologyQuery.value).trim();
+        const compact = pathologyKey(query);
+        const matches = Array.from(psaPathologies.values()).filter(item => !query
+            || (compact && pathologyKey(item.code).includes(compact))
+            || query.split(/\s+/).every(word => key(item.label + ' ' + item.category).includes(word)));
+        const codeMatches = matches.filter(item => compact && pathologyKey(item.code) === compact);
+        const exact = codeMatches.find(item => item.code === query) || (codeMatches.length === 1 ? codeMatches[0] : null);
+        const selected = exact?.code || pathologyChoice.value;
+        const empty = !psaPathologies.size ? 'Catálogo no disponible' : matches.length ? 'Selecciona un código…' : 'Sin coincidencias';
+        pathologyChoice.replaceChildren(new Option(empty, ''), ...matches.map(item => new Option(item.code + ' · ' + item.label, item.code)));
+        pathologyChoice.value = matches.some(item => item.code === selected) ? selected : '';
+    }
     const cancelDialog = byId('ste-fleet-cancel-dialog');
     let unit;
     let unitImv = null;
@@ -1269,14 +1285,14 @@
         openUnit(resource, 'point', imv);
     }
 
-    function openPsaPatient(zone) {
+    function openPsaPatient(zone, preferredId) {
         if (!isVisible() || unitDialog.open || !canRegisterPatient()) return;
         const psas = resources.filter(resource => resource.zone === zone.number && resource.isPsa && !excludedFromService(resource));
         if (!psas.length) return feedback('Selecciona el número de PSA desde RDRP y añádelo a esta zona del DRP.', true);
         const active = psas.filter(({ incident, status }) => ['8.5', '8.5.1'].includes(incident?.code)
             && !incident.psaPatient && !incident.closed && !incident.declined && !key(status).startsWith('INOPERATIV'));
         if (!active.length) return feedback('Da de alta el aviso en el punto del PSA con código 8.5 u 8.5.1.', true);
-        openUnit(active[0], 'point', null, { ...zone, psas: active });
+        openUnit(active.find(resource => resource.id === preferredId) || active[0], 'point', null, { ...zone, psas: active });
     }
 
     function openUnit(resource, state = '', imv = null, psaZone = null) {
@@ -1300,6 +1316,7 @@
         resetUnitStep();
         unitStates.hidden = unitPoint.hidden = patient;
         patientContext.hidden = !patient;
+        pathologyChoice.disabled = !patient;
         byId('ste-fleet-unit-point-label').textContent = resource.isPsa ? 'Dar de alta el PSA con un aviso en el punto'
             : 'Generar un aviso nuevo al recurso con dirección «En el punto»';
         unitPoint.title = resource.isPsa && !psaInZone ? 'Añade primero el PSA a la zona del DRP.' : '';
@@ -1310,6 +1327,7 @@
         patientResourceField.hidden = !patient;
         if (patient) {
             psaFields.hidden = false;
+            showPathologies();
             unitComment.hidden = true;
             const candidates = psaZone ? psaZone.psas : imvPatientResources(imv);
             byId('ste-fleet-patient-resource-label').textContent = psaZone ? 'PSA' : 'Recurso';
@@ -1324,6 +1342,7 @@
     }
 
     patientPsa.addEventListener('change', showPatientResource);
+    pathologyQuery.addEventListener('input', showPathologies);
     psaFields.addEventListener('input', () => { unitFeedback.textContent = ''; });
     unitForm.addEventListener('change', event => {
         if (event.target.name === 'nextState') resetUnitStep();
@@ -1372,11 +1391,11 @@
 
         const code = (deployPsa ? unitForm.elements.psaCode : unitForm.elements.code).value.trim();
         const comment = (patient ? unitForm.elements.patientDescription : unitForm.elements.comment).value.trim();
-        const pathology = patient ? unitForm.elements.pathology.value.trim().toUpperCase() : undefined;
+        const pathology = patient ? pathologyChoice.value : undefined;
         if (patient && (!comment || !psaPathologies.has(pathology))) {
             unitFeedback.textContent = comment ? 'Selecciona un código de patología CIE del catálogo.'
                 : 'Introduce una descripción para el paciente.';
-            (comment ? unitForm.elements.pathology : unitForm.elements.patientDescription).focus();
+            (comment ? pathologyChoice : unitForm.elements.patientDescription).focus();
             return;
         }
         const pointAddress = deployPsa ? unitForm.elements.pointAddress.value.trim() : undefined;
@@ -1854,8 +1873,11 @@
         const number = event.target.closest('[data-fleet-select-resource]');
         if (number) {
             const resource = resources.find(item => item.id === number.dataset.fleetSelectResource);
-            if (!choosingIncident && operationalView && resource?.isPsa && (!resource.incident || resource.incident.psaPatient)) {
-                return openUnit(resource, 'point');
+            if (!choosingIncident && operationalView && resource?.isPsa) {
+                if (!resource.incident) return openUnit(resource, 'point');
+                if (resource.incident.psaDeployment) {
+                    return openPsaPatient({ number: resource.zone, label: 'Zona ' + (resource.zone - 1) }, resource.id);
+                }
             }
             if (!resource?.incident) return openUnit(resource);
             if (!canUpdateAssignedResource(resource) || choosingIncident) return;

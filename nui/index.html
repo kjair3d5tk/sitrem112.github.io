@@ -958,8 +958,8 @@
                                                 <div id="ste-fleet-psa-fields" hidden>
                                                     <label id="ste-fleet-patient-psa-field" hidden><span id="ste-fleet-patient-resource-label">PSA</span> <select id="ste-fleet-patient-psa" name="patientPsa"></select></label>
                                                     <label>Descripción <textarea name="patientDescription" maxlength="1000" rows="3"></textarea></label>
-                                                    <label>Patología CIE <input name="pathology" list="ste-fleet-psa-pathologies" placeholder="Buscar por código o descripción" maxlength="40"></label>
-                                                    <datalist id="ste-fleet-psa-pathologies"></datalist>
+                                                    <label>Buscar patología <input name="pathologyQuery" type="search" placeholder="Código o descripción" maxlength="80" autocomplete="off"></label>
+                                                    <label>Patología CIE <select name="pathology" disabled></select></label>
                                                 </div>
                                                 <p id="ste-fleet-unit-feedback" class="ste-fleet-feedback" role="status"></p>
                                                 <footer class="ste-fleet-unit-buttons">
@@ -2266,7 +2266,7 @@
     <script src="js/ste_samur_close_reasons.js?v=1"></script>
     <script src="js/ste_samur_close.js?v=2"></script>
     <script src="js/ste_samur_zones.js?v=alto-zonas-1"></script>
-    <script src="js/ste_samur_fleet.js?v=despacho-tetra"></script>
+    <script src="js/ste_samur_fleet.js?v=psa-patologias"></script>
     <script src="js/ste_samur_board.js?v=operativa6"></script>
     <script src="js/ste_samur.js?v=despacho-tetra"></script>
     <script src="js/diccionario_112.js?v=agencias-mdt-v2"></script>

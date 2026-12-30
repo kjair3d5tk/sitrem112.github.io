@@ -662,6 +662,7 @@ dialog::backdrop{background:#060c1cba;backdrop-filter:blur(3px)}
   <link rel="stylesheet" href="nui/vendor/leaflet/leaflet.css"><script src="nui/vendor/leaflet/leaflet.js"></script><script src="nui/web/madrid-catalog.js?v=samur-madrid"></script><script src="nui/web/madrid-map.js?v=modo2"></script>
   <noscript>Activa JavaScript en tu navegador para abrir el escritorio de demostración.</noscript>
   <script src="nui/js/samur_incident_codes.js?v=1"></script>
+  <script src="nui/js/samur_pathology_codes.js?v=1"></script>
   <script src="nui/web/cecop-fleet.js?v=1"></script>
   <script src="nui/web/radio-voz.js?v=voz-local"></script>
   <script>const agencies = [
@@ -775,7 +776,7 @@ function opsMigrateCallsigns() {
     }
   }
 }
-const opsSamurTypes='CRE CSA DEPA DIR DIRC ECO LIN MPI MUS PCM PRI RDRP REC REM ROM SPS SUM SVA SVB SVBS SVI TDIR TPM TPP UPR URE VCO VDI VDIR VGE VOL VPC YAN LOG JEF LIMA DELTA CHARLY'.split(' ');
+const opsSamurTypes='CRE CSA DEPA DIR DIRC ECO LIN MPI MUS PCM PRI PSA RDRP REC REM ROM SPS SUM SVA SVB SVBS SVI TDIR TPM TPP UPR URE VCO VDI VDIR VGE VOL VPC YAN LOG JEF LIMA DELTA CHARLY'.split(' ');
 const opsSummaShifts={
   UVI:{label:'24 h',start:0,end:1440},
   VIR:{label:'08:00–20:00',start:480,end:1200},
@@ -1650,8 +1651,8 @@ function fleetDisconnect() {
   try {localStorage.removeItem(fleetDeskKey);} catch {}
 }
 window.addEventListener('pagehide',fleetDisconnect);
-const fleetPatrol=unit=>unit.agency==='samur'||unit.agency==='cr'||[unit.id,unit.resourceType].some(value=>
-  /^(CR|CRE)(?:$|[ ._-]|\d)/i.test(value||''))||/\bcruz roja\b/i.test(unit.label||'');
+const fleetPatrol=unit=>!isSamurPsa(unit)&&(unit.agency==='samur'||unit.agency==='cr'||[unit.id,unit.resourceType].some(value=>
+  /^(CR|CRE)(?:$|[ ._-]|\d)/i.test(value||''))||/\bcruz roja\b/i.test(unit.label||''));
 const fleetMadridClock=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',
   hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 let fleetShiftSignature='';
@@ -1709,7 +1710,7 @@ function samurSyncDuties(state,now) {
   const time=fleetMadridTime(now);
   const clock=samurClock(time);
   const options=samurDeploymentBases(state);
-  const units=db.units.filter(unit=>unit.agency==='samur');
+  const units=db.units.filter(unit=>unit.agency==='samur'&&!isSamurPsa(unit));
   const counts=new Map(options.map(base=>[base.id,0]));
   for (const unit of units) {
     const id=unit.samurDuty?.baseId;
@@ -1776,12 +1777,13 @@ function fleetReady(unit) {
   return !!unit&&!unit.fault&&!['parque','sin_base'].includes(unit.zone)&&!!opsBase(unit)&&opsCrewReady(unit);
 }
 function fleetAvailable(unit) {
-  return fleetReady(unit)&&!opsRun(unit)&&unit.status==='Disponible'&&fleetOnShift(unit);
+  return fleetReady(unit)&&!isSamurPsa(unit)&&!opsRun(unit)&&unit.status==='Disponible'&&fleetOnShift(unit);
 }
 function fleetStatus(unit) {
   if (unit.fault) return 'Fuera de servicio · '+unit.fault.reason+' · hasta '+opsStamp(unit.fault.until);
   if (!opsCrewReady(unit)) return unit.crew?.length?'Dotación incompleta':'Sin dotación';
   if (!opsBase(unit)) return 'Sin base';
+  if (isSamurPsa(unit)) return unit.status==='Disponible'&&opsPsaDeployment(unit)?'PSA operativo':unit.status;
   if (unit.agency==='samur'&&!opsRun(unit)) {
     const time=fleetMadridTime(Date.now());
     const slot=samurDutySlot(unit,time);
@@ -1816,6 +1818,8 @@ function fleetPosition(unit,now=Date.now()) {
     }
   }
   if (unit.fault) return unit.fault.point||base;
+  const deployment=opsPsaDeployment(unit);
+  if (deployment) return casePosition(deployment)||base;
   if (!base||!fleetAvailable(unit)||!fleetPatrol(unit)) return base;
   const seed=Array.from(unit.id).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,0);
   const angle=(patrolTime(now)/1000+seed)*2*Math.PI/(550+seed%290);
@@ -2797,11 +2801,21 @@ function opsSummaNotes(row) {
   return row.notes.map((note,index)=>({id:String(index+1),text:note.text,createdAt:note.time,createdAtEpoch:note.at||index,author:note.user}));
 }
 const samurIncidentCodes=new Map((window.MdtMadridSamurIncidentCodes||[]).map(entry=>[entry.code,entry.label]));
+const samurPathologyCatalog=window.MdtMadridSamurPathology;
+const samurPathologyCodes=new Map([...(samurPathologyCatalog?.SVB||[]),...(samurPathologyCatalog?.SVAExtra||[])]
+  .map(entry=>[entry.code,entry.label]));
+const isSamurPsa=unit=>unit?.agency==='samur'&&[unit.resourceType,unit.id].some(value=>/^PSA(?=$|[ ._-]|\d)/i.test(value||''));
+function opsPsaDeployment(unit) {
+  if (!isSamurPsa(unit)||!unit.psaDeploymentId) return null;
+  const row=opsCase(unit.psaDeploymentId);
+  return row?.psaDeployment?.resourceId===unit.id&&!['Archivado','Finalizado'].includes(row.status)
+    &&!row.sigeNotes?.tas_hidden&&!isAgencyFinished(previewAgencyState(row,'samur'))?row:null;
+}
 function opsSteCase(row) {
   const item=legacyCase(row);
   const care=medicalSummary(row);
   const location=casePosition(row);
-  return {...item,care,id:String(item.id),code:row.samurCode||'',samurType:samurIncidentCodes.get(row.samurCode)||'',
+  return {...item,care,psaDeployment:row.psaDeployment,psaPatient:row.psaPatient,id:String(item.id),code:row.samurCode||'',samurType:samurIncidentCodes.get(row.samurCode)||'',
     time:row.time,area:row.area,alertant:item.nombre_alertante,
     assignmentIds:(row.dispatches||[]).filter(x=>x.agency==='samur'&&!x.finished).map(x=>x.unit),address:row.address,
     district:row.sigeNotes?.samurDistrict||row.area,municipality:row.area,type:item.tipo,description:row.description,
@@ -2812,24 +2826,26 @@ function opsCards(agencyId) {
   const now=Date.now();
   return db.units.filter(unit=>unit.agency===agencyId).map(unit=>{
     const run=opsRun(unit);
-    const incident=run&&opsCase(run.caseId);
+    const fixedPsa=isSamurPsa(unit);
+    const psa=opsPsaDeployment(unit);
+    const incident=run?opsCase(run.caseId):psa;
     const hospital=run&&opsState().hospitals.find(item=>item.id===run.hospital);
     const stage=run?opsStageCodes[run.stage]:0;
     const steps=run?.samurCalls?['C1','C2','C3','C4','C5'].map(key=>run.samurKeys[key])
       :run?[run.radioReceived||(run.stage==='radio'?null:run.at),run.departed,run.arrived,run.left,run.transferred]:[];
     const nextKey=run?.samurCalls?samurNextKey(run):'';
     const radioKey=nextKey&&run.samurCalls.some(call=>call.heard&&samurStageKeys[call.stage]===nextKey)?nextKey:'';
-    const available=fleetAvailable(unit);
-    const ready=fleetReady(unit)&&(!!run||available);
+    const available=fixedPsa?fleetReady(unit)&&!psa&&unit.status==='Disponible':fleetAvailable(unit);
+    const ready=fleetReady(unit)&&(!!run||!!psa&&unit.status==='Disponible'||available);
     const activeBase=opsBase(unit);
     const park=activeBase?.name||'Sin parque';
-    const status=available?'Disponible':run&&ready?(run.tetraDispatch?dispatchRunStatus(run):unit.status)
+    const status=psa&&ready?'PSA operativo':available?'Disponible':run&&ready?(run.tetraDispatch?dispatchRunStatus(run):unit.status)
       :agencyId==='samur'&&!run?fleetStatus(unit):'Fuera de servicio';
     const current=run&&incident?opsAssignments(incident,agencyId).find(item=>item.id===run.id):null;
     const resourceType=fleetResourceType(unit);
     const duty=unit.samurDuty;
     const medicalRole=medicalAgency(agencyId)&&(run?.team||medicalCrew(unit,opsState()));
-    const deployment=agencyId==='samur'&&!run?{
+    const deployment=agencyId==='samur'&&!run&&!fixedPsa?{
       samurPool:available?'pull':status==='Fuera de turno'?'off':duty&&!duty.released?'waiting':'',
       dutyContacted:!!duty?.heard&&fleetReady(unit),dutyBase:duty?.baseId||''
     }:{};
@@ -2842,7 +2858,7 @@ function opsCards(agencyId) {
       ...(agencyId==='samur'?{position:fleetPosition(unit,now),activeBaseId:activeBase?.id||''}:{}),
       roles:Object.keys(unit.requirements||{}),type:resourceType,types:[resourceType],resourceType,base:unit.baseId,
       location:unit.zone||activeBase?.id||unit.baseId,zone:opsState().zones.find(zone=>zone.id===unit.zone)?.number??1,
-      canMoveZone:!run,status,crew:unit.crew||[],componentCount:unit.crew?.length||0,
+      isPsa:fixedPsa,canMoveZone:!run&&!psa,status,crew:unit.crew||[],componentCount:unit.crew?.length||0,
       onGuardia:ready,guardStatus:ready?'GUARDIA':'NO GUARDIA',
       baseName:park,
       onDuty:ready,
@@ -3007,6 +3023,7 @@ function opsNativeWrite(agencyId,endpoint,data) {
     return issue?reject(issue):saveUnit();
   }
   if (endpoint==='steSamurSetFleetUnitState'&&agencyId==='samur'&&['espera','dutyBase'].includes(data.state)) {
+    if (isSamurPsa(unit)) return reject('Activa el PSA desde su zona operativa.');
     const now=Date.now();
     const time=fleetMadridTime(now);
     const slot=unit&&samurDutySlot(unit,time);
@@ -3066,7 +3083,7 @@ function opsNativeWrite(agencyId,endpoint,data) {
     } else {
       const base=state.bases.find(item=>item.id===data.destination&&item.agency===agencyId);
       const zone=state.zones.find(item=>item.number===Number(data.zone)||item.id===data.destination);
-      if (!unit||run||(!base&&!zone&&!['parque','sin_base'].includes(data.destination))) return reject('Elige un recurso libre y una base o zona.');
+      if (!unit||run||opsPsaDeployment(unit)||(!base&&!zone&&!['parque','sin_base'].includes(data.destination))) return reject('Elige un recurso libre y una base o zona.');
       if (base) {
         const now=Date.now();
         const slot=base===samurBaseZero(state)&&samurDutySlot(unit,fleetMadridTime(now));
@@ -3169,11 +3186,34 @@ function opsNativeWrite(agencyId,endpoint,data) {
     if (!run&&data.state&&/fuera|dispon/i.test(data.state)) unit.status=/dispon/i.test(data.state)&&fleetReady(unit)?'Disponible':'Fuera de servicio';
     return saveUnit();
   } else if (['steSamurCreateFleetIncident','sitremCreateManualIncident','sitremCbcmCreateIncident'].includes(endpoint)) {
-    const samurCode=agencyId==='samur'?fieldText(data.code,20):'';
+    const psa=endpoint==='steSamurCreateFleetIncident'&&agencyId==='samur'?data.psaMode:'';
+    const deployment=psa&&opsPsaDeployment(unit);
+    const patient=psa==='patient';
+    const requestId=psa?fieldText(data.requestId,80):'';
+    const pathology=patient?fieldText(data.pathology,40).toUpperCase():'';
+    const pathologyLabel=patient?samurPathologyCodes.get(pathology):'';
+    const description=fieldText(data.description||data.observaciones||data.comment,psa?1000:600);
+    if (psa) {
+      if (!isSamurPsa(unit)||!fleetReady(unit)||unit.status!=='Disponible'||run) return reject('Selecciona un PSA operativo con dotación.');
+      const zone=state.zones.find(item=>item.id===unit.zone);
+      if (!zone||zone.number<2||zone.number!==Number(data.psaZone)) return reject('Selecciona el PSA de la zona operativa.');
+      const previous=requestId&&db.incidents.find(item=>item.psaRequestId===requestId
+        &&(patient?item.psaPatient:item.psaDeployment)?.resourceId===unit.id);
+      if (previous) return {ok:true,id:nativeNumber(previous),reportNumber:previous.psaPatient?.reportNumber,
+        tetra:previous.psaPatient?.tetra,incident:opsSteCase(previous)};
+      if (patient) {
+        if (!deployment||row!==deployment) return reject('Activa un aviso de despliegue para este PSA.');
+        if (!description||!pathologyLabel) return reject('Introduce una descripción y selecciona una patología del catálogo.');
+      } else {
+        if (psa!=='deploy'||!['8.5','8.5.1'].includes(data.code)) return reject('Selecciona el código de despliegue 8.5 u 8.5.1.');
+        if (deployment) return reject('El PSA ya tiene un aviso de despliegue abierto.');
+      }
+    }
+    const samurCode=agencyId==='samur'&&!patient?fieldText(data.code,20):'';
     if (samurCode&&!samurIncidentCodes.has(samurCode)) return reject('Selecciona un código SAMUR del catálogo.');
     const manualAddress=data.streetName?[data.streetType,data.streetName,data.numberType==='KM'?'km':'',data.streetNumber,
       data.crossingName?'con':'',data.crossingType,data.crossingName].filter(Boolean).join(' '):'';
-    const address=fieldText(data.address||data.ubicacion||data.street||data.pointAddress||manualAddress);
+    const address=patient?deployment.address:fieldText(data.address||data.ubicacion||data.street||data.pointAddress||manualAddress);
     const district=fieldText(data.district);
     const submittedArea=fieldText(data.municipality||data.municipio||district||'Madrid');
     if (agencyId==='samur'&&(!window.mdtMadridCatalog.isCapital(submittedArea)||district&&!window.mdtMadridCatalog.isCapital(district))) return reject(samurCoverageMessage);
@@ -3181,14 +3221,32 @@ function opsNativeWrite(agencyId,endpoint,data) {
     if (!address) return reject('Indica la ubicación del aviso.');
     const id=db.next++;
     const created=new Date();
-    row={id:'MDT-'+String(id).padStart(4,'0'),agencies:[agencyId],type:'SEG-02',legacyType:fieldText(data.type||data.tipo||data.classification||'Aviso manual'),
+    const title=patient?'Paciente PSA':psa?'Despliegue PSA':data.type||data.tipo||data.classification||'Aviso manual';
+    row={id:'MDT-'+String(id).padStart(4,'0'),agencies:[agencyId],type:'SEG-02',legacyType:fieldText(title),
       ...(samurCode?{samurCode}:{}),
       area,address,priority:2,status:'Pendiente',time:clock(),unit:'',notes:[],created:created.toISOString(),
-      geo:window.mdtMadridCatalog.point(data)||window.mdtMadridCatalog.resolve(address,area)?.point,
-      description:fieldText(data.description||data.observaciones||data.comment),operator:ui.user.user,
+      geo:patient?casePosition(deployment):window.mdtMadridCatalog.point(data)||window.mdtMadridCatalog.resolve(address,area)?.point,
+      description,operator:ui.user.user,
       sigeNotes:{sige_status:'TAS',tas_hidden:false,telefono:fieldText(data.phone||data.telefono),nombre:fieldText(data.caller||data.alertante),municipio:area,
         ...(agencyId==='samur'&&district?{samurDistrict:district}:{})}};
     db.incidents.unshift(row);
+    if (psa) {
+      row.psaRequestId=requestId;
+      if (patient) {
+        const reportNumber='PSA-'+id;
+        const tetra=[unit.tetra1,unit.tetra2].some(value=>/^\d{1,12}$/.test(value||''))?'sent':'unconfigured';
+        row.psaPatient={resourceId:unit.id,deploymentId:String(nativeNumber(deployment)),reportNumber,pathology,pathologyLabel,tetra};
+        if (tetra==='sent') {
+          const message=['Aviso '+id+' · '+reportNumber,pathology+' · '+pathologyLabel,address,description].join('\n');
+          const bytes=new TextEncoder().encode(message).subarray(0,samurTetraLimit);
+          deliverSamurSds(unit,row,new TextDecoder().decode(bytes).replace(/\uFFFD$/,''),created.getTime());
+        }
+      } else {
+        row.psaDeployment={resourceId:unit.id,zone:Number(data.psaZone)};
+        unit.psaDeploymentId=row.id;
+        opsAgencyNote(row,'samur','Recurso en lugar',created.getTime());
+      }
+    }
   } else if (row) {
     row.sigeNotes||={};
     const comment=fieldText(data.comment||data.note||data.text||data.value);
@@ -3245,7 +3303,8 @@ function opsNativeWrite(agencyId,endpoint,data) {
     }
   } else return reject(none);
   persist();
-  return {ok:true,id:nativeNumber(row),assignments:opsAssignments(row,agencyId),incident:agencyId==='samur'?opsSteCase(row):agencyId==='summa'?opsSummaCase(row):legacyCase(row)};
+  return {ok:true,id:nativeNumber(row),...(row.psaPatient?{reportNumber:row.psaPatient.reportNumber,tetra:row.psaPatient.tetra}:{}),
+    assignments:opsAssignments(row,agencyId),incident:agencyId==='samur'?opsSteCase(row):agencyId==='summa'?opsSummaCase(row):legacyCase(row)};
 }
 
 const routes = {
@@ -4265,7 +4324,7 @@ function samurRadioCall(unit) {
 function samurDutyRadioEntries() {
   if (!opsAgencyAllowed('samur')) return [];
   const time=fleetMadridTime(Date.now());
-  return db.units.filter(unit=>unit.agency==='samur'&&unit.samurDuty?.manual&&!unit.samurDuty.released
+  return db.units.filter(unit=>unit.agency==='samur'&&!isSamurPsa(unit)&&unit.samurDuty?.manual&&!unit.samurDuty.released
     &&fleetReady(unit)&&!opsRun(unit)&&samurDutySlot(unit,time)?.start===unit.samurDuty.slot)
     .map(unit=>({id:'samur-c0:'+unit.id,stage:'samurDuty',unit:unit.id,agency:'samur',duty:unit.samurDuty}));
 }
@@ -6004,7 +6063,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    const revision=id==='cecop'?'gis-carreteras-1':['ste','samurApp'].includes(id)?'despacho-tetra':id==='sucede'?'visor-samur':['sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
+    const revision=id==='cecop'?'gis-carreteras-1':id==='ste'?'psa-patologias':id==='samurApp'?'despacho-tetra':id==='sucede'?'visor-samur':['sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
     frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=${revision}`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
