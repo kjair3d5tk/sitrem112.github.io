@@ -1064,11 +1064,13 @@ button.ste-zone-title { cursor: pointer; }
 .ste-fleet-tetra-fields textarea { min-height: 85px; resize: vertical; }
 #ste-fleet-tetra-context { margin: 0; font-weight: bold; overflow-wrap: anywhere; }
 .ste-zones-dialog { --ste-fleet-window-width: 460px; }
-#ste-zones-form { display: grid; gap: 6px; padding: 8px; }
+:is(#ste-zones-form, #ste-fleet-rdrp-form) { display: grid; gap: 6px; padding: 8px; }
 #ste-zones-dialog-base { text-align: center; color: var(--ste-fleet-blue); }
 #ste-zones-form textarea { width: 100%; padding: 4px; background: #fff; resize: vertical; }
 #ste-zones-resource-fields, #ste-zones-incident-fields { display: grid; gap: 4px; }
-#ste-zones-resource-fields label, #ste-zones-incident-fields label {
-    display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center;
+#ste-zones-resource-fields label, #ste-zones-incident-fields label, #ste-fleet-rdrp-form label {
+    display: grid; grid-template-columns: 100px minmax(0, 1fr); align-items: center;
 }
-#ste-zones-resource-fields :is(input, select) { min-width: 0; min-height: 23px; padding: 2px 4px; background: #fff; }
+#ste-zones-resource-fields :is(input, select), #ste-fleet-rdrp-form select {
+    min-width: 0; min-height: 23px; padding: 2px 4px; background: #fff;
+}

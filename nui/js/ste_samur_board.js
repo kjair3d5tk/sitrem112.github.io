@@ -327,6 +327,7 @@
             ['Operador', session.operator], ['N.º de placa', session.plate], ['Puesto', session.roleLabel],
             ['Cobertura', session.coverageLabel],
             ['Bases', array(session.bases).map(base => base.label).join(', ')],
+            ['Zonas DRP', array(session.coverageZones).map(zone => zone.label).join(', ')],
             ['TETRA', session.tetra ? 'Con TETRA' : 'Sin TETRA'],
             ['Cerca', session.nearby ? 'Con Cerca' : 'Sin Cerca'],
             ['Permisos', Object.keys(permissions).filter(key => session.permissions[key]).map(key => permissions[key]).join(' · ')]
@@ -702,6 +703,7 @@
         async open(nextSession, send, garageTarget = null) {
             const same = session && session.plate === nextSession.plate && session.role === nextSession.role
                 && session.coverage === nextSession.coverage
+                && array(session.coverageIds).join(',') === array(nextSession.coverageIds).join(',')
                 && array(session.bases).map(base => base.id).join(',') === array(nextSession.bases).map(base => base.id).join(',');
             if (!same) close();
             session = nextSession;

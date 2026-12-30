@@ -34,6 +34,12 @@
     const gridScroll = byId('ste-fleet-grid-scroll');
     const headerScroll = byId('ste-fleet-header-scroll');
     const zonePanel = byId('ste-operational-zones');
+    const rdrpDialog = byId('ste-fleet-rdrp-dialog');
+    const rdrpForm = byId('ste-fleet-rdrp-form');
+    const rdrpNumber = rdrpForm.elements.resourceId;
+    const rdrpZone = rdrpForm.elements.zoneId;
+    const rdrpFeedback = byId('ste-fleet-rdrp-feedback');
+    const rdrpSubmit = rdrpForm.querySelector('button[type="submit"]');
     const imvZones = byId('ste-fleet-imv-zones');
     const search = byId('ste-fleet-search');
     const baseSelect = byId('ste-fleet-base');
@@ -90,6 +96,7 @@
     let choosingIncident = false;
     let operationalView = false;
     let operationalData = null;
+    let rdrpBusy = false;
     let operationalError = '';
     let tetraIncidentId = '';
     let incidentDrag = null;
@@ -1169,7 +1176,7 @@
         if (!hidden) search.focus();
     }
 
-    function showOperationalZones(enabled) {
+    function showOperationalZones(enabled, report = true) {
         if (operationalView === enabled || assigning) return;
         if (choosingIncident) setEditMode(false);
         clearAssignment();
@@ -1178,14 +1185,71 @@
         operationalError = '';
         panel.classList.toggle('is-operational-zones', enabled);
         if (enabled) {
-            window.steSamurZones.open({ permissions: session.permissions, send: request, refresh, openPsaPatient,
+            window.steSamurZones.open({ permissions: session.permissions, send: request, refresh, openPsaPatient, openRdrp,
                 openIncident: id => showDetail(id) });
         } else {
             window.steSamurZones.close();
             panel.querySelector('[data-ste-command="bases"]').focus({ preventScroll: true });
         }
-        refresh(true);
+        refresh(report);
     }
+
+    async function openRdrp(zoneId = '') {
+        if (!session?.permissions.operational || rdrpDialog.open || rdrpBusy) return;
+        const current = version;
+        rdrpNumber.replaceChildren(new Option('Selecciona un PSA…', ''));
+        rdrpZone.replaceChildren(new Option('Selecciona una zona…', ''));
+        rdrpBusy = rdrpSubmit.disabled = true;
+        rdrpFeedback.textContent = 'Cargando catálogo RDRP…';
+        rdrpDialog.showModal();
+        try {
+            const data = await request('steSamurOperationalZones');
+            if (version !== current) return;
+            if (!data.ok) throw new Error(data.reason || 'No se ha podido cargar RDRP.');
+            const zones = collection(data.zones).filter(zone => zone.number >= 2);
+            const choices = collection(data.rdrpPsas);
+            const labels = new Map(zones.map(zone => [zone.id, 'S.E ZONA ' + (zone.number - 1) + ' · ' + zone.title]));
+            for (const choice of choices) {
+                const suffix = labels.get(choice.zoneId) || '';
+                const option = new Option([choice.number, suffix, !choice.available && 'En servicio'].filter(Boolean).join(' · '), choice.id);
+                option.disabled = !choice.available;
+                rdrpNumber.add(option);
+            }
+            for (const [id, label] of labels) rdrpZone.add(new Option(label, id));
+            if (labels.has(zoneId)) rdrpZone.value = zoneId;
+            rdrpFeedback.textContent = zones.length ? '' : 'Añade una zona operativa en Bases o inclúyela en tu cobertura.';
+            rdrpSubmit.disabled = !zones.length || !choices.some(choice => choice.available);
+            rdrpNumber.focus();
+        } catch (error) {
+            if (version === current) rdrpFeedback.textContent = error.message;
+        } finally {
+            if (version === current) rdrpBusy = false;
+        }
+    }
+
+    rdrpForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (rdrpBusy) return;
+        const current = version;
+        const zoneId = rdrpZone.value;
+        rdrpBusy = rdrpSubmit.disabled = true;
+        rdrpFeedback.textContent = 'Asignando PSA…';
+        try {
+            const result = await request('steSamurConfigureOperationalZones', { action: 'placePsa', resourceId: rdrpNumber.value, zoneId });
+            if (version !== current) return;
+            if (!result.ok) throw new Error(result.reason || 'No se ha podido asignar el PSA.');
+            rdrpDialog.close();
+            if (operationalView) refresh();
+            else showOperationalZones(true, false);
+            feedback(result.resourceId + ' añadido. Para activarlo, abre «En el punto» desde el PSA.');
+        } catch (error) {
+            if (version === current) rdrpFeedback.textContent = error.message;
+        } finally {
+            if (version === current) rdrpBusy = rdrpSubmit.disabled = false;
+        }
+    });
+
+    rdrpDialog.addEventListener('cancel', event => { if (rdrpBusy) event.preventDefault(); });
 
     function clearFilters() {
         filters.clear();
@@ -1400,6 +1464,11 @@
             return;
         }
         const pointAddress = deployPsa ? unitForm.elements.pointAddress.value.trim() : undefined;
+        if (deployPsa && !pointAddress) {
+            unitFeedback.textContent = 'Escribe un texto descriptivo del PSA en Dirección.';
+            unitForm.elements.pointAddress.focus();
+            return;
+        }
         if (point && !patient && !collection(window.MdtMadridSamurIncidentCodes).some(entry => entry.code === code)) {
             unitFeedback.textContent = 'Selecciona un código inicial del catálogo.';
             return;
@@ -2379,6 +2448,8 @@
         'close-imv': closeImv,
         search: toggleQuery,
         bases: () => showOperationalZones(true),
+        rdrp: () => openRdrp(),
+        'close-rdrp': () => { if (!rdrpBusy) rdrpDialog.close(); },
         'back-to-fleet': () => showOperationalZones(false),
         refresh: () => refresh(true),
         up: () => moveSelection(-1),
@@ -2606,6 +2677,8 @@
             version++;
             operationalView = false;
             operationalData = null;
+            rdrpBusy = false;
+            if (rdrpDialog.open) rdrpDialog.close();
             panel.classList.remove('is-operational-zones');
             window.steSamurZones.close();
             window.steSamurManualIncident.close();

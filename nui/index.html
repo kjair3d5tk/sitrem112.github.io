@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="css/samur.css?v=samur-pathology-codes-1">
     <link rel="stylesheet" href="css/ste_samur.css?v=acceso-2">
     <link rel="stylesheet" href="css/ste_samur_board.css?v=dotaciones-ste-1">
-    <link rel="stylesheet" href="css/ste_samur_fleet.css?v=avisos-zona">
+    <link rel="stylesheet" href="css/ste_samur_fleet.css?v=rdrp-cobertura">
     <link rel="stylesheet" href="css/ste_samur_manual.css?v=ventanas-ste-2">
     <link rel="stylesheet" href="css/grupo_operativo.css?v=3">
     <link rel="stylesheet" href="css/plantilla.css?v=2">
@@ -390,8 +390,8 @@
                                                         <label><input type="radio" name="coverage" value="split"><strong>Dos con Bases Divididas</strong></label>
                                                     </div>
                                                     <div class="ste-samur-base-section">
-                                                        <p id="ste-samur-base-hint" class="ste-samur-base-hint">Se atenderán todas las bases.</p>
-                                                        <div id="ste-samur-base-list" class="ste-samur-base-list" role="group" aria-label="Bases disponibles" hidden></div>
+                                                        <p id="ste-samur-base-hint" class="ste-samur-base-hint">Se atenderán todas las bases y zonas.</p>
+                                                        <div id="ste-samur-base-list" class="ste-samur-base-list" role="group" aria-label="Bases y zonas disponibles" hidden></div>
                                                     </div>
                                                 </fieldset>
                                             </div>
@@ -550,6 +550,7 @@
                                                     <button type="button" class="ste-fleet-button" data-ste-command="refresh">Refrescar</button>
                                                     <button type="button" class="ste-fleet-button" data-ste-command="relief">Relevo</button>
                                                     <button type="button" class="ste-fleet-button" data-ste-command="bases" aria-controls="ste-operational-zones">Bases</button>
+                                                    <button type="button" class="ste-fleet-button" data-ste-command="rdrp" aria-haspopup="dialog">RDRP</button>
                                                     <button type="button" class="ste-fleet-button" data-ste-command="cancel-assignment">Anular inf.</button>
                                                     <button type="button" class="ste-fleet-button" data-ste-command="up" aria-label="Subir selección" title="Subir selección">↑↑↑</button>
                                                     <button type="button" class="ste-fleet-button" data-ste-command="down" aria-label="Bajar selección" title="Bajar selección">↓↓↓</button>
@@ -594,7 +595,6 @@
                                                 <div id="ste-zones-resource-fields" hidden>
                                                     <label>Indicativo <input name="callsign" maxlength="32"></label>
                                                     <label>Tipo de recurso <select name="resourceType"></select></label>
-                                                    <label id="ste-zones-psa-field" hidden>PSA existente <select name="psa"></select></label>
                                                     <label>N.º de flota <input name="number" maxlength="20" inputmode="numeric"></label>
                                                 </div>
                                                 <div id="ste-zones-incident-fields" hidden>
@@ -606,6 +606,21 @@
                                                 <footer class="ste-fleet-report-actions">
                                                     <button type="submit" class="ste-fleet-button"><span aria-hidden="true">✓</span>Aceptar</button>
                                                     <button type="button" class="ste-fleet-button" id="ste-zones-dialog-cancel"><span aria-hidden="true">×</span>Cancelar</button>
+                                                </footer>
+                                            </form>
+                                        </dialog>
+                                        <dialog id="ste-fleet-rdrp-dialog" class="ste-fleet-detail ste-zones-dialog" aria-labelledby="ste-fleet-rdrp-title">
+                                            <header>
+                                                <h2 id="ste-fleet-rdrp-title">RDRP · Alta de PSA</h2>
+                                                <button type="button" class="ste-fleet-button ste-fleet-window-close" data-ste-command="close-rdrp" aria-label="Cerrar ventana">×</button>
+                                            </header>
+                                            <form id="ste-fleet-rdrp-form" class="ste-fleet-window-content">
+                                                <label>Número de PSA <select name="resourceId" required></select></label>
+                                                <label>Zona del DRP <select name="zoneId" required></select></label>
+                                                <p id="ste-fleet-rdrp-feedback" class="ste-fleet-feedback" role="status"></p>
+                                                <footer class="ste-fleet-report-actions">
+                                                    <button type="submit" class="ste-fleet-button">Añadir a zona</button>
+                                                    <button type="button" class="ste-fleet-button" data-ste-command="close-rdrp">Cancelar</button>
                                                 </footer>
                                             </form>
                                         </dialog>
@@ -955,7 +970,7 @@
                                                 <label class="ste-fleet-unit-point"><input type="radio" name="nextState" value="point"> <span id="ste-fleet-unit-point-label">Generar un aviso nuevo al recurso con dirección «En el punto»</span></label>
                                                 <div id="ste-fleet-psa-deployment" hidden>
                                                     <label>Código de despliegue <select name="psaCode"><option value="8.5">8.5</option><option value="8.5.1">8.5.1</option></select></label>
-                                                    <label>Dirección del PSA <input name="pointAddress" placeholder="En el punto de la zona" maxlength="235"></label>
+                                                    <label>Dirección del PSA <input name="pointAddress" placeholder="Ej. PSA METRÓPOLI" maxlength="235"></label>
                                                 </div>
                                                 <div id="ste-fleet-unit-code" hidden>
                                                     <label>Código inicial <input name="code" list="ste-fleet-code-options" placeholder="Buscar por código o descripción" maxlength="160"></label>
@@ -2270,10 +2285,10 @@
     <script src="js/ste_samur_destinations.js?v=1"></script>
     <script src="js/ste_samur_close_reasons.js?v=1"></script>
     <script src="js/ste_samur_close.js?v=2"></script>
-    <script src="js/ste_samur_zones.js?v=avisos-zona"></script>
-    <script src="js/ste_samur_fleet.js?v=avisos-zona"></script>
-    <script src="js/ste_samur_board.js?v=operativa6"></script>
-    <script src="js/ste_samur.js?v=despacho-tetra"></script>
+    <script src="js/ste_samur_zones.js?v=rdrp-cobertura"></script>
+    <script src="js/ste_samur_fleet.js?v=rdrp-cobertura"></script>
+    <script src="js/ste_samur_board.js?v=rdrp-cobertura"></script>
+    <script src="js/ste_samur.js?v=rdrp-cobertura"></script>
     <script src="js/diccionario_112.js?v=agencias-mdt-v2"></script>
 <script src="js/gestion112.js?v=samur-madrid"></script>
     <script src="js/plantilla.js?v=mdt-v2"></script>

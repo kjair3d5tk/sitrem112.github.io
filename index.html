@@ -2816,6 +2816,26 @@ const samurPathologyCatalog=window.MdtMadridSamurPathology;
 const samurPathologyCodes=new Map([...(samurPathologyCatalog?.SVB||[]),...(samurPathologyCatalog?.SVAExtra||[])]
   .map(entry=>[entry.code,entry.label]));
 const isSamurPsa=unit=>unit?.agency==='samur'&&[unit.resourceType,unit.id].some(value=>/^PSA(?=$|[ ._-]|\d)/i.test(value||''));
+const opsSteZones=()=>opsState().zones.map(zone=>({...zone,label:zone.title}));
+const opsSteCovered=(session,id)=>!session?.coverageIds||session.coverageIds.includes(id);
+function opsRdrpPsaChoices() {
+  const units=db.units.filter(isSamurPsa);
+  const numbered=new Map(units.flatMap(unit=>{
+    const match=/^PSA[ ._-]?(\d+)$/i.exec(unit.id);
+    return match?[[Number(match[1]),unit]]:[];
+  }));
+  const selected=new Set();
+  const choice=(number,unit)=>{
+    if (unit) selected.add(unit);
+    return {number,id:unit?.id||number,zoneId:unit?.zone||'',
+      available:!unit||!(opsRun(unit)||opsPsaDeployment(unit))};
+  };
+  const catalog=Array.from({length:20},(_,index)=>{
+    const number=index+1;
+    return choice('PSA'+String(number).padStart(2,'0'),numbered.get(number));
+  });
+  return catalog.concat(units.filter(unit=>!selected.has(unit)).map(unit=>choice(unit.id,unit)));
+}
 function opsPsaDeployment(unit) {
   if (!isSamurPsa(unit)||!unit.psaDeploymentId) return null;
   const row=opsCase(unit.psaDeploymentId);
@@ -2851,7 +2871,7 @@ function opsCards(agencyId) {
     const ready=fleetReady(unit)&&(!!run||!!psa&&unit.status==='Disponible'||available);
     const activeBase=opsBase(unit);
     const park=activeBase?.name||'Sin parque';
-    const status=psa&&ready?'PSA operativo':available?'Disponible':run&&ready?(run.tetraDispatch?dispatchRunStatus(run):unit.status)
+    const status=psa&&ready?'PSA operativo':available?(fixedPsa?'Pendiente de despliegue':'Disponible'):run&&ready?(run.tetraDispatch?dispatchRunStatus(run):unit.status)
       :agencyId==='samur'&&!run?fleetStatus(unit):'Fuera de servicio';
     const current=run&&incident?opsAssignments(incident,agencyId).find(item=>item.id===run.id):null;
     const resourceType=fleetResourceType(unit);
@@ -2882,16 +2902,22 @@ function opsCards(agencyId) {
 }
 function opsSteBoard() {
   const state=opsState();
-  const resources=opsCards('samur');
+  const session=browserSession('ste').ste;
+  const zones=opsSteZones();
+  const zoneIds=new Map(zones.filter(zone=>zone.number>=2).map(zone=>[zone.number,zone.id]));
+  const covered=id=>opsSteCovered(session,id);
+  const resources=opsCards('samur').filter(unit=>covered(zoneIds.get(unit.zone)||unit.activeBaseId||unit.base));
   const rolePool=opsPersonnel('samur',true);
   const categories=opsRoles.samur;
   const available=rolePool.filter(person=>categories.includes(person.role));
   return {ok:true,types:opsResourceTypes('samur').map(id=>({id,label:''})),
     personnel:Object.fromEntries(opsPersonnel('samur').map(person=>[person.id,person.role+' · '+person.name])),
-    pendingCrew:available.map(person=>person.id),resources,zones:state.zones.map(zone=>({...zone,label:zone.title})),bases:opsSamurBases(),
+    pendingCrew:available.map(person=>person.id),resources,zones:zones.filter(zone=>zone.number<2||covered(zone.id)),
+    bases:opsSamurBases().filter(base=>covered(base.id)),rdrpPsas:opsRdrpPsaChoices(),
     deploymentBases:samurDeploymentBases(state).map(base=>({id:base.id,label:base.name})),
     hospitals:state.hospitals.map(row=>({code:row.id,name:row.name,aliases:[],station:row.id})),
-    incidents:nativeScope('ste').filter(row=>!['Archivado','Finalizado'].includes(row.status)&&!isAgencyFinished(previewAgencyState(row,'samur'))).map(opsSteCase),imvs:[]};
+    incidents:nativeScope('ste').filter(row=>(!row.operationalZoneId||covered(row.operationalZoneId))
+      &&!['Archivado','Finalizado'].includes(row.status)&&!isAgencyFinished(previewAgencyState(row,'samur'))).map(opsSteCase),imvs:[]};
 }
 const opsMutations=new Set([
   'steSamurAssignCrew','steSamurAssignFleet','steSamurSendTetra','steSamurCancelFleetAssignment','steSamurConfigureOperationalZones',
@@ -3072,7 +3098,24 @@ function opsNativeWrite(agencyId,endpoint,data) {
     return {ok:true,resourceId:id,board:opsSteBoard()};
   }
   if (endpoint==='steSamurMoveResource'||endpoint==='steSamurConfigureOperationalZones') {
-    if (action==='addZone') {
+    if (action==='placePsa') {
+      const zone=state.zones.find(item=>item.number>=2&&item.id===data.zoneId);
+      const choice=opsRdrpPsaChoices().find(item=>item.id===unitId);
+      if (!zone||!choice?.available||!opsSteCovered(browserSession('ste').ste,zone.id)) {
+        return reject('Selecciona un número PSA disponible y una zona DRP de tu cobertura.');
+      }
+      const base=state.bases.find(item=>item.agency===agencyId);
+      if (!base||!unit&&db.units.some(item=>item.id===choice.id)) return reject('Revisa la base SAMUR y el indicativo.');
+      const requirements=unit?.requirements&&Object.keys(unit.requirements).length?unit.requirements:{TES:1,ENF:1,MED:1};
+      const psa=unit||{id:choice.id,agency:agencyId,label:choice.id,resourceType:'PSA',number:choice.number,
+        baseId:base.id,base:base.name,crew:[],speed:45,turnout:65};
+      psa.zone=zone.id;
+      psa.requirements=requirements;
+      if (!unit) db.units.push(psa);
+      opsCompleteCrews([psa],state);
+      persist();
+      return {ok:true,resourceId:psa.id};
+    } else if (action==='addZone') {
       const number=Math.max(0,...state.zones.map(zone=>zone.number))+1;
       state.zones.push({number,id:'zone-'+number,title:'Zona '+number,label:'Zona '+number});
     } else if (action==='createResource') {
@@ -3083,8 +3126,8 @@ function opsNativeWrite(agencyId,endpoint,data) {
       if (!id||!base||!zone||!resourceType||db.units.some(item=>item.id===id)) return reject('Indica un indicativo único, un tipo y una zona.');
       const sample=db.units.find(item=>item.agency===agencyId&&item.resourceType===resourceType&&Object.keys(item.requirements||{}).length);
       if (!sample&&!opsSamurTypes.includes(resourceType)) return reject('Configura el tipo en el catálogo de Recursos.');
-      if (resourceType==='PSA'&&zone.number<2) return reject('Añade el PSA a una zona operativa.');
-      const requirements=sample?.requirements||(resourceType==='PSA'?{TES:1,ENF:1,MED:1}:{});
+      if (isSamurPsa({agency:agencyId,id,resourceType})) return reject('Utiliza RDRP en Gestión de flota para dar de alta un PSA.');
+      const requirements=sample?.requirements||{};
       const resource={id,agency:agencyId,label:id,resourceType,number:fieldText(data.number,30)||id,baseId:base.id,
         zone:zone.id,requirements:{...requirements},base:base.name,crew:[],speed:45,turnout:65,status:'Fuera de servicio'};
       db.units.push(resource);
@@ -3098,7 +3141,7 @@ function opsNativeWrite(agencyId,endpoint,data) {
       const base=state.bases.find(item=>item.id===data.destination&&item.agency===agencyId);
       const zone=state.zones.find(item=>item.number===Number(data.zone)||item.id===data.destination);
       if (!unit||run||opsPsaDeployment(unit)||(!base&&!zone&&!['parque','sin_base'].includes(data.destination))) return reject('Elige un recurso libre y una base o zona.');
-      if (action==='placePsa'&&(!isSamurPsa(unit)||!zone||zone.number<2)) return reject('Selecciona un PSA y una zona operativa.');
+      if (isSamurPsa(unit)&&zone?.number>=2) return reject('Utiliza RDRP para asignar el PSA a una zona operativa.');
       if (base) {
         const now=Date.now();
         const slot=base===samurBaseZero(state)&&samurDutySlot(unit,fleetMadridTime(now));
@@ -3118,10 +3161,6 @@ function opsNativeWrite(agencyId,endpoint,data) {
       if (['parque','sin_base'].includes(unit.zone)) unit.status='Fuera de servicio';
       else unit.status=fleetReady(unit)?'Disponible':'Fuera de servicio';
       for (const key of ['tetra1','tetra2','mobile','help']) if (Object.hasOwn(data,key)) unit[key]=fieldText(data[key],70);
-      if (action==='placePsa') {
-        if (!Object.keys(unit.requirements||{}).length) unit.requirements={TES:1,ENF:1,MED:1};
-        opsCompleteCrews([unit],state);
-      }
     }
     return saveUnit();
   }
@@ -3229,6 +3268,7 @@ function opsNativeWrite(agencyId,endpoint,data) {
       } else {
         if (psa!=='deploy'||!['8.5','8.5.1'].includes(data.code)) return reject('Selecciona el código de despliegue 8.5 u 8.5.1.');
         if (deployment) return reject('El PSA ya tiene un aviso de despliegue abierto.');
+        if (!fieldText(data.pointAddress,235)) return reject('Escribe un texto descriptivo del PSA en Dirección.');
       }
     }
     if (atPoint) {
@@ -3247,7 +3287,7 @@ function opsNativeWrite(agencyId,endpoint,data) {
     const manualAddress=data.streetName?[data.streetType,data.streetName,data.numberType==='KM'?'km':'',data.streetNumber,
       data.crossingName?'con':'',data.crossingType,data.crossingName].filter(Boolean).join(' '):'';
     const pointLabel=zone?'En el punto · '+(zone.title||'Zona '+(zone.number-1)):'En el punto';
-    const address=patient?deployment.address:fieldText(data.address||data.ubicacion||data.street||data.pointAddress||manualAddress)
+    const address=patient?deployment.address:psa?fieldText(data.pointAddress,235):fieldText(data.address||data.ubicacion||data.street||data.pointAddress||manualAddress)
       ||(atPoint||psa?pointLabel:'');
     const district=fieldText(data.district);
     const submittedArea=fieldText(data.municipality||data.municipio||district||'Madrid');
@@ -6108,7 +6148,7 @@ function openWindow(id) {
   } else {
     const frame=document.createElement('iframe');
     frame.title=app.name;
-    const revision=id==='cecop'?'gis-carreteras-1':id==='ste'?'avisos-zona':id==='samurApp'?'despacho-tetra':id==='sucede'?'visor-samur':['sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
+    const revision=id==='cecop'?'gis-carreteras-1':id==='ste'?'rdrp-cobertura':id==='samurApp'?'despacho-tetra':id==='sucede'?'visor-samur':['sige','tas','summaApp'].includes(id)?'asistencia-sanitaria':'cierre-cecop';
     frame.src=id==='sigeMap'?'nui/web/sige-gis.html?v=modo2':`nui/index.html?app=${encodeURIComponent(id)}&v=${revision}`;
     frame.addEventListener('load',()=>{
       if (['sige','tas'].includes(id)) watchProgramTab(id,entry);
@@ -6499,11 +6539,23 @@ function nativeRequest(id,endpoint,data,send) {
     }
     case 'steSamurContext':
       if (current.ste) current.ste.tetra=true;
-      return {ok:true,plate:context.plate,operator:context.name,bases:opsSamurBases(),canSupervise:owner(),session:current.ste};
-    case 'steSamurLogin':
-      current.ste={plate:context.plate,operator:context.name,role:data.role||'normal',coverage:data.coverage||'mirror',tetra:true,
-        nearby:data.nearby!==false,bases:opsSamurBases(),permissions:operations};
+      return {ok:true,plate:context.plate,operator:context.name,bases:opsSamurBases(),
+        zones:opsSteZones().filter(zone=>zone.number>=2),canSupervise:owner(),session:current.ste};
+    case 'steSamurLogin': {
+      const bases=opsSamurBases();
+      const zones=opsSteZones().filter(zone=>zone.number>=2);
+      const coverage=['single','split'].includes(data.coverage)?data.coverage:'mirror';
+      const choices=new Set([...bases,...zones].map(item=>item.id));
+      const coverageIds=coverage==='mirror'?null:[...new Set(Array.isArray(data.bases)?data.bases:[])].filter(id=>choices.has(id));
+      if (coverage==='single'&&coverageIds.length!==1||coverage==='split'&&coverageIds.length<2) {
+        return {ok:false,reason:coverage==='single'?'Selecciona una base o zona.':'Selecciona al menos dos bases o zonas.'};
+      }
+      const coverageLabel={single:'Un Puesto',split:'Dos con Bases Divididas',mirror:'Dos en Espejo'}[coverage];
+      current.ste={plate:context.plate,operator:context.name,role:data.role||'normal',coverage,coverageIds,coverageLabel,tetra:true,
+        nearby:data.nearby!==false,bases:bases.filter(base=>!coverageIds||coverageIds.includes(base.id)),
+        coverageZones:zones.filter(zone=>!coverageIds||coverageIds.includes(zone.id)),permissions:operations};
       return {ok:true,session:current.ste};
+    }
     case 'steSamurLogout':current.ste=null;return {ok:true};
     case 'steSamurBoard':return {ok:true,types:[],resources:unitCards(),pendingCrew:[],zones:[]};
     case 'steSamurFleet':return {ok:true,incidents:records(),resources:unitCards(),imvs:[]};

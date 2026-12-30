@@ -79,16 +79,24 @@
     function renderBases() {
         const mode = form.elements.coverage.value;
         const mirror = mode === 'mirror';
-        const available = context?.bases || [];
+        const bases = context?.bases || [];
+        const zones = context?.zones || [];
+        const available = [...bases, ...zones];
+        if (!mirror) selectedBases[mode] = selectedBases[mode].filter(id => available.some(place => place.id === id));
         baseList.hidden = !available.length;
         baseList.replaceChildren();
 
         if (mirror) {
-            baseHint.textContent = 'Se atenderán todas las bases.';
+            baseHint.textContent = 'Se atenderán todas las bases y zonas.';
         } else {
-            baseHint.textContent = mode === 'single' ? 'Selecciona una base.' : 'Selecciona al menos dos bases.';
+            baseHint.textContent = mode === 'single' ? 'Selecciona una base o zona.' : 'Selecciona al menos dos bases o zonas.';
         }
         for (const base of available) {
+            if (base === bases[0] || base === zones[0]) {
+                const heading = document.createElement('strong');
+                heading.textContent = base === bases[0] ? 'Bases' : 'Zonas DRP';
+                baseList.append(heading);
+            }
             const label = document.createElement('label');
             const input = document.createElement('input');
             input.type = mode === 'single' ? 'radio' : 'checkbox';
@@ -96,7 +104,8 @@
             input.value = base.id;
             input.disabled = mirror;
             input.checked = mirror || (selectedBases[mode] || []).includes(base.id);
-            label.append(input, document.createTextNode(base.label));
+            const name = zones.includes(base) ? 'S.E ZONA ' + (base.number - 1) + ' · ' + base.label : base.label;
+            label.append(input, document.createTextNode(name));
             baseList.append(label);
         }
     }
@@ -183,12 +192,12 @@
         const coverage = form.elements.coverage.value;
         const bases = selectedBases[coverage] || [];
         if (coverage === 'single' && bases.length !== 1) {
-            showMessage(loginMessage, 'Selecciona una base para Un Puesto.', true);
+            showMessage(loginMessage, 'Selecciona una base o zona para Un Puesto.', true);
             baseList.querySelector('input')?.focus();
             return;
         }
         if (coverage === 'split' && bases.length < 2) {
-            showMessage(loginMessage, 'Selecciona al menos dos bases para Dos con Bases Divididas.', true);
+            showMessage(loginMessage, 'Selecciona al menos dos bases o zonas para Dos con Bases Divididas.', true);
             baseList.querySelector('input')?.focus();
             return;
         }

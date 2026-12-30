@@ -13,8 +13,6 @@
     const callsignField = form.elements.callsign;
     const typeField = form.elements.resourceType;
     const numberField = form.elements.number;
-    const psaField = form.elements.psa;
-    const psaLabel = byId('ste-zones-psa-field');
     const submit = form.querySelector('button[type="submit"]');
     const cancel = byId('ste-zones-dialog-cancel');
     const columns = byId('ste-fleet-resources').closest('table').querySelector('colgroup');
@@ -80,9 +78,10 @@
             actions.append(notice);
         }
         if (zone.number >= 2 && operational) {
-            const psa = node('button', '+ PSA', 'ste-zone-add');
+            const psa = node('button', 'RDRP', 'ste-zone-add');
             psa.type = 'button';
-            psa.addEventListener('click', () => openDialog(zone, 'addPsa'));
+            psa.title = 'Añadir un PSA a esta zona';
+            psa.addEventListener('click', () => controller.openRdrp(zone.id));
             actions.append(psa);
         }
         actions.append(create);
@@ -179,49 +178,23 @@
         editZone = { number: zone.number, id: zone.id, action, requestId: crypto.randomUUID() };
         const rename = action === 'rename';
         const notice = action === 'createIncident';
-        const addPsa = action === 'addPsa';
         form.reset();
         byId('ste-zones-dialog-title').textContent = rename ? 'Situación de la base'
-            : notice ? 'Nuevo aviso en el punto' : addPsa ? 'Añadir PSA' : 'Alta de recurso';
+            : notice ? 'Nuevo aviso en el punto' : 'Alta de recurso';
         byId('ste-zones-dialog-base').textContent = [zoneName(zone.number), zone.title].filter(Boolean).join(' · ');
         nameField.hidden = !rename;
         nameField.value = zone.title || '';
         byId('ste-zones-resource-fields').hidden = rename || notice;
         byId('ste-zones-incident-fields').hidden = !notice;
         if (!rename && !notice) {
-            typeField.replaceChildren(...model.types.map(type => new Option(
+            typeField.replaceChildren(...model.types.filter(type => type.id !== 'PSA').map(type => new Option(
                 type.label ? type.id + ' · ' + type.label : type.id, type.id)));
             if (model.types.some(type => type.id === 'SVB')) typeField.value = 'SVB';
-            if (addPsa) typeField.value = 'PSA';
-            typeField.disabled = addPsa;
-            updatePsaOptions();
         }
         message('', false, true);
         dialog.showModal();
         (rename ? nameField : notice ? form.elements.incidentCode : callsignField).focus();
     }
-
-    function updatePsaFields() {
-        const selected = !psaLabel.hidden && Boolean(psaField.value);
-        for (const field of [callsignField, numberField]) {
-            field.closest('label').hidden = selected;
-            field.disabled = selected;
-        }
-    }
-
-    function updatePsaOptions() {
-        const isPsa = typeField.value === 'PSA';
-        const showPsa = ['PSA', 'RDRP'].includes(typeField.value) && editZone.number >= 2;
-        const available = showPsa ? model.resources.filter(resource => resource.isPsa && resource.canMoveZone) : [];
-        psaLabel.hidden = !showPsa;
-        psaField.replaceChildren(new Option(isPsa ? 'Dar de alta un PSA nuevo' : 'Seleccionar PSA existente…', ''),
-            ...available.map(resource => new Option(resource.id + (resource.zone === editZone.number ? ' · En esta zona' : ''), resource.id)));
-        psaField.disabled = !available.length;
-        updatePsaFields();
-    }
-
-    typeField.addEventListener('change', updatePsaOptions);
-    psaField.addEventListener('change', updatePsaFields);
 
     async function change(payload, success, inDialog = false, endpoint = 'steSamurConfigureOperationalZones') {
         if (!canChange(payload.action) || pending) return;
@@ -262,12 +235,7 @@
             change({ action, zone, title: nameField.value }, 'Situación de la base guardada.', true);
             return;
         }
-        if (!psaLabel.hidden && psaField.value) {
-            change({ action: 'placePsa', resourceId: psaField.value, zone }, psaField.value + ' añadido a ' + zoneName(zone) + '.', true);
-            return;
-        }
-        const callsign = callsignField.value.trim();
-        const resourceId = typeField.value === 'PSA' && /^\d+$/.test(callsign) ? 'PSA-' + callsign : callsign;
+        const resourceId = callsignField.value.trim();
         if (!resourceId) {
             message('Introduce un indicativo de recurso.', true, true);
             callsignField.focus();
