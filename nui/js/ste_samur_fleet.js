@@ -704,7 +704,7 @@
         if (operationalView) {
             const rows = resources.filter(resource => !imvForResource(resource))
                 .sort((a, b) => collator.compare(a.number || a.id, b.number || b.id));
-            window.steSamurZones.render(operationalData, rows, resourceRow, operationalError);
+            window.steSamurZones.render(operationalData, rows, resourceRow, incidents, operationalError);
             return;
         }
         renderResources();
@@ -1178,7 +1178,8 @@
         operationalError = '';
         panel.classList.toggle('is-operational-zones', enabled);
         if (enabled) {
-            window.steSamurZones.open({ permissions: session.permissions, send: request, refresh, openPsaPatient });
+            window.steSamurZones.open({ permissions: session.permissions, send: request, refresh, openPsaPatient,
+                openIncident: id => showDetail(id) });
         } else {
             window.steSamurZones.close();
             panel.querySelector('[data-ste-command="bases"]').focus({ preventScroll: true });
@@ -1399,11 +1400,6 @@
             return;
         }
         const pointAddress = deployPsa ? unitForm.elements.pointAddress.value.trim() : undefined;
-        if (deployPsa && !pointAddress) {
-            unitFeedback.textContent = 'Introduce una dirección descriptiva para el PSA.';
-            unitForm.elements.pointAddress.focus();
-            return;
-        }
         if (point && !patient && !collection(window.MdtMadridSamurIncidentCodes).some(entry => entry.code === code)) {
             unitFeedback.textContent = 'Selecciona un código inicial del catálogo.';
             return;
@@ -1417,6 +1413,8 @@
             const result = await request(endpoint, {
                 resourceId: resource.id, incidentId: imv?.incident.id ?? (psaZone ? resource.incident.id : undefined),
                 state, code, requestId: unitToken, comment, pathology, pointAddress,
+                expectedIncidentId: resource.incident?.id || '',
+                zoneId: point && !patient ? operationalData?.zones.find(zone => zone.number >= 2 && zone.number === resource.zone)?.id : undefined,
                 psaMode: psaZone ? 'patient' : deployPsa ? 'deploy' : undefined,
                 psaZone: psaZone?.number ?? (deployPsa ? resource.zone : undefined)
             });

@@ -48,7 +48,7 @@
         element.dataset.error = String(error);
     }
 
-    function createBand(zone, resources, renderRow) {
+    function createBand(zone, resources, incidents, renderRow) {
         const name = zoneName(zone.number);
         const band = node('section', '', 'ste-zone-band');
         band.dataset.operationalZone = String(zone.number);
@@ -72,7 +72,21 @@
             create.setAttribute('aria-label', create.title);
             create.addEventListener('click', () => openDialog(zone, 'createResource'));
         }
-        bar.append(count, title, create);
+        const actions = node('div', '', 'ste-zone-actions');
+        if (zone.number >= 2 && canChange('createIncident')) {
+            const notice = node('button', '+ Aviso', 'ste-zone-add');
+            notice.type = 'button';
+            notice.addEventListener('click', () => openDialog(zone, 'createIncident'));
+            actions.append(notice);
+        }
+        if (zone.number >= 2 && operational) {
+            const psa = node('button', '+ PSA', 'ste-zone-add');
+            psa.type = 'button';
+            psa.addEventListener('click', () => openDialog(zone, 'addPsa'));
+            actions.append(psa);
+        }
+        actions.append(create);
+        bar.append(count, title, actions);
 
         const tableScroll = node('div', '', 'ste-zone-table');
         if (zone.number >= 2 && (operational || controller.permissions.dispatch)) {
@@ -98,6 +112,21 @@
         tableScroll.append(table);
         if (tableScroll.hasAttribute('data-zone-patient')) tableScroll.append(node('div', '', 'ste-zone-patient-space'));
         band.append(bar, tableScroll);
+        if (zone.number >= 2) {
+            const notices = node('section', '', 'ste-zone-incidents');
+            notices.setAttribute('aria-label', 'Avisos de ' + label);
+            notices.append(node('strong', 'Avisos (' + incidents.length + ')'));
+            for (const incident of incidents) {
+                const summary = [incident.id, incident.code, incident.type, incident.address].filter(Boolean).join(' · ');
+                const button = node('button', summary);
+                button.type = 'button';
+                button.dataset.zoneIncident = incident.id;
+                button.title = summary;
+                button.addEventListener('click', () => controller.openIncident(incident.id));
+                notices.append(button);
+            }
+            band.append(notices);
+        }
         return band;
     }
 
@@ -121,41 +150,55 @@
         const positions = new Map();
         for (const band of list.querySelectorAll('[data-operational-zone]')) {
             const table = band.querySelector('.ste-zone-table');
-            positions.set(band.dataset.operationalZone, [table.scrollLeft, table.scrollTop]);
+            positions.set(band.dataset.operationalZone, {
+                table: [table.scrollLeft, table.scrollTop],
+                incidents: band.querySelector('.ste-zone-incidents')?.scrollTop || 0
+            });
         }
-        const bands = model.zones.map(zone => createBand(zone, groups.get(zone.number), model.renderRow));
+        const bands = model.zones.map(zone => createBand(zone, groups.get(zone.number),
+            model.incidents.filter(incident => incident.operationalZoneId === zone.id), model.renderRow));
         list.replaceChildren(...bands);
         for (const band of bands) {
             const position = positions.get(band.dataset.operationalZone);
-            if (position) band.querySelector('.ste-zone-table').scrollTo(...position);
+            if (!position) continue;
+            band.querySelector('.ste-zone-table').scrollTo(...position.table);
+            const notices = band.querySelector('.ste-zone-incidents');
+            if (notices) notices.scrollTop = position.incidents;
         }
         list.scrollTop = scrollTop;
     }
 
     function canChange(action) {
+        if (action === 'createIncident') return controller?.permissions.dispatch || controller?.permissions.operational;
         const permission = (action === 'rename' || action === 'addZone') ? 'editZones' : 'operational';
         return controller?.permissions[permission];
     }
 
     function openDialog(zone, action) {
         if (!canChange(action) || pending || dialog.open || !model) return;
-        editZone = { number: zone.number, action };
+        editZone = { number: zone.number, id: zone.id, action, requestId: crypto.randomUUID() };
         const rename = action === 'rename';
+        const notice = action === 'createIncident';
+        const addPsa = action === 'addPsa';
         form.reset();
-        byId('ste-zones-dialog-title').textContent = rename ? 'Situación de la base' : 'Alta de recurso';
-        byId('ste-zones-dialog-base').textContent = zoneName(zone.number);
+        byId('ste-zones-dialog-title').textContent = rename ? 'Situación de la base'
+            : notice ? 'Nuevo aviso en el punto' : addPsa ? 'Añadir PSA' : 'Alta de recurso';
+        byId('ste-zones-dialog-base').textContent = [zoneName(zone.number), zone.title].filter(Boolean).join(' · ');
         nameField.hidden = !rename;
         nameField.value = zone.title || '';
-        byId('ste-zones-resource-fields').hidden = rename;
-        if (!rename) {
+        byId('ste-zones-resource-fields').hidden = rename || notice;
+        byId('ste-zones-incident-fields').hidden = !notice;
+        if (!rename && !notice) {
             typeField.replaceChildren(...model.types.map(type => new Option(
                 type.label ? type.id + ' · ' + type.label : type.id, type.id)));
             if (model.types.some(type => type.id === 'SVB')) typeField.value = 'SVB';
+            if (addPsa) typeField.value = 'PSA';
+            typeField.disabled = addPsa;
             updatePsaOptions();
         }
         message('', false, true);
         dialog.showModal();
-        (rename ? nameField : callsignField).focus();
+        (rename ? nameField : notice ? form.elements.incidentCode : callsignField).focus();
     }
 
     function updatePsaFields() {
@@ -167,12 +210,12 @@
     }
 
     function updatePsaOptions() {
-        const isDrp = typeField.value === 'RDRP' && editZone.number >= 2;
-        const available = isDrp ? model.resources.filter(resource => resource.isPsa && resource.canMoveZone
-            && resource.zone !== editZone.number) : [];
-        psaLabel.hidden = !isDrp;
-        psaField.replaceChildren(new Option(available.length ? 'Seleccionar PSA existente…' : 'Sin PSA disponibles', ''),
-            ...available.map(resource => new Option(resource.id, resource.id)));
+        const isPsa = typeField.value === 'PSA';
+        const showPsa = ['PSA', 'RDRP'].includes(typeField.value) && editZone.number >= 2;
+        const available = showPsa ? model.resources.filter(resource => resource.isPsa && resource.canMoveZone) : [];
+        psaLabel.hidden = !showPsa;
+        psaField.replaceChildren(new Option(isPsa ? 'Dar de alta un PSA nuevo' : 'Seleccionar PSA existente…', ''),
+            ...available.map(resource => new Option(resource.id + (resource.zone === editZone.number ? ' · En esta zona' : ''), resource.id)));
         psaField.disabled = !available.length;
         updatePsaFields();
     }
@@ -180,17 +223,17 @@
     typeField.addEventListener('change', updatePsaOptions);
     psaField.addEventListener('change', updatePsaFields);
 
-    async function change(payload, success, inDialog = false) {
+    async function change(payload, success, inDialog = false, endpoint = 'steSamurConfigureOperationalZones') {
         if (!canChange(payload.action) || pending) return;
         const active = controller;
         pending = submit.disabled = cancel.disabled = true;
         message('Guardando…', false, inDialog);
         try {
-            const result = await active.send('steSamurConfigureOperationalZones', payload);
+            const result = await active.send(endpoint, payload);
             if (controller !== active) return;
             if (!result.ok) throw new Error(result.reason || 'No se ha podido guardar el cambio.');
             if (inDialog) dialog.close();
-            message(success);
+            message(typeof success === 'function' ? success(result) : success);
             active.refresh();
         } catch (error) {
             if (controller === active) message(error.name === 'AbortError' ? 'El MDT no ha confirmado el cambio.' : error.message, true, inDialog);
@@ -203,21 +246,34 @@
         event.preventDefault();
         if (!editZone) return;
         const { number: zone, action } = editZone;
+        if (action === 'createIncident') {
+            const code = form.elements.incidentCode.value.trim();
+            if (!code) {
+                message('Selecciona el código inicial del aviso.', true, true);
+                form.elements.incidentCode.focus();
+                return;
+            }
+            change({ action, state: 'point', zoneId: editZone.id, requestId: editZone.requestId, code,
+                pointAddress: form.elements.incidentAddress.value, comment: form.elements.incidentNotes.value },
+                result => 'Aviso ' + result.id + ' registrado en ' + zoneName(zone) + '.', true, 'steSamurCreateFleetIncident');
+            return;
+        }
         if (action === 'rename') {
             change({ action, zone, title: nameField.value }, 'Situación de la base guardada.', true);
             return;
         }
         if (!psaLabel.hidden && psaField.value) {
-            change({ action: 'move', resourceId: psaField.value, zone }, psaField.value + ' añadido a ' + zoneName(zone) + '.', true);
+            change({ action: 'placePsa', resourceId: psaField.value, zone }, psaField.value + ' añadido a ' + zoneName(zone) + '.', true);
             return;
         }
-        const resourceId = callsignField.value.trim();
+        const callsign = callsignField.value.trim();
+        const resourceId = typeField.value === 'PSA' && /^\d+$/.test(callsign) ? 'PSA-' + callsign : callsign;
         if (!resourceId) {
             message('Introduce un indicativo de recurso.', true, true);
             callsignField.focus();
             return;
         }
-        change({ action, zone, resourceId, resourceType: typeField.value, number: numberField.value.trim() },
+        change({ action: 'createResource', zone, resourceId, resourceType: typeField.value, number: numberField.value.trim() },
             'Recurso creado en ' + zoneName(zone) + '.', true);
     });
 
@@ -338,9 +394,9 @@
             if (zonePointer && !canChange('move')) finishMove();
             paint();
         },
-        render(data, resources, renderRow, error = '') {
+        render(data, resources, renderRow, incidents, error = '') {
             if (!controller) return;
-            model = data ? { zones: data.zones, types: data.types, resources, renderRow } : null;
+            model = data ? { zones: data.zones, types: data.types, resources, renderRow, incidents } : null;
             loadMessage = error;
             paint();
         },

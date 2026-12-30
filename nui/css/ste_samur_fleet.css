@@ -922,7 +922,7 @@
 .ste-zone-titlebar {
     display: grid;
     flex: none;
-    grid-template-columns: 29px minmax(0, 1fr) 29px;
+    grid-template-columns: 29px minmax(0, 1fr) auto;
     align-items: stretch;
     min-height: 21px;
     border-bottom: 1px solid #838782;
@@ -945,12 +945,20 @@ button.ste-zone-title { cursor: pointer; }
 .ste-zone-title:not(:disabled):hover, .ste-zone-add:hover { background: #fff9; }
 .ste-zone-count { border-right: 1px solid #838782; }
 .ste-zone-add { border-left: 1px solid #838782; font-size: 15px; cursor: pointer; }
+.ste-zone-actions { display: flex; }
+.ste-zone-actions .ste-zone-add { min-width: 29px; padding: 1px 5px; font-size: 11px; }
 .ste-zone-table {
     flex: 1;
     min-height: 0;
     overflow: auto;
 }
 .ste-zone-patient-space { min-height: 22px; }
+.ste-zone-incidents { display: grid; flex: none; max-height: 66px; overflow: auto; border-top: 1px solid #838782; }
+.ste-zone-incidents strong, .ste-zone-incidents button { padding: 2px 6px; text-align: left; }
+.ste-zone-incidents strong { font-size: 10px; }
+.ste-zone-incidents button { border: 0; border-top: 1px solid #83878255; background: #ffffff65; color: var(--ste-fleet-blue);
+    cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ste-zone-incidents button:hover, .ste-zone-incidents button:focus-visible { background: #fff; }
 .ste-zone-table[data-zone-patient]:focus-visible { outline: 1px solid var(--ste-fleet-blue); outline-offset: -2px; }
 .ste-fleet .ste-zone-band tr { height: 24px; }
 .ste-zone-band .ste-fleet-resources :is(td.ste-fleet-unassigned, .ste-fleet-spacer) {
@@ -1059,6 +1067,8 @@ button.ste-zone-title { cursor: pointer; }
 #ste-zones-form { display: grid; gap: 6px; padding: 8px; }
 #ste-zones-dialog-base { text-align: center; color: var(--ste-fleet-blue); }
 #ste-zones-form textarea { width: 100%; padding: 4px; background: #fff; resize: vertical; }
-#ste-zones-resource-fields { display: grid; gap: 4px; }
-#ste-zones-resource-fields label { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; }
+#ste-zones-resource-fields, #ste-zones-incident-fields { display: grid; gap: 4px; }
+#ste-zones-resource-fields label, #ste-zones-incident-fields label {
+    display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center;
+}
 #ste-zones-resource-fields :is(input, select) { min-width: 0; min-height: 23px; padding: 2px 4px; background: #fff; }

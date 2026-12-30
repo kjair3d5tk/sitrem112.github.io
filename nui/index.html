@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="css/samur.css?v=samur-pathology-codes-1">
     <link rel="stylesheet" href="css/ste_samur.css?v=acceso-2">
     <link rel="stylesheet" href="css/ste_samur_board.css?v=dotaciones-ste-1">
-    <link rel="stylesheet" href="css/ste_samur_fleet.css?v=asistencia-sanitaria">
+    <link rel="stylesheet" href="css/ste_samur_fleet.css?v=avisos-zona">
     <link rel="stylesheet" href="css/ste_samur_manual.css?v=ventanas-ste-2">
     <link rel="stylesheet" href="css/grupo_operativo.css?v=3">
     <link rel="stylesheet" href="css/plantilla.css?v=2">
@@ -594,8 +594,13 @@
                                                 <div id="ste-zones-resource-fields" hidden>
                                                     <label>Indicativo <input name="callsign" maxlength="32"></label>
                                                     <label>Tipo de recurso <select name="resourceType"></select></label>
-                                                    <label id="ste-zones-psa-field" hidden>Número de PSA <select name="psa"></select></label>
+                                                    <label id="ste-zones-psa-field" hidden>PSA existente <select name="psa"></select></label>
                                                     <label>N.º de flota <input name="number" maxlength="20" inputmode="numeric"></label>
+                                                </div>
+                                                <div id="ste-zones-incident-fields" hidden>
+                                                    <label>Código inicial <input name="incidentCode" list="ste-fleet-code-options" maxlength="20"></label>
+                                                    <label>Dirección <input name="incidentAddress" placeholder="En el punto de la zona" maxlength="235"></label>
+                                                    <label>Observaciones <textarea name="incidentNotes" rows="3" maxlength="600"></textarea></label>
                                                 </div>
                                                 <p id="ste-zones-dialog-feedback" class="ste-fleet-feedback" role="status"></p>
                                                 <footer class="ste-fleet-report-actions">
@@ -950,7 +955,7 @@
                                                 <label class="ste-fleet-unit-point"><input type="radio" name="nextState" value="point"> <span id="ste-fleet-unit-point-label">Generar un aviso nuevo al recurso con dirección «En el punto»</span></label>
                                                 <div id="ste-fleet-psa-deployment" hidden>
                                                     <label>Código de despliegue <select name="psaCode"><option value="8.5">8.5</option><option value="8.5.1">8.5.1</option></select></label>
-                                                    <label>Dirección del PSA <input name="pointAddress" maxlength="235"></label>
+                                                    <label>Dirección del PSA <input name="pointAddress" placeholder="En el punto de la zona" maxlength="235"></label>
                                                 </div>
                                                 <div id="ste-fleet-unit-code" hidden>
                                                     <label>Código inicial <input name="code" list="ste-fleet-code-options" placeholder="Buscar por código o descripción" maxlength="160"></label>
@@ -2265,8 +2270,8 @@
     <script src="js/ste_samur_destinations.js?v=1"></script>
     <script src="js/ste_samur_close_reasons.js?v=1"></script>
     <script src="js/ste_samur_close.js?v=2"></script>
-    <script src="js/ste_samur_zones.js?v=alto-zonas-1"></script>
-    <script src="js/ste_samur_fleet.js?v=psa-patologias"></script>
+    <script src="js/ste_samur_zones.js?v=avisos-zona"></script>
+    <script src="js/ste_samur_fleet.js?v=avisos-zona"></script>
     <script src="js/ste_samur_board.js?v=operativa6"></script>
     <script src="js/ste_samur.js?v=despacho-tetra"></script>
     <script src="js/diccionario_112.js?v=agencias-mdt-v2"></script>
